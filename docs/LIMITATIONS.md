@@ -10,7 +10,7 @@
 8. **Attribute extraction is rule-based.** It knows a fixed list of products, colours, materials and sizes. An LLM or a trained extractor would generalise better.
 9. **Fake-demand detection is basic.** OTP and deposits raise the cost of fake demand; the "flagged" counts are seeded, and there is no device fingerprinting or anomaly model yet.
 10. **No authentication.** The role switcher lets anyone act as buyer, manufacturer or admin, which is right for a demo and wrong for production.
-11. **Lighthouse mobile performance is 91, not 100.** The main cost is self-hosted fonts and the CSS bundle on simulated slow 4G.
+11. **Lighthouse mobile performance is 95 on the live site (91 on a local preview), not 100.** The main cost is self-hosted fonts and the CSS bundle on simulated slow 4G.
 
 # Assumptions made
 

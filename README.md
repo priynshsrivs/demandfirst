@@ -111,7 +111,7 @@ The full tour has 12 steps and runs in under 3 minutes. Tip: open the manufactur
 
 ## Quality checks
 
-- Lighthouse on the landing page (production build): mobile 91 performance, 100 accessibility, 100 best practices, 100 SEO; desktop 100 in all four.
+- Lighthouse on the live landing page (mobile, simulated slow 4G): 95 performance, 100 accessibility, 100 best practices, 100 SEO. Desktop preset: 100 in all four.
 - Keyboard: skip link, visible focus rings, Radix dialogs and tabs with focus trapping, Escape closes dialogs, labelled form fields, `aria-live` for match results.
 - No console errors across the scripted run of every screen (`npm run screenshots` fails if any appear).
 - No secrets in the repo. The optional embeddings endpoint is meant to be your own proxy that holds the key server-side.
