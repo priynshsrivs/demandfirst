@@ -5,25 +5,38 @@ const VERSION = "__VERSION__";
 const FILES = ["__FILES__"];
 const CACHE = `df-app-${VERSION}`;
 
-self.addEventListener("install", (e) => e.waitUntil((async () => {
-  const cache = await caches.open(CACHE);
-  await cache.addAll(FILES.map((f) => new Request(f, { cache: "no-cache" })));
-  await self.skipWaiting();
-})()));
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(FILES.map((f) => new Request(f, { cache: "no-cache" })));
+      await self.skipWaiting();
+    })(),
+  ),
+);
 
-self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  // Keep one older version: a tab that is still open may ask for its files.
-  const old = (await caches.keys()).filter((k) => k.startsWith("df-app-") && k !== CACHE);
-  await Promise.all(old.slice(0, -1).map((k) => caches.delete(k)));
-  await self.clients.claim();
-})()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      // Keep one older version: a tab that is still open may ask for its files.
+      const old = (await caches.keys()).filter((k) => k.startsWith("df-app-") && k !== CACHE);
+      await Promise.all(old.slice(0, -1).map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })(),
+  ),
+);
 
 /** Pages come from the network while it answers, so a new release shows at once. */
 async function page(request) {
   const saved = await (await caches.open(CACHE)).match("./");
   if (!saved) return fetch(request);
   try {
-    const res = await Promise.race([fetch(request), new Promise((_, no) => { setTimeout(no, 2500); })]);
+    const res = await Promise.race([
+      fetch(request),
+      new Promise((_, no) => {
+        setTimeout(no, 2500);
+      }),
+    ]);
     return res.status < 500 ? res : saved;
   } catch {
     return saved;

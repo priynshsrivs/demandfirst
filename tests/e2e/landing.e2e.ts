@@ -4,7 +4,8 @@ const lensAt = `getComputedStyle(document.querySelector(".lens")).transform`;
 
 test("the X-ray lens moves by pointer, keyboard and from the cost list", async ({ app, page, hasTouch }) => {
   await app.open("/");
-  const lens = page.getByRole("button", { name: /^X-ray lens/ }), costs = page.getByRole("button", { pressed: true });
+  const lens = page.getByRole("button", { name: /^X-ray lens/ }),
+    costs = page.getByRole("button", { pressed: true });
   await page.waitForTimeout(2300); // the opening pass
   const start = await page.evaluate(lensAt);
   if (!hasTouch) {
@@ -25,7 +26,14 @@ test("the X-ray lens moves by pointer, keyboard and from the cost list", async (
 
 test("both hoodie pictures load and share one shape", async ({ app, page }) => {
   await app.open("/");
-  const sizes = await page.locator('[data-tour="hero"] img').evaluateAll(async (all) => Promise.all((all as HTMLImageElement[]).map(async (i) => { await i.decode(); return (i.naturalWidth / i.naturalHeight).toFixed(2); })));
+  const sizes = await page.locator('[data-tour="hero"] img').evaluateAll(async (all) =>
+    Promise.all(
+      (all as HTMLImageElement[]).map(async (i) => {
+        await i.decode();
+        return (i.naturalWidth / i.naturalHeight).toFixed(2);
+      }),
+    ),
+  );
   expect(sizes).toEqual(["0.80", "0.80"]);
 });
 
@@ -35,10 +43,34 @@ test("the scroll story runs forward and back without taking over scrolling", asy
   await expect(scenes).toHaveCount(6);
   await scenes.first().scrollIntoViewIfNeeded();
   await page.locator(".story-stage canvas").waitFor();
-  const to = (t: number) => page.evaluate((t) => { const ol = document.querySelector(".story-scenes")!, li = ol.firstElementChild as HTMLElement, pin = parseFloat(getComputedStyle(li.firstElementChild!).top) || 0; window.scrollTo(0, scrollY + ol.getBoundingClientRect().top - pin + t * li.offsetHeight); }, t);
-  const picture = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>(".story-stage canvas")!; let h = 0; const o = Object.assign(document.createElement("canvas"), { width: c.width, height: c.height }).getContext("2d", { willReadFrequently: true })!; o.drawImage(c, 0, 0); const d = o.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
-  const stage = page.locator(".story-stage"), seen = new Set<number>();
-  for (const [t, words] of [[0.2, null], [1.7, null], [2.9, "500"], [4.9, "₹610"], [5.9, "₹640.50"]] as const) {
+  const to = (t: number) =>
+    page.evaluate((t) => {
+      const ol = document.querySelector(".story-scenes")!,
+        li = ol.firstElementChild as HTMLElement,
+        pin = parseFloat(getComputedStyle(li.firstElementChild!).top) || 0;
+      window.scrollTo(0, scrollY + ol.getBoundingClientRect().top - pin + t * li.offsetHeight);
+    }, t);
+  const picture = () =>
+    page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>(".story-stage canvas")!;
+      let h = 0;
+      const o = Object.assign(document.createElement("canvas"), { width: c.width, height: c.height }).getContext("2d", {
+        willReadFrequently: true,
+      })!;
+      o.drawImage(c, 0, 0);
+      const d = o.getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 97) h = (h * 31 + d[i]) | 0;
+      return h;
+    });
+  const stage = page.locator(".story-stage"),
+    seen = new Set<number>();
+  for (const [t, words] of [
+    [0.2, null],
+    [1.7, null],
+    [2.9, "500"],
+    [4.9, "₹610"],
+    [5.9, "₹640.50"],
+  ] as const) {
     await to(t);
     await page.waitForTimeout(450);
     if (t < 4) seen.add(await picture());
@@ -71,7 +103,14 @@ test("the whole landing page reads without JavaScript", async ({ browser, baseUR
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, colorScheme, viewport });
   const page = await context.newPage();
   await page.goto("");
-  for (const h of ["Find buyers, then manufacture.", "500 students want one hoodie", "₹640.50, with nothing hidden in it.", "We tested it against plain keyword search.", "Reverse commerce is not new."]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+  for (const h of [
+    "Find buyers, then manufacture.",
+    "500 students want one hoodie",
+    "₹640.50, with nothing hidden in it.",
+    "We tested it against plain keyword search.",
+    "Reverse commerce is not new.",
+  ])
+    await expect(page.getByRole("heading", { name: h })).toBeVisible();
   await expect(page.getByText("₹640.50", { exact: true }).first()).toBeVisible();
   await context.close();
 });
@@ -114,6 +153,11 @@ test("the opening screen shows the headline, the hoodie and both buttons", async
   await app.open("/");
   await settled(page);
   const height = page.viewportSize()!.height;
-  for (const el of [page.locator("#hero-h"), page.getByRole("link", { name: "Write a demand" }), page.locator('[data-tour="hero"]').getByRole("button", { name: "Run the demo" })]) expect((await el.boundingBox())!.y).toBeLessThan(height);
+  for (const el of [
+    page.locator("#hero-h"),
+    page.getByRole("link", { name: "Write a demand" }),
+    page.locator('[data-tour="hero"]').getByRole("button", { name: "Run the demo" }),
+  ])
+    expect((await el.boundingBox())!.y).toBeLessThan(height);
   expect((await page.locator('[data-tour="hero"] img').first().boundingBox())!.y).toBeLessThan(height);
 });

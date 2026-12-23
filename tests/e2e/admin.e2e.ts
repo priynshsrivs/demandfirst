@@ -17,7 +17,9 @@ test("accept the winning bid and see every number follow from it", async ({ app,
   await expect(row).toContainText("Accepted");
   await expect(page.getByText("₹3,05,000")).toBeVisible();
   await expect(page.getByText("₹15,250")).toBeVisible();
-  await expect(app.section("Activity")).toContainText("Tiruppur Knit Co. won VIT custom batch hoodie at ₹610 for 500 hoodies");
+  await expect(app.section("Activity")).toContainText(
+    "Tiruppur Knit Co. won VIT custom batch hoodie at ₹610 for 500 hoodies",
+  );
   await app.open("/pools/vit-hoodie");
   await expect(app.bids().first()).toContainText("Accepted.");
   await expect(page.getByRole("button", { name: "Join this pool" })).toHaveCount(0);
@@ -25,8 +27,12 @@ test("accept the winning bid and see every number follow from it", async ({ app,
 
 test("a pool below its target has nothing to accept", async ({ app }) => {
   await app.open("/admin");
-  await expect(app.section("Accept a bid").getByRole("row", { name: /keyboard/i })).toContainText("117 more verified buyers needed");
-  await expect(app.section("Not counted").getByRole("row", { name: /VIT custom batch hoodie/ })).toContainText(/12\s*5/);
+  await expect(app.section("Accept a bid").getByRole("row", { name: /keyboard/i })).toContainText(
+    "117 more verified buyers needed",
+  );
+  await expect(app.section("Not counted").getByRole("row", { name: /VIT custom batch hoodie/ })).toContainText(
+    /12\s*5/,
+  );
 });
 
 test("reset puts everything back in one click", async ({ app, page }) => {

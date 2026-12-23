@@ -35,7 +35,8 @@ test("write a demand, match, confirm by text message, join, and pay after the aw
 test("asked for black, the order is navy: said before joining, and a size is needed", async ({ app, page }) => {
   await app.open("/buyer");
   await app.demand("black VIT hoodie with a hood", 800);
-  const match = page.locator('[data-tour="match"]'), join = match.getByRole("button", { name: "Join with 1 hoodie" });
+  const match = page.locator('[data-tour="match"]'),
+    join = match.getByRole("button", { name: "Join with 1 hoodie" });
   await expect(match).toContainText("You asked for black. This order is navy.");
   await join.click();
   await expect(match).toContainText("Choose a size.");
@@ -115,7 +116,8 @@ test("confirming a phone: wrong number, wrong code, then too many tries", async 
   await expect(d).toContainText("Enter a 10-digit Indian mobile number.");
   await d.getByRole("button", { name: "Use a demo number" }).click();
   await d.getByRole("button", { name: "Send code" }).click();
-  const code = await app.code(d), wrong = code === "000000" ? "111111" : "000000";
+  const code = await app.code(d),
+    wrong = code === "000000" ? "111111" : "000000";
   await d.getByLabel("6-digit code").fill(wrong);
   for (let i = 0; i < 5; i++) await d.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(d).toContainText("That code does not match.");
@@ -129,8 +131,14 @@ test("confirming a phone: wrong number, wrong code, then too many tries", async 
 test("join without confirming: listed, not counted, then confirm later", async ({ app, page }) => {
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
-  await app.dialog(/^Join: /).getByLabel("Size").selectOption("S");
-  await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
+  await app
+    .dialog(/^Join: /)
+    .getByLabel("Size")
+    .selectOption("S");
+  await app
+    .dialog(/^Join: /)
+    .getByRole("button", { name: "Continue" })
+    .click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Join without confirming" }).click();
   await expect(app.toast("Listed, not counted")).toBeVisible();
   const counted = app.section("Who is counted");

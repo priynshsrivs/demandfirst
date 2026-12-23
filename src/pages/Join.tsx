@@ -11,39 +11,79 @@ import { CodeForm } from "./Live";
 export default function Join() {
   const { code = "" } = useParams();
   const go = useNavigate();
-  const session = useSession(), live = useStore((s) => s.live);
+  const session = useSession(),
+    live = useStore((s) => s.live);
   const [error, setError] = useState<string | null>(null);
   const tried = useRef("");
 
-  const enter = useCallback(async (c: string) => {
-    setError(null);
-    try {
-      const { seat } = await enterSession(c);
-      const maker = seat.maker && !seat.buyer;
-      toast.success(seat.admin ? "You are the host" : maker ? "You are in, as a manufacturer" : "You are in, as a buyer", "Everyone in this session sees what you do. Do not enter anything private.");
-      void go(maker ? "/maker" : "/pools/vit-hoodie", { replace: true });
-    } catch (e) { setError((e as Error).message); }
-  }, [go]);
+  const enter = useCallback(
+    async (c: string) => {
+      setError(null);
+      try {
+        const { seat } = await enterSession(c);
+        const maker = seat.maker && !seat.buyer;
+        toast.success(
+          seat.admin ? "You are the host" : maker ? "You are in, as a manufacturer" : "You are in, as a buyer",
+          "Everyone in this session sees what you do. Do not enter anything private.",
+        );
+        void go(maker ? "/maker" : "/pools/vit-hoodie", { replace: true });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    },
+    [go],
+  );
   useEffect(() => {
     if (!code || tried.current === code) return;
     tried.current = code;
     // Someone who is already in a session decides for themselves whether to switch.
-    void resumeSession().then(() => { if (!store.shared()) void enter(code); });
+    void resumeSession().then(() => {
+      if (!store.shared()) void enter(code);
+    });
   }, [code, enter]);
 
-  if (live) return (
-    <div className="sheet-w pb-16">
-      <PageHead title="You are already in a session">Joining another one takes you out of this one.</PageHead>
-      <div className="flex flex-wrap gap-2.5"><Button onClick={() => void enter(code)} disabled={!code || session.kind === "opening"}>Switch to the new one</Button><ButtonLink to="/live" kind="line">Stay where I am</ButtonLink></div>
-      {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
-    </div>
-  );
-  if (code && !error) return <div className="sheet-w min-h-[60vh] pb-16"><PageHead title="Joining the session" /><Loading label="Finding your seat" className="max-w-sm" /></div>;
+  if (live)
+    return (
+      <div className="sheet-w pb-16">
+        <PageHead title="You are already in a session">Joining another one takes you out of this one.</PageHead>
+        <div className="flex flex-wrap gap-2.5">
+          <Button onClick={() => void enter(code)} disabled={!code || session.kind === "opening"}>
+            Switch to the new one
+          </Button>
+          <ButtonLink to="/live" kind="line">
+            Stay where I am
+          </ButtonLink>
+        </div>
+        {error && (
+          <p role="alert" className="mt-4 text-bad">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  if (code && !error)
+    return (
+      <div className="sheet-w min-h-[60vh] pb-16">
+        <PageHead title="Joining the session" />
+        <Loading label="Finding your seat" className="max-w-sm" />
+      </div>
+    );
   return (
     <div className="sheet-w pb-16">
       <PageHead title="Join a session">Type the code from the host’s screen.</PageHead>
-      <CodeForm error={error} onCode={(c) => { if (c === code) void enter(c); else void go(`/join/${c}`); }} busy={session.kind === "opening"} />
-      <p className="mt-8"><ButtonLink to="/pools" kind="line">Use the demo on this device</ButtonLink></p>
+      <CodeForm
+        error={error}
+        onCode={(c) => {
+          if (c === code) void enter(c);
+          else void go(`/join/${c}`);
+        }}
+        busy={session.kind === "opening"}
+      />
+      <p className="mt-8">
+        <ButtonLink to="/pools" kind="line">
+          Use the demo on this device
+        </ButtonLink>
+      </p>
     </div>
   );
 }

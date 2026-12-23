@@ -2,7 +2,9 @@
 // Checked token-for-token against the reference implementation in
 // tokenizer.test.ts, so the browser needs no tokenizer library.
 
-const CLS = 101, SEP = 102, UNK = 100;
+const CLS = 101,
+  SEP = 102,
+  UNK = 100;
 const MAX_WORD = 100;
 
 const isWhitespace = (c: string) => c === " " || c === "\t" || c === "\n" || c === "\r" || /\p{Zs}/u.test(c);
@@ -14,14 +16,22 @@ function isPunctuation(c: string) {
 }
 function isCjk(c: string) {
   const p = c.codePointAt(0)!;
-  return (p >= 0x4e00 && p <= 0x9fff) || (p >= 0x3400 && p <= 0x4dbf) || (p >= 0x20000 && p <= 0x2ceaf) || (p >= 0xf900 && p <= 0xfaff) || (p >= 0x2f800 && p <= 0x2fa1f);
+  return (
+    (p >= 0x4e00 && p <= 0x9fff) ||
+    (p >= 0x3400 && p <= 0x4dbf) ||
+    (p >= 0x20000 && p <= 0x2ceaf) ||
+    (p >= 0xf900 && p <= 0xfaff) ||
+    (p >= 0x2f800 && p <= 0x2fa1f)
+  );
 }
 
 export class WordPiece {
   private readonly vocab = new Map<string, number>();
 
   constructor(vocabText: string) {
-    vocabText.split(/\r?\n/).forEach((t, i) => { if (t) this.vocab.set(t, i); });
+    vocabText.split(/\r?\n/).forEach((t, i) => {
+      if (t) this.vocab.set(t, i);
+    });
     if (this.vocab.size < 30_000) throw new Error("Vocabulary file is incomplete.");
   }
 
@@ -32,14 +42,24 @@ export class WordPiece {
       if (c === "\u0000" || c === "\ufffd" || isControl(c)) continue;
       clean += isWhitespace(c) ? " " : isCjk(c) ? ` ${c} ` : c;
     }
-    const folded = clean.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+    const folded = clean
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{Mn}/gu, "");
     const out: string[] = [];
     let cur = "";
-    const flush = () => { if (cur) { out.push(cur); cur = ""; } };
+    const flush = () => {
+      if (cur) {
+        out.push(cur);
+        cur = "";
+      }
+    };
     for (const c of folded) {
       if (c === " ") flush();
-      else if (isPunctuation(c)) { flush(); out.push(c); }
-      else cur += c;
+      else if (isPunctuation(c)) {
+        flush();
+        out.push(c);
+      } else cur += c;
     }
     flush();
     return out;
@@ -50,18 +70,26 @@ export class WordPiece {
     const ids: number[] = [];
     for (const word of this.words(text)) {
       const chars = [...word];
-      if (chars.length > MAX_WORD) { ids.push(UNK); continue; }
+      if (chars.length > MAX_WORD) {
+        ids.push(UNK);
+        continue;
+      }
       const pieces: number[] = [];
       let start = 0;
       while (start < chars.length) {
-        let end = chars.length, id: number | undefined;
+        let end = chars.length,
+          id: number | undefined;
         while (start < end) {
           const piece = (start > 0 ? "##" : "") + chars.slice(start, end).join("");
           id = this.vocab.get(piece);
           if (id !== undefined) break;
           end--;
         }
-        if (id === undefined) { pieces.length = 0; pieces.push(UNK); break; }
+        if (id === undefined) {
+          pieces.length = 0;
+          pieces.push(UNK);
+          break;
+        }
         pieces.push(id);
         start = end;
       }

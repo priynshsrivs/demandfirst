@@ -6,7 +6,9 @@ import { defineConfig, type Plugin } from "vite";
 
 /** The WASM runtime comes from npm, not from git: copy it next to the model. */
 function wasmRuntime(): Plugin {
-  const name = "ort-wasm-simd-threaded.wasm", from = path.resolve("node_modules/onnxruntime-web/dist", name), to = path.resolve("public/ort", name);
+  const name = "ort-wasm-simd-threaded.wasm",
+    from = path.resolve("node_modules/onnxruntime-web/dist", name),
+    to = path.resolve("public/ort", name);
   return {
     name: "wasm-runtime",
     buildStart() {
@@ -15,7 +17,9 @@ function wasmRuntime(): Plugin {
       copyFileSync(from, to);
     },
     // The bundled runtime also references its .wasm; we pass the bytes in, so drop the duplicate.
-    generateBundle(_, bundle) { for (const f of Object.keys(bundle)) if (/ort-wasm.*\.wasm$/.test(f)) delete bundle[f]; },
+    generateBundle(_, bundle) {
+      for (const f of Object.keys(bundle)) if (/ort-wasm.*\.wasm$/.test(f)) delete bundle[f];
+    },
   };
 }
 

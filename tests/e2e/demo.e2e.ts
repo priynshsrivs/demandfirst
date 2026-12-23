@@ -4,25 +4,45 @@ import { expect, sideways, test } from "./app";
 
 /** What the audience has to see at each step, besides the caption. */
 const SHOWS: Record<string, string | RegExp> = {
-  start: "Find buyers, then manufacture.", write: "Your demand", match: "499 people want this too.", map: "Hoodies", count: "Counted. Waiting for a bid to be accepted.",
-  book: "₹800", bid: "Tiruppur Knit Co.", award: "Accept ₹610", price: /Paid, simulated[\s\S]*₹640\.50/, proof: "0.93", money: "₹2,781",
+  start: "Find buyers, then manufacture.",
+  write: "Your demand",
+  match: "499 people want this too.",
+  map: "Hoodies",
+  count: "Counted. Waiting for a bid to be accepted.",
+  book: "₹800",
+  bid: "Tiruppur Knit Co.",
+  award: "Accept ₹610",
+  price: /Paid, simulated[\s\S]*₹640\.50/,
+  proof: "0.93",
+  money: "₹2,781",
 };
 const demo = (page: Page) => page.getByRole("region", { name: "Guided demo" });
 
 /** This step is on, its caption is right, and the thing it talks about is in view above the demo bar. */
 async function showing(page: Page, length: "full" | "short", index: number) {
-  const steps = stepsFor(length), step = steps[index];
+  const steps = stepsFor(length),
+    step = steps[index];
   await expect(demo(page)).toContainText(`${index + 1} of ${steps.length}`);
   await expect(demo(page)).toContainText(step.title);
   await expect(page).toHaveURL(new RegExp(`#${step.route}$`));
   const target = page.locator(`[data-tour="${step.target}"]`);
   await expect(target).toContainText(SHOWS[step.id], { timeout: 25_000 });
-  await expect.poll(() => page.evaluate((t) => {
-    const el = document.querySelector(`[data-tour="${t}"][data-spot]`), bar = document.querySelector(".tour")!.getBoundingClientRect().top, head = document.querySelector("header")!.getBoundingClientRect().bottom;
-    if (!el) return "not marked";
-    const r = el.getBoundingClientRect();
-    return r.top < bar - 90 && r.bottom > head + 90 ? "in view" : `from ${Math.round(r.top)} to ${Math.round(r.bottom)}, between ${Math.round(head)} and ${Math.round(bar)}`;
-  }, step.target), { message: `step ${step.id}` }).toBe("in view");
+  await expect
+    .poll(
+      () =>
+        page.evaluate((t) => {
+          const el = document.querySelector(`[data-tour="${t}"][data-spot]`),
+            bar = document.querySelector(".tour")!.getBoundingClientRect().top,
+            head = document.querySelector("header")!.getBoundingClientRect().bottom;
+          if (!el) return "not marked";
+          const r = el.getBoundingClientRect();
+          return r.top < bar - 90 && r.bottom > head + 90
+            ? "in view"
+            : `from ${Math.round(r.top)} to ${Math.round(r.bottom)}, between ${Math.round(head)} and ${Math.round(bar)}`;
+        }, step.target),
+      { message: `step ${step.id}` },
+    )
+    .toBe("in view");
 }
 const next = (page: Page) => demo(page).getByRole("button", { name: "Next" }).click();
 
@@ -54,16 +74,24 @@ test("the 60-second version", async ({ app, page }) => {
   const steps = stepsFor("short");
   expect(steps.reduce((s, x) => s + x.short!, 0)).toBeLessThanOrEqual(60);
   expect(stepsFor("full").reduce((s, x) => s + x.seconds, 0)).toBeLessThanOrEqual(180);
-  for (let i = 0; i < steps.length; i++) { await showing(page, "short", i); if (i < steps.length - 1) await next(page); }
+  for (let i = 0; i < steps.length; i++) {
+    await showing(page, "short", i);
+    if (i < steps.length - 1) await next(page);
+  }
   await demo(page).getByRole("button", { name: "Explore it yourself" }).click();
   await expect(demo(page)).toHaveCount(0);
 });
 
 test("a refresh, going back, and the browser's own buttons", async ({ app, page }) => {
   await app.open("/pools");
-  if (app.narrow && page.viewportSize()!.width < 416) { await page.getByRole("button", { name: "Open menu" }).click(); await app.dialog("Menu").getByRole("button", { name: "Run the demo" }).click(); }
-  else await page.getByRole("banner").getByRole("button", { name: "Run the demo" }).click();
-  for (let i = 0; i < 5; i++) { await showing(page, "full", i); await next(page); }
+  if (app.narrow && page.viewportSize()!.width < 416) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await app.dialog("Menu").getByRole("button", { name: "Run the demo" }).click();
+  } else await page.getByRole("banner").getByRole("button", { name: "Run the demo" }).click();
+  for (let i = 0; i < 5; i++) {
+    await showing(page, "full", i);
+    await next(page);
+  }
   await showing(page, "full", 5);
   await page.reload();
   await showing(page, "full", 5);
@@ -88,7 +116,16 @@ test("a presenter's clicker and the arrow keys", async ({ app, page }) => {
   await app.open("/");
   await page.locator('[data-tour="hero"]').getByRole("button", { name: "Run the demo" }).click();
   await showing(page, "full", 0);
-  for (const [key, at] of [["PageDown", 1], ["ArrowRight", 2], ["ArrowRight", 3], ["PageUp", 2], ["ArrowLeft", 1]] as const) { await page.keyboard.press(key); await showing(page, "full", at); }
+  for (const [key, at] of [
+    ["PageDown", 1],
+    ["ArrowRight", 2],
+    ["ArrowRight", 3],
+    ["PageUp", 2],
+    ["ArrowLeft", 1],
+  ] as const) {
+    await page.keyboard.press(key);
+    await showing(page, "full", at);
+  }
   await page.keyboard.press("Escape");
   await expect(demo(page)).toHaveCount(0);
 });

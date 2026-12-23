@@ -1,0 +1,12 @@
+dist
+public
+docs
+data
+art
+.github
+.claude
+*.json
+*.md
+*.sql
+*.html
+package-lock.json

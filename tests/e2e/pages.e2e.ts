@@ -3,19 +3,41 @@ import type { Page } from "@playwright/test";
 import { expect, settled, sideways, test } from "./app";
 
 const PAGES: [path: string, heading: RegExp][] = [
-  ["/", /Find buyers, then manufacture/], ["/pools", /^Pools$/], ["/pools/vit-hoodie", /VIT custom batch hoodie/], ["/pools/campus-bottles", /bottle/i], ["/pools/lab-keyboards", /keyboard/i], ["/pools/fest-tees", /sample finished order/],
-  ["/buyer", /What do you want made/], ["/maker", /Bid on orders/], ["/admin", /Run the platform/], ["/map", /placed by meaning/], ["/ai", /Is the AI really needed/], ["/pitch", /We earn 5%/], ["/live", /every phone in the room/],
-  ["/join", /Join a session/], ["/pools/not-a-pool", /Pool not found/], ["/not-a-page", /Nothing is made here/],
+  ["/", /Find buyers, then manufacture/],
+  ["/pools", /^Pools$/],
+  ["/pools/vit-hoodie", /VIT custom batch hoodie/],
+  ["/pools/campus-bottles", /bottle/i],
+  ["/pools/lab-keyboards", /keyboard/i],
+  ["/pools/fest-tees", /sample finished order/],
+  ["/buyer", /What do you want made/],
+  ["/maker", /Bid on orders/],
+  ["/admin", /Run the platform/],
+  ["/map", /placed by meaning/],
+  ["/ai", /Is the AI really needed/],
+  ["/pitch", /We earn 5%/],
+  ["/live", /every phone in the room/],
+  ["/join", /Join a session/],
+  ["/pools/not-a-pool", /Pool not found/],
+  ["/not-a-page", /Nothing is made here/],
 ];
 const ROUTES = /^#\/($|pools$|pools\/[\w-]+$|buyer$|maker$|admin$|map$|ai$|pitch$|live$)/;
-const SOURCES = /^https:\/\/(github\.com\/priynshsrivs\/demandfirst|help\.kickstarter\.com|help\.indiamart\.com|seller\.alibaba\.com|www\.sec\.gov|razorpay\.com|rbi\.org\.in|pib\.gov\.in|mapsvg\.com\/maps\/india$|creativecommons\.org\/licenses\/by\/4\.0)/;
+const SOURCES =
+  /^https:\/\/(github\.com\/priynshsrivs\/demandfirst|help\.kickstarter\.com|help\.indiamart\.com|seller\.alibaba\.com|www\.sec\.gov|razorpay\.com|rbi\.org\.in|pib\.gov\.in|mapsvg\.com\/maps\/india$|creativecommons\.org\/licenses\/by\/4\.0)/;
 /** What the two bundled fonts contain. Anything else would fall back to a different typeface. */
 const DRAWN = /^[\x20-\x7e\n\t\u00a0§°±²·½×é–—‘’“”•…₹]*$/;
 
 async function audit(page: Page) {
   await settled(page);
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
-  return violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  return violations.map(
+    (v) =>
+      `${v.id}: ${v.nodes
+        .slice(0, 3)
+        .map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`)
+        .join(" | ")}`,
+  );
 }
 
 for (const [path, heading] of PAGES) {
@@ -27,11 +49,20 @@ for (const [path, heading] of PAGES) {
     expect(await audit(page)).toEqual([]);
 
     const text = await page.locator("body").innerText();
-    expect([...text].filter((c) => !DRAWN.test(c)), "characters the fonts do not have").toEqual([]);
+    expect(
+      [...text].filter((c) => !DRAWN.test(c)),
+      "characters the fonts do not have",
+    ).toEqual([]);
     expect(text).not.toMatch(/lorem ipsum|undefined|NaN|\[object/i);
-    const links = await page.locator("a").evaluateAll((all) => all.map((a) => ({ to: a.getAttribute("href") ?? "", name: (a.getAttribute("aria-label") ?? a.textContent ?? "").trim() })));
+    const links = await page.locator("a").evaluateAll((all) =>
+      all.map((a) => ({
+        to: a.getAttribute("href") ?? "",
+        name: (a.getAttribute("aria-label") ?? a.textContent ?? "").trim(),
+      })),
+    );
     expect(links.filter((l) => !l.name || !(ROUTES.test(l.to) || SOURCES.test(l.to) || l.to === "#main"))).toEqual([]);
-    for (const img of await page.locator("img").all()) expect(await img.getAttribute("alt"), "a picture without alt text").not.toBeNull();
+    for (const img of await page.locator("img").all())
+      expect(await img.getAttribute("alt"), "a picture without alt text").not.toBeNull();
   });
 }
 
@@ -46,11 +77,20 @@ test("dialogs and results are accessible too", async ({ app, page }) => {
   await page.keyboard.press("Escape");
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
-  await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
+  await app
+    .dialog(/^Join: /)
+    .getByRole("button", { name: "Continue" })
+    .click();
   await expect(app.dialog(/^Join: /)).toContainText("Choose a size.");
   expect(await audit(page)).toEqual([]);
-  await app.dialog(/^Join: /).getByLabel("Size").selectOption("L");
-  await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
+  await app
+    .dialog(/^Join: /)
+    .getByLabel("Size")
+    .selectOption("L");
+  await app
+    .dialog(/^Join: /)
+    .getByRole("button", { name: "Continue" })
+    .click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Use a demo number" }).click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Send code" }).click();
   await expect(app.dialog("Confirm it is really you").getByRole("status")).toBeVisible();
@@ -95,11 +135,17 @@ test("the order page says what people asked for, and every counted buyer is in i
 
 test("the page does not move under the reader when the model becomes ready", async ({ app, page }) => {
   let go = () => {};
-  const held = new Promise<void>((r) => { go = r; });
-  await page.route("**/*.onnx", async (r) => { await held; await r.continue(); });
+  const held = new Promise<void>((r) => {
+    go = r;
+  });
+  await page.route("**/*.onnx", async (r) => {
+    await held;
+    await r.continue();
+  });
   await app.open("/ai");
   await expect(page.getByText(/^Loading the language model/)).toBeVisible();
-  const below = app.section("The result"), before = (await below.boundingBox())!.y;
+  const below = app.section("The result"),
+    before = (await below.boundingBox())!.y;
   go();
   await expect(page.getByText(/^Language model ready/)).toBeVisible({ timeout: 25_000 });
   expect((await below.boundingBox())!.y).toBe(before);
@@ -159,7 +205,15 @@ test("the demand map places a new message and filters by pool", async ({ app, pa
   await expect(page.getByText(/^It joins VIT custom batch hoodie, score 0\.\d\d$/)).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole("img", { name: /Your demand lands among the hoodies/ })).toBeVisible();
   // it sits beside its closest messages, not in the gap between two groups of them
-  const reach = () => page.locator('[data-tour="map"] line').evaluateAll((all) => Math.min(...all.map((l) => { const n = (k: string) => Number(l.getAttribute(k)); return Math.hypot(n("x1") - n("x2"), n("y1") - n("y2")); })));
+  const reach = () =>
+    page.locator('[data-tour="map"] line').evaluateAll((all) =>
+      Math.min(
+        ...all.map((l) => {
+          const n = (k: string) => Number(l.getAttribute(k));
+          return Math.hypot(n("x1") - n("x2"), n("y1") - n("y2"));
+        }),
+      ),
+    );
   expect(await reach()).toBeLessThan(60);
   await page.getByLabel("Your message").fill("garam pullover chahiye college ke naam ke saath, XL");
   await page.getByRole("button", { name: "Put it on the map" }).click();
@@ -179,14 +233,26 @@ test("a page asked for by address opens without the landing page flashing first"
 
 for (const host of ["one that sends security headers", "one that cannot, like GitHub Pages"]) {
   test(`the site refuses to run inside another page, on ${host}`, async ({ page, problems, baseURL }) => {
-    await page.route("http://evil.localhost/", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><title>Win a hoodie</title><iframe src="${baseURL}" width="800" height="600"></iframe>` }));
-    if (host.includes("cannot")) await page.route(baseURL!, async (r) => { const res = await r.fetch(); await r.fulfill({ status: 200, contentType: "text/html", body: await res.text() }); });
+    await page.route("http://evil.localhost/", (r) =>
+      r.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><title>Win a hoodie</title><iframe src="${baseURL}" width="800" height="600"></iframe>`,
+      }),
+    );
+    if (host.includes("cannot"))
+      await page.route(baseURL!, async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ status: 200, contentType: "text/html", body: await res.text() });
+      });
     await page.goto("http://evil.localhost/", { waitUntil: "commit" });
     if (host.includes("cannot")) {
       const frame = page.frameLocator("iframe");
       await expect(frame.locator(".framed-note")).toBeVisible();
       await expect(frame.getByRole("link", { name: "Write a demand" })).toBeHidden();
-    } else await expect.poll(() => [...problems, ...page.frames().map((f) => f.url())].join("\n")).toMatch(/frame-ancestors|X-Frame-Options|chrome-error:/); // the browser says it refused
+    } else
+      await expect
+        .poll(() => [...problems, ...page.frames().map((f) => f.url())].join("\n"))
+        .toMatch(/frame-ancestors|X-Frame-Options|chrome-error:/); // the browser says it refused
     problems.length = 0;
   });
 }

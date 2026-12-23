@@ -29,15 +29,19 @@ test("the rules a bid has to follow, each with its reason", async ({ app, page }
   await app.open("/maker");
   await page.getByRole("button", { name: "Bid on VIT custom batch hoodie" }).click();
   let d = app.dialog("Place a bid");
-  const price = () => d.getByLabel("Price per hoodie"), days = () => d.getByLabel("Days to deliver");
+  const price = () => d.getByLabel("Price per hoodie"),
+    days = () => d.getByLabel("Days to deliver");
   await price().fill("790");
   await expect(d).toContainText("The highest bid that fits is ₹761");
   await d.locator('button[type="submit"]').click();
-  await expect(d.getByRole("alert")).toContainText("With the 5% fee, ₹790 becomes ₹829.50. The ceiling is ₹800, so bid ₹761 or less.");
+  await expect(d.getByRole("alert")).toContainText(
+    "With the 5% fee, ₹790 becomes ₹829.50. The ceiling is ₹800, so bid ₹761 or less.",
+  );
   await price().fill("");
   await d.locator('button[type="submit"]').click();
   await expect(d.getByRole("alert")).toContainText("Enter a price in whole rupees.");
-  await price().fill("700"); await days().fill("2");
+  await price().fill("700");
+  await days().fill("2");
   await d.locator('button[type="submit"]').click();
   await expect(d.getByRole("alert")).toContainText("Delivery must be 3 to 60 days.");
   await days().fill("20");
@@ -49,7 +53,8 @@ test("the rules a bid has to follow, each with its reason", async ({ app, page }
   await price().fill("700");
   await d.locator('button[type="submit"]').click();
   await expect(d.getByRole("alert")).toContainText("Bids only go down. Your current bid is ₹700.");
-  await price().fill("690"); await days().fill("21");
+  await price().fill("690");
+  await days().fill("21");
   await d.locator('button[type="submit"]').click();
   await expect(d.getByRole("alert")).toContainText("A new bid cannot be slower than your current 20 days.");
   await d.getByText("Show who stays at each price").click();
@@ -60,9 +65,16 @@ test("the rules a bid has to follow, each with its reason", async ({ app, page }
 
 test("the suggested price takes first place", async ({ app, page }) => {
   await app.open("/maker");
-  await page.getByRole("button", { name: "Bid on Insulated campus bottle" }).or(page.getByRole("button", { name: /^Bid on .*bottle/i })).first().click();
+  await page
+    .getByRole("button", { name: "Bid on Insulated campus bottle" })
+    .or(page.getByRole("button", { name: /^Bid on .*bottle/i }))
+    .first()
+    .click();
   const d = app.dialog("Place a bid");
-  await d.getByText(/To rank first with 12-day delivery/).getByRole("button").click();
+  await d
+    .getByText(/To rank first with 12-day delivery/)
+    .getByRole("button")
+    .click();
   await expect(d.getByText("#1", { exact: true })).toBeVisible();
 });
 

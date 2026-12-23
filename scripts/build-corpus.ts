@@ -14,16 +14,20 @@ import { tsne } from "./lib/tsne.ts";
 const SEED = 2027;
 function mulberry32(a: number) {
   return () => {
-    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 const rnd = mulberry32(SEED);
-const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)];
+const pick = <T>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)];
 function shuffle<T>(xs: T[]) {
-  for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; }
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
   return xs;
 }
 
@@ -44,10 +48,29 @@ const fill = (tpl: string, vars: Record<string, string>) => {
   return s;
 };
 
-const PLACES = ["VIT Vellore", "VIT Chennai", "VIT-AP", "VIT Bhopal", "Chennai", "Bengaluru", "Hyderabad", "Pune", "Delhi", "Coimbatore"] as const;
+const PLACES = [
+  "VIT Vellore",
+  "VIT Chennai",
+  "VIT-AP",
+  "VIT Bhopal",
+  "Chennai",
+  "Bengaluru",
+  "Hyderabad",
+  "Pune",
+  "Delhi",
+  "Coimbatore",
+] as const;
 const CAMPUS: Record<string, string> = {
-  "VIT Vellore": "{Vellore campus|VIT Vellore|main campus|men's hostel, Vellore}", "VIT Chennai": "{VIT Chennai|Chennai campus}", "VIT-AP": "{VIT-AP|AP campus}", "VIT Bhopal": "{VIT Bhopal|Bhopal campus}",
-  Chennai: "{Chennai|Tambaram side}", Bengaluru: "{Bengaluru|Bangalore}", Hyderabad: "Hyderabad", Pune: "Pune", Delhi: "Delhi", Coimbatore: "Coimbatore",
+  "VIT Vellore": "{Vellore campus|VIT Vellore|main campus|men's hostel, Vellore}",
+  "VIT Chennai": "{VIT Chennai|Chennai campus}",
+  "VIT-AP": "{VIT-AP|AP campus}",
+  "VIT Bhopal": "{VIT Bhopal|Bhopal campus}",
+  Chennai: "{Chennai|Tambaram side}",
+  Bengaluru: "{Bengaluru|Bangalore}",
+  Hyderabad: "Hyderabad",
+  Pune: "Pune",
+  Delhi: "Delhi",
+  Coimbatore: "Coimbatore",
 };
 
 const HOODIE = {
@@ -77,7 +100,15 @@ const KEY = {
   U: "{coding|the coding lab|programming all night|competitive programming|the project room|typing reports}",
 };
 
-const PRICE = ["{under|below|within|max|upto|up to} <r>", "budget <r>", "₹<r> max", "<r> max", "not above <r>", "under ₹<r>", "Rs <r> tops"];
+const PRICE = [
+  "{under|below|within|max|upto|up to} <r>",
+  "budget <r>",
+  "₹<r> max",
+  "<r> max",
+  "not above <r>",
+  "under ₹<r>",
+  "Rs <r> tops",
+];
 const PRICE_HI = ["<r> tak", "<r> ke andar", "budget <r> hai"];
 
 const HOODIE_T = [
@@ -149,16 +180,33 @@ const KEY_T = [
 const KEY_H = ["<U> ke liye <P> chahiye, <W>[, <$h>]"];
 
 const TYPOS: Record<string, string[]> = {
-  hoodie: ["hoddie", "hodie", "hoodi", "hooide", "hoodie"], sweatshirt: ["sweatshrt", "swetshirt"], embroidered: ["embroidred", "embriodered"],
-  bottle: ["botle", "bottel", "bottle"], insulated: ["insulatd", "insualted"], stainless: ["stainles"],
-  notebooks: ["noteboks", "notbooks", "notebooks"], ruled: ["ruld", "ruled"], recycled: ["recyled"],
-  mechanical: ["mechanicl", "mechnical"], keyboard: ["keybord", "kyboard"], college: ["clg", "colege"], department: ["dept"], please: ["pls"],
+  hoodie: ["hoddie", "hodie", "hoodi", "hooide", "hoodie"],
+  sweatshirt: ["sweatshrt", "swetshirt"],
+  embroidered: ["embroidred", "embriodered"],
+  bottle: ["botle", "bottel", "bottle"],
+  insulated: ["insulatd", "insualted"],
+  stainless: ["stainles"],
+  notebooks: ["noteboks", "notbooks", "notebooks"],
+  ruled: ["ruld", "ruled"],
+  recycled: ["recyled"],
+  mechanical: ["mechanicl", "mechnical"],
+  keyboard: ["keybord", "kyboard"],
+  college: ["clg", "colege"],
+  department: ["dept"],
+  please: ["pls"],
 };
 function roughen(s: string) {
-  let t = s.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,+/g, ",").replace(/^[,\s]+|[,\s]+$/g, "");
+  let t = s
+    .replace(/\s+/g, " ")
+    .replace(/\s+,/g, ",")
+    .replace(/,+/g, ",")
+    .replace(/^[,\s]+|[,\s]+$/g, "");
   if (rnd() < 0.09) {
     const words = Object.keys(TYPOS).filter((w) => t.toLowerCase().includes(w));
-    if (words.length) { const w = pick(words); t = t.replace(new RegExp(w, "i"), pick(TYPOS[w])); }
+    if (words.length) {
+      const w = pick(words);
+      t = t.replace(new RegExp(w, "i"), pick(TYPOS[w]));
+    }
   }
   if (rnd() < 0.5) t = t.replace(/^[A-Z](?![A-Z0-9])/, (c) => c.toLowerCase());
   else t = t[0].toUpperCase() + t.slice(1);
@@ -167,35 +215,156 @@ function roughen(s: string) {
 }
 
 interface PoolSpec {
-  id: string; vars: Record<string, string>; en: string[]; hi: string[]; hiShare: number;
-  limits: [number, number][]; places: Record<string, number>;
-  unverified: number; tooLow: number[]; repeats: number; deposits: number;
+  id: string;
+  vars: Record<string, string>;
+  en: string[];
+  hi: string[];
+  hiShare: number;
+  limits: [number, number][];
+  places: Record<string, number>;
+  unverified: number;
+  tooLow: number[];
+  repeats: number;
+  deposits: number;
 }
 const POOLS: PoolSpec[] = [
-  { id: "vit-hoodie", vars: HOODIE, en: HOODIE_T, hi: HOODIE_H, hiShare: 0.16,
-    limits: [[800, 170], [780, 30], [750, 120], [720, 20], [700, 100], [680, 20], [650, 40]],
-    places: { "VIT Vellore": 342, "VIT Chennai": 96, "VIT-AP": 38, "VIT Bhopal": 24 }, unverified: 12, tooLow: [99, 150], repeats: 3, deposits: 52 },
-  { id: "campus-bottles", vars: BOTTLE, en: BOTTLE_T, hi: BOTTLE_H, hiShare: 0.14,
-    limits: [[450, 150], [430, 40], [420, 90], [400, 82], [380, 30], [350, 20]],
-    places: { "VIT Vellore": 168, "VIT Chennai": 104, Bengaluru: 82, Pune: 58 }, unverified: 26, tooLow: [50, 60, 99], repeats: 5, deposits: 48 },
-  { id: "bulk-notebooks", vars: NOTE, en: NOTE_T, hi: NOTE_H, hiShare: 0.14,
-    limits: [[260, 230], [250, 170], [240, 130], [230, 70], [220, 40]],
-    places: { Chennai: 218, Hyderabad: 169, Bengaluru: 145, "VIT Vellore": 108 }, unverified: 41, tooLow: [20, 30, 40], repeats: 6, deposits: 86 },
-  { id: "lab-keyboards", vars: KEY, en: KEY_T, hi: KEY_H, hiShare: 0.1,
-    limits: [[2400, 12], [2300, 5], [2200, 9], [2000, 7]],
-    places: { "VIT Vellore": 19, Bengaluru: 8, "VIT Chennai": 6 }, unverified: 4, tooLow: [], repeats: 0, deposits: 4 },
+  {
+    id: "vit-hoodie",
+    vars: HOODIE,
+    en: HOODIE_T,
+    hi: HOODIE_H,
+    hiShare: 0.16,
+    limits: [
+      [800, 170],
+      [780, 30],
+      [750, 120],
+      [720, 20],
+      [700, 100],
+      [680, 20],
+      [650, 40],
+    ],
+    places: { "VIT Vellore": 342, "VIT Chennai": 96, "VIT-AP": 38, "VIT Bhopal": 24 },
+    unverified: 12,
+    tooLow: [99, 150],
+    repeats: 3,
+    deposits: 52,
+  },
+  {
+    id: "campus-bottles",
+    vars: BOTTLE,
+    en: BOTTLE_T,
+    hi: BOTTLE_H,
+    hiShare: 0.14,
+    limits: [
+      [450, 150],
+      [430, 40],
+      [420, 90],
+      [400, 82],
+      [380, 30],
+      [350, 20],
+    ],
+    places: { "VIT Vellore": 168, "VIT Chennai": 104, Bengaluru: 82, Pune: 58 },
+    unverified: 26,
+    tooLow: [50, 60, 99],
+    repeats: 5,
+    deposits: 48,
+  },
+  {
+    id: "bulk-notebooks",
+    vars: NOTE,
+    en: NOTE_T,
+    hi: NOTE_H,
+    hiShare: 0.14,
+    limits: [
+      [260, 230],
+      [250, 170],
+      [240, 130],
+      [230, 70],
+      [220, 40],
+    ],
+    places: { Chennai: 218, Hyderabad: 169, Bengaluru: 145, "VIT Vellore": 108 },
+    unverified: 41,
+    tooLow: [20, 30, 40],
+    repeats: 6,
+    deposits: 86,
+  },
+  {
+    id: "lab-keyboards",
+    vars: KEY,
+    en: KEY_T,
+    hi: KEY_H,
+    hiShare: 0.1,
+    limits: [
+      [2400, 12],
+      [2300, 5],
+      [2200, 9],
+      [2000, 7],
+    ],
+    places: { "VIT Vellore": 19, Bengaluru: 8, "VIT Chennai": 6 },
+    unverified: 4,
+    tooLow: [],
+    repeats: 0,
+    deposits: 4,
+  },
 ];
 
 // Demand with no pool yet. The lab should surface the first three groups on its own.
 const LOOSE: string[] = [
-  "Steel tiffin box with 3 compartments", "Leak-proof lunch box for hostel food", "Insulated lunchbox, keeps food hot till 1 pm", "Two tier steel lunch box with a bag", "tiffin box chahiye, steel, leak proof", "Lunch box with separate curry container", "Microwave safe lunch box, 3 compartments", "Stainless steel lunchbox, medium", "lunch box for carrying mess food", "Steel tiffin with clip lid", "Compact lunchbox that fits in a laptop bag", "3 layer tiffin carrier, steel", "Lunch box, leak proof lid, under 500", "steel lunchbox with spoon and fork",
-  "Study lamp with USB charging", "Foldable LED desk lamp for the hostel", "Rechargeable study lamp, warm light", "Table lamp with adjustable brightness", "Clip-on study lamp for bunk bed", "LED study light, eye care, under 900", "study lamp chahiye, rechargeable wala", "Desk lamp with a phone holder", "Small reading lamp for late nights", "Study lamp with battery backup for power cuts", "Bright desk lamp for drawing sheets",
-  "Canvas tote bag with club print", "Tote bags with our fest logo, cotton", "Cotton tote bag, department name", "Plain canvas tote for books", "Tote bag with zip, printed logo", "jute or canvas tote with VIT print", "Sturdy tote bag for library books",
-  "Custom phone case with my photo printed", "Yoga mat, 6 mm, anti-slip", "Second-hand bicycle for the campus", "Tripod for shooting reels", "Chess set with a folding board", "Table tennis bats, pair", "Rubik's cube, 3x3, magnetic", "Travel neck pillow", "Laundry bag with a drawstring", "Mosquito net for a single cot", "Whiteboard markers, box of 10", "Skipping rope with bearings", "Desk organiser with drawers", "Blue light glasses, no power",
+  "Steel tiffin box with 3 compartments",
+  "Leak-proof lunch box for hostel food",
+  "Insulated lunchbox, keeps food hot till 1 pm",
+  "Two tier steel lunch box with a bag",
+  "tiffin box chahiye, steel, leak proof",
+  "Lunch box with separate curry container",
+  "Microwave safe lunch box, 3 compartments",
+  "Stainless steel lunchbox, medium",
+  "lunch box for carrying mess food",
+  "Steel tiffin with clip lid",
+  "Compact lunchbox that fits in a laptop bag",
+  "3 layer tiffin carrier, steel",
+  "Lunch box, leak proof lid, under 500",
+  "steel lunchbox with spoon and fork",
+  "Study lamp with USB charging",
+  "Foldable LED desk lamp for the hostel",
+  "Rechargeable study lamp, warm light",
+  "Table lamp with adjustable brightness",
+  "Clip-on study lamp for bunk bed",
+  "LED study light, eye care, under 900",
+  "study lamp chahiye, rechargeable wala",
+  "Desk lamp with a phone holder",
+  "Small reading lamp for late nights",
+  "Study lamp with battery backup for power cuts",
+  "Bright desk lamp for drawing sheets",
+  "Canvas tote bag with club print",
+  "Tote bags with our fest logo, cotton",
+  "Cotton tote bag, department name",
+  "Plain canvas tote for books",
+  "Tote bag with zip, printed logo",
+  "jute or canvas tote with VIT print",
+  "Sturdy tote bag for library books",
+  "Custom phone case with my photo printed",
+  "Yoga mat, 6 mm, anti-slip",
+  "Second-hand bicycle for the campus",
+  "Tripod for shooting reels",
+  "Chess set with a folding board",
+  "Table tennis bats, pair",
+  "Rubik's cube, 3x3, magnetic",
+  "Travel neck pillow",
+  "Laundry bag with a drawstring",
+  "Mosquito net for a single cot",
+  "Whiteboard markers, box of 10",
+  "Skipping rope with bearings",
+  "Desk organiser with drawers",
+  "Blue light glasses, no power",
 ];
 
 type Row = [pool: number, text: string, limit: number, place: number, phone: number, check: 0 | 1 | 2];
-const evalTexts = new Set(readFileSync("data/eval-demands.tsv", "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t")[2].toLowerCase()));
+const evalTexts = new Set(
+  readFileSync("data/eval-demands.tsv", "utf8")
+    .split(/\r?\n/)
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => l.split("\t")[2].toLowerCase()),
+);
 const seen = new Set<string>();
 let nextPhone = 1;
 
@@ -219,13 +388,31 @@ POOLS.forEach((p, pi) => {
   const verified = p.limits.flatMap(([v, n]) => Array<number>(n).fill(v));
   const places = Object.entries(p.places).flatMap(([name, n]) => Array<string>(n).fill(name));
   if (verified.length !== places.length) throw new Error(`${p.id}: ${verified.length} limits, ${places.length} places`);
-  shuffle(verified); shuffle(places);
+  shuffle(verified);
+  shuffle(places);
   const checks = shuffle(verified.map((_, i) => (i < p.deposits ? 1 : 0) as 0 | 1));
-  const mine: Row[] = verified.map((limit, i) => [pi, makeText(p, limit, places[i]), limit, PLACES.indexOf(places[i] as never), nextPhone++, checks[i]]);
+  const mine: Row[] = verified.map((limit, i) => [
+    pi,
+    makeText(p, limit, places[i]),
+    limit,
+    PLACES.indexOf(places[i] as never),
+    nextPhone++,
+    checks[i],
+  ]);
   const donors = mine.filter((r) => r[5] === 0).slice(0, p.repeats);
-  for (let i = 0; i < p.unverified; i++) { const pl = pick(places); const l = pick(verified); mine.push([pi, makeText(p, l, pl), l, PLACES.indexOf(pl as never), 0, 2]); }
-  for (const l of p.tooLow) { const pl = pick(places); mine.push([pi, makeText(p, l, pl), l, PLACES.indexOf(pl as never), nextPhone++, 0]); }
-  for (const d of donors) { const l = pick(verified); mine.push([pi, makeText(p, l, PLACES[d[3]]), l, d[3], d[4], 0]); }
+  for (let i = 0; i < p.unverified; i++) {
+    const pl = pick(places);
+    const l = pick(verified);
+    mine.push([pi, makeText(p, l, pl), l, PLACES.indexOf(pl as never), 0, 2]);
+  }
+  for (const l of p.tooLow) {
+    const pl = pick(places);
+    mine.push([pi, makeText(p, l, pl), l, PLACES.indexOf(pl as never), nextPhone++, 0]);
+  }
+  for (const d of donors) {
+    const l = pick(verified);
+    mine.push([pi, makeText(p, l, PLACES[d[3]]), l, d[3], d[4], 0]);
+  }
   rows.push(...mine);
 });
 for (const t of LOOSE) {
@@ -234,30 +421,51 @@ for (const t of LOOSE) {
 }
 const clean = rows.filter((r) => !(r[0] === -1 && evalTexts.has(r[1].toLowerCase())));
 
-writeFileSync("src/data/corpus.json", JSON.stringify({
-  note: "Synthetic demands generated by scripts/build-corpus.ts. No real person wrote these.",
-  seed: SEED, places: PLACES, pools: POOLS.map((p) => p.id), rows: clean,
-}).replace(/\],\[/g, "],\n["));
+writeFileSync(
+  "src/data/corpus.json",
+  JSON.stringify({
+    note: "Synthetic demands generated by scripts/build-corpus.ts. No real person wrote these.",
+    seed: SEED,
+    places: PLACES,
+    pools: POOLS.map((p) => p.id),
+    rows: clean,
+  }).replace(/\],\[/g, "],\n["),
+);
 
 // ---------- counts: every pool number in the app comes from here ----------
 const summary = POOLS.map((p, k) => {
   const mine = clean.filter((r) => r[0] === k);
-  const judged = judge(mine.map((r) => ({ phone: r[4], limit: r[2], verified: r[5] !== 2 })), GUIDE_FLOOR[p.id]);
+  const judged = judge(
+    mine.map((r) => ({ phone: r[4], limit: r[2], verified: r[5] !== 2 })),
+    GUIDE_FLOOR[p.id],
+  );
   const good = mine.filter((_, i) => judged[i] === "verified");
-  const count = <K extends string | number>(xs: K[]) => { const m = new Map<K, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m]; };
+  const count = <K extends string | number>(xs: K[]) => {
+    const m = new Map<K, number>();
+    for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
+    return [...m];
+  };
   return {
     id: p.id,
     verified: good.length,
     otp: good.filter((r) => r[5] === 0).length,
     deposit: good.filter((r) => r[5] === 1).length,
     unverified: judged.filter((j) => j === "unverified").length,
-    flagged: { repeatedPhone: judged.filter((j) => j === "repeated-phone").length, limitTooLow: judged.filter((j) => j === "limit-too-low").length },
+    flagged: {
+      repeatedPhone: judged.filter((j) => j === "repeated-phone").length,
+      limitTooLow: judged.filter((j) => j === "limit-too-low").length,
+    },
     limits: count(good.map((r) => r[2])).sort((a, b) => b[0] - a[0]),
     places: Object.fromEntries(count(good.map((r) => PLACES[r[3]] as string)).sort((a, b) => b[1] - a[1])),
     // what the order makes first, then what it does not, then the messages that do not say
     asks: OFFERS[p.id].map((o) => {
       const rank = (k: string) => (o.makes.includes(k) ? o.makes.indexOf(k) : k ? 50 : 99);
-      return { kind: o.kind, rows: count(good.map((r) => asked(r[1], o.kind).join(" or "))).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]) };
+      return {
+        kind: o.kind,
+        rows: count(good.map((r) => asked(r[1], o.kind).join(" or "))).sort(
+          (a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1],
+        ),
+      };
     }),
   };
 });
@@ -266,16 +474,46 @@ for (const s of summary) console.log(JSON.stringify(s));
 
 // ---------- vectors, pool profiles, 2D map ----------
 const vecs = await embedAll(clean.map((r) => r[1]));
-const n = vecs.length, q = new Int8Array(n * DIM);
-vecs.forEach((v, i) => { const top = Math.max(...v.map(Math.abs)); for (let k = 0; k < DIM; k++) q[i * DIM + k] = Math.round((v[k] / top) * 127); });
+const n = vecs.length,
+  q = new Int8Array(n * DIM);
+vecs.forEach((v, i) => {
+  const top = Math.max(...v.map(Math.abs));
+  for (let k = 0; k < DIM; k++) q[i * DIM + k] = Math.round((v[k] / top) * 127);
+});
 mkdirSync("public/data", { recursive: true });
 writeFileSync("public/data/corpus-vectors.i8", q);
-const members: DemandVec[] = clean.map((r, i) => ({ id: String(i), text: r[1], attrs: extractAttributes(r[1], r[2] || null), vec: vecs[i] }));
-const profiles = POOLS.map((p, k) => buildProfile(p.id, members.filter((_, i) => clean[i][0] === k)));
-writeFileSync("src/ai/profiles.json", JSON.stringify(profiles.map((p) => ({ ...p, centroid: Array.from(p.centroid, (x) => Math.round(x * 1e4) / 1e4) }))) + "\n");
+const members: DemandVec[] = clean.map((r, i) => ({
+  id: String(i),
+  text: r[1],
+  attrs: extractAttributes(r[1], r[2] || null),
+  vec: vecs[i],
+}));
+const profiles = POOLS.map((p, k) =>
+  buildProfile(
+    p.id,
+    members.filter((_, i) => clean[i][0] === k),
+  ),
+);
+writeFileSync(
+  "src/ai/profiles.json",
+  JSON.stringify(profiles.map((p) => ({ ...p, centroid: Array.from(p.centroid, (x) => Math.round(x * 1e4) / 1e4) }))) +
+    "\n",
+);
 
 console.time("t-SNE");
 const xy = tsne(vecs, { perplexity: 38, iterations: 620, seed: SEED });
 console.timeEnd("t-SNE");
-writeFileSync("src/data/map-points.json", JSON.stringify({ note: "t-SNE of the corpus embeddings, 0 to 1000 on each axis. An approximate picture of a 384-dimensional space.", xy: xy.map((p) => p.map(Math.round)) }) + "\n");
-console.log("rows", clean.length, POOLS.map((p, i) => `${p.id}:${clean.filter((r) => r[0] === i).length}`).join(" "), "unpooled", clean.filter((r) => r[0] < 0).length);
+writeFileSync(
+  "src/data/map-points.json",
+  JSON.stringify({
+    note: "t-SNE of the corpus embeddings, 0 to 1000 on each axis. An approximate picture of a 384-dimensional space.",
+    xy: xy.map((p) => p.map(Math.round)),
+  }) + "\n",
+);
+console.log(
+  "rows",
+  clean.length,
+  POOLS.map((p, i) => `${p.id}:${clean.filter((r) => r[0] === i).length}`).join(" "),
+  "unpooled",
+  clean.filter((r) => r[0] < 0).length,
+);

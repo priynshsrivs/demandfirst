@@ -9,9 +9,20 @@ export type EngineStatus =
 
 let status: EngineStatus = { phase: "idle", loaded: 0, total: 1 };
 const listeners = new Set<() => void>();
-const setStatus = (s: EngineStatus) => { status = s; for (const l of listeners) l(); };
+const setStatus = (s: EngineStatus) => {
+  status = s;
+  for (const l of listeners) l();
+};
 export const engineStatus = () => status;
-export const useEngineStatus = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, engineStatus, engineStatus);
+export const useEngineStatus = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    engineStatus,
+    engineStatus,
+  );
 
 let worker: Worker | null = null;
 let serial = 0;
@@ -22,15 +33,25 @@ function call<T>(m: Omit<Request, "id"> & Record<string, unknown>): Promise<T> {
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (e: MessageEvent<Reply>) => {
       const d = e.data;
-      if ("progress" in d) { if (status.phase === "loading") setStatus({ phase: "loading", ...d.progress }); return; }
+      if ("progress" in d) {
+        if (status.phase === "loading") setStatus({ phase: "loading", ...d.progress });
+        return;
+      }
       const w = waiting.get(d.id);
       waiting.delete(d.id);
-      if (d.ok) w?.resolve(d.value as never); else w?.reject(new Error(d.error));
+      if (d.ok) w?.resolve(d.value as never);
+      else w?.reject(new Error(d.error));
     };
-    worker.onerror = (e) => { for (const w of waiting.values()) w.reject(new Error(e.message || "The model worker stopped.")); waiting.clear(); };
+    worker.onerror = (e) => {
+      for (const w of waiting.values()) w.reject(new Error(e.message || "The model worker stopped."));
+      waiting.clear();
+    };
   }
   const id = ++serial;
-  return new Promise<T>((resolve, reject) => { waiting.set(id, { resolve: resolve as never, reject }); worker!.postMessage({ ...m, id }); });
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve: resolve as never, reject });
+    worker!.postMessage({ ...m, id });
+  });
 }
 
 let ready: Promise<boolean> | null = null;
@@ -40,18 +61,34 @@ export function preloadModel(): Promise<boolean> {
   const t0 = performance.now();
   setStatus({ phase: "loading", loaded: 0, total: 1 });
   ready = call<true>({ op: "load", base: new URL(".", document.baseURI).href }).then(
-    () => { setStatus({ phase: "ready", seconds: (performance.now() - t0) / 1000 }); return true; },
-    (e: Error) => { setStatus({ phase: "failed", reason: e.message }); return false; },
+    () => {
+      setStatus({ phase: "ready", seconds: (performance.now() - t0) / 1000 });
+      return true;
+    },
+    (e: Error) => {
+      setStatus({ phase: "failed", reason: e.message });
+      return false;
+    },
   );
   return ready;
 }
-export function retryModel() { if (status.phase === "failed") { ready = null; void preloadModel(); } }
+export function retryModel() {
+  if (status.phase === "failed") {
+    ready = null;
+    void preloadModel();
+  }
+}
 
 /** Unit vectors for each text, or null when the model is unavailable. */
 export async function embed(texts: string[]): Promise<{ vecs: Float32Array[]; ms: number } | null> {
   return (await preloadModel()) ? call({ op: "embed", texts }) : null;
 }
 export const nearest = (vec: Float32Array, k: number) => call<{ i: number; sim: number }[]>({ op: "nearest", vec, k });
-export interface LabResult { clusters: LabCluster[]; total: number; ms: number; threshold: number }
+export interface LabResult {
+  clusters: LabCluster[];
+  total: number;
+  ms: number;
+  threshold: number;
+}
 export const runLab = (threshold?: number) => call<LabResult>({ op: "lab", threshold });
 export type { LabCluster };

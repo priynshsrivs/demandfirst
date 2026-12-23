@@ -5,7 +5,11 @@
 import { attributeTokens, type Attributes } from "./attributes.ts";
 import tuning from "./tuning.json" with { type: "json" };
 
-export interface Weights { cos: number; attr: number; product: number }
+export interface Weights {
+  cos: number;
+  attr: number;
+  product: number;
+}
 export const WEIGHTS: Weights = tuning.weights;
 export const MATCH_THRESHOLD: number = tuning.match;
 export const CLUSTER_THRESHOLD: number = tuning.cluster;
@@ -19,8 +23,14 @@ export interface DemandVec {
 
 export function cosine(a: ArrayLike<number>, b: ArrayLike<number>) {
   if (a.length !== b.length) return 0;
-  let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  let dot = 0,
+    na = 0,
+    nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
@@ -39,7 +49,8 @@ export function productAgreement(a: Stance, b: Stance) {
 }
 
 export function jaccard(a: Iterable<string>, b: Iterable<string>) {
-  const A = new Set(a), B = new Set(b);
+  const A = new Set(a),
+    B = new Set(b);
   if (!A.size && !B.size) return 0;
   let inter = 0;
   for (const x of A) if (B.has(x)) inter++;
@@ -48,9 +59,11 @@ export function jaccard(a: Iterable<string>, b: Iterable<string>) {
 
 /** Pairwise hybrid score, used for clustering from scratch. */
 export function pairScore(a: DemandVec, b: DemandVec, w: Weights = WEIGHTS) {
-  return w.cos * cosine(a.vec, b.vec)
-    + w.attr * jaccard(attributeTokens(a.attrs), attributeTokens(b.attrs))
-    + w.product * productAgreement(a.attrs, b.attrs);
+  return (
+    w.cos * cosine(a.vec, b.vec) +
+    w.attr * jaccard(attributeTokens(a.attrs), attributeTokens(b.attrs)) +
+    w.product * productAgreement(a.attrs, b.attrs)
+  );
 }
 
 /** What a pool looks like to the matcher. Built once from its members. */
@@ -64,14 +77,22 @@ export interface PoolProfile {
 }
 
 export function buildProfile(poolId: string, members: DemandVec[]): PoolProfile {
-  const counts = new Map<string, number>(), products = new Map<string, number>();
+  const counts = new Map<string, number>(),
+    products = new Map<string, number>();
   for (const m of members) {
     for (const t of new Set(attributeTokens(m.attrs))) counts.set(t, (counts.get(t) ?? 0) + 1);
     if (m.attrs.product) products.set(m.attrs.product, (products.get(m.attrs.product) ?? 0) + 1);
   }
   const tokens: Record<string, number> = {};
-  for (const [t, c] of [...counts].sort((x, y) => y[1] - x[1])) if (c / members.length >= 0.1) tokens[t] = Math.round((c / members.length) * 1000) / 1000;
-  return { poolId, centroid: centroid(members.map((m) => m.vec)), product: [...products].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, tokens, size: members.length };
+  for (const [t, c] of [...counts].sort((x, y) => y[1] - x[1]))
+    if (c / members.length >= 0.1) tokens[t] = Math.round((c / members.length) * 1000) / 1000;
+  return {
+    poolId,
+    centroid: centroid(members.map((m) => m.vec)),
+    product: [...products].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+    tokens,
+    size: members.length,
+  };
 }
 
 export interface PoolScore {
@@ -85,7 +106,11 @@ export interface PoolScore {
 }
 
 /** Score one demand against every pool, best first. */
-export function scorePools(d: Pick<DemandVec, "vec" | "attrs">, pools: PoolProfile[], w: Weights = WEIGHTS): PoolScore[] {
+export function scorePools(
+  d: Pick<DemandVec, "vec" | "attrs">,
+  pools: PoolProfile[],
+  w: Weights = WEIGHTS,
+): PoolScore[] {
   const mine = attributeTokens(d.attrs);
   return pools
     .map((p) => {

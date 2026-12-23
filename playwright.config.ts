@@ -3,9 +3,19 @@ import { defineConfig, devices } from "@playwright/test";
 // Runs against the built site, served with the strict security headers.
 //   npm run build && npm run test:e2e
 //   npm run test:devices     two browsers sharing one live session (needs the internet)
-const PORT = 4174, ci = !!process.env.CI;
-const desktop = (name: "Desktop Chrome" | "Desktop Firefox" | "Desktop Safari", width: number, height: number, colorScheme: "light" | "dark") => ({ ...devices[name], viewport: { width, height }, colorScheme });
-const phone = (name: "Pixel 7" | "iPhone 15", width: number, height: number, colorScheme: "light" | "dark") => ({ ...devices[name], viewport: { width, height }, colorScheme });
+const PORT = 4174,
+  ci = !!process.env.CI;
+const desktop = (
+  name: "Desktop Chrome" | "Desktop Firefox" | "Desktop Safari",
+  width: number,
+  height: number,
+  colorScheme: "light" | "dark",
+) => ({ ...devices[name], viewport: { width, height }, colorScheme });
+const phone = (name: "Pixel 7" | "iPhone 15", width: number, height: number, colorScheme: "light" | "dark") => ({
+  ...devices[name],
+  viewport: { width, height },
+  colorScheme,
+});
 
 export default defineConfig({
   testDir: "tests",
@@ -17,8 +27,16 @@ export default defineConfig({
   timeout: 40_000,
   expect: { timeout: 10_000 },
   reporter: ci ? [["github"], ["list"], ["html", { open: "never" }]] : [["dot"]],
-  use: { baseURL: `http://localhost:${PORT}/demandfirst/`, serviceWorkers: "block", trace: ci ? "retain-on-failure" : "off" },
-  webServer: { command: `node scripts/serve.ts ${PORT} --headers`, url: `http://localhost:${PORT}/demandfirst/`, reuseExistingServer: !ci },
+  use: {
+    baseURL: `http://localhost:${PORT}/demandfirst/`,
+    serviceWorkers: "block",
+    trace: ci ? "retain-on-failure" : "off",
+  },
+  webServer: {
+    command: `node scripts/serve.ts ${PORT} --headers`,
+    url: `http://localhost:${PORT}/demandfirst/`,
+    reuseExistingServer: !ci,
+  },
   projects: [
     { name: "chrome-1280-light", testIgnore: /live/, use: desktop("Desktop Chrome", 1280, 800, "light") },
     { name: "chrome-1920-dark", testIgnore: /live/, use: desktop("Desktop Chrome", 1920, 1080, "dark") },

@@ -15,7 +15,10 @@ export async function loadMiniLM(): Promise<MiniLM> {
   const ort = await import("onnxruntime-web/wasm");
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = pathToFileURL(path.join(ROOT, "node_modules/onnxruntime-web/dist/")).href;
-  const session = await ort.InferenceSession.create(readFileSync(path.join(ROOT, "public/model/minilm-l6-v2-q8.onnx")), { executionProviders: ["wasm"] });
+  const session = await ort.InferenceSession.create(
+    readFileSync(path.join(ROOT, "public/model/minilm-l6-v2-q8.onnx")),
+    { executionProviders: ["wasm"] },
+  );
   return new MiniLM(session, ort.Tensor as never, readFileSync(path.join(ROOT, "public/model/vocab.txt"), "utf8"));
 }
 
@@ -29,17 +32,25 @@ export async function embedAll(texts: string[]): Promise<Float32Array[]> {
   const todo = [...new Set(texts)].filter((t) => !cache[keyOf(t)]);
   if (todo.length) {
     const n = Math.min(6, Math.max(1, availableParallelism() - 2), Math.ceil(todo.length / 40));
-    await Promise.all(Array.from({ length: n }, (_, w) => new Promise<void>((resolve, reject) => {
-      const mine = todo.filter((_, i) => i % n === w);
-      const worker = new Worker(new URL(import.meta.url));
-      worker.on("message", (vs: Float32Array[]) => {
-        vs.forEach((v, i) => { cache[keyOf(mine[i])] = Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString("base64"); });
-        void worker.terminate();
-        resolve();
-      });
-      worker.on("error", reject);
-      worker.postMessage(mine);
-    })));
+    await Promise.all(
+      Array.from(
+        { length: n },
+        (_, w) =>
+          new Promise<void>((resolve, reject) => {
+            const mine = todo.filter((_, i) => i % n === w);
+            const worker = new Worker(new URL(import.meta.url));
+            worker.on("message", (vs: Float32Array[]) => {
+              vs.forEach((v, i) => {
+                cache[keyOf(mine[i])] = Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString("base64");
+              });
+              void worker.terminate();
+              resolve();
+            });
+            worker.on("error", reject);
+            worker.postMessage(mine);
+          }),
+      ),
+    );
     writeFileSync(file, JSON.stringify(cache));
   }
   return texts.map((t) => {

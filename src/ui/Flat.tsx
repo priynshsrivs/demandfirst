@@ -59,7 +59,21 @@ const DRAWINGS: Record<PoolIcon, ReactNode> = {
       {KEY_ROWS.map((row, r) => {
         const u = 6.4;
         let x = 8.8;
-        return row.map((w, i) => { const at = x; x += w * u; return <rect key={`${r}-${i}`} x={at + 0.5} y={42 + r * 6.9} width={w * u - 1} height={5.900} rx="0.8" strokeWidth={0.9} />; });
+        return row.map((w, i) => {
+          const at = x;
+          x += w * u;
+          return (
+            <rect
+              key={`${r}-${i}`}
+              x={at + 0.5}
+              y={42 + r * 6.9}
+              width={w * u - 1}
+              height={5.9}
+              rx="0.8"
+              strokeWidth={0.9}
+            />
+          );
+        });
       })}
       <path d="M57 38v-9q0-5 5-5h7M69 21.500h8v5h-8z" />
     </>
@@ -76,7 +90,18 @@ const DRAWINGS: Record<PoolIcon, ReactNode> = {
 
 export function Flat({ icon, className, title }: { icon: PoolIcon; className?: string; title?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className={cn("size-16", className)} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    <svg
+      viewBox="0 0 120 120"
+      className={cn("size-16", className)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
       {DRAWINGS[icon]}
     </svg>
   );

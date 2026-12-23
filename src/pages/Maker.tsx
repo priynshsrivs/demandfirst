@@ -20,51 +20,151 @@ import { Countdown, Empty, Figure, PageHead, Section, Status, Tape } from "@/ui/
 import { toast } from "@/ui/toast";
 
 function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onClose: () => void }) {
-  const makerId = useStore((s) => s.makerId), makers = useStore((s) => s.makers), quotes = useStore((s) => s.quotes.filter((q) => q.poolId === pool.id));
+  const makerId = useStore((s) => s.makerId),
+    makers = useStore((s) => s.makers),
+    quotes = useStore((s) => s.quotes.filter((q) => q.poolId === pool.id));
   const names = Object.fromEntries(makers.map((m) => [m.id, m.name]));
-  const mine = quotes.find((q) => q.makerId === makerId), others = quotes.filter((q) => q.makerId !== makerId);
+  const mine = quotes.find((q) => q.makerId === makerId),
+    others = quotes.filter((q) => q.makerId !== makerId);
   const top = maxBid(pool.ceiling);
   const [days, setDays] = useState(String(mine?.days ?? 12));
-  const base: Omit<Quote, "price"> = { id: mine?.id ?? "preview", poolId: pool.id, makerId, days: Number(days) || 12, note: "", at: Date.now(), history: [] };
+  const base: Omit<Quote, "price"> = {
+    id: mine?.id ?? "preview",
+    poolId: pool.id,
+    makerId,
+    days: Number(days) || 12,
+    note: "",
+    at: Date.now(),
+    history: [],
+  };
   const win = priceToWin(base, others, makers, mine ? mine.price - 1 : top);
   const [price, setPrice] = useState(String(preset ?? win ?? (mine ? mine.price - 1 : top)));
   const [note, setNote] = useState(mine?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const p = Number(price), good = Number.isInteger(p) && p > 0 && allIn(p) <= pool.ceiling;
+  const p = Number(price),
+    good = Number.isInteger(p) && p > 0 && allIn(p) <= pool.ceiling;
   const preview: Quote | null = good ? { ...base, price: p } : null;
   const rank = preview ? rankQuotes([...others, preview], makers).find((r) => r.maker.id === makerId)?.rank : null;
   const kept = good ? unitsAt(pool, p) : 0;
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setBusy(true); setError(null);
-    try { await api.submitQuote(pool.id, { price: p, days: Number(days), note }); toast.success(`Bid placed at ${formatINR(p)}`, rank === 1 ? "You rank first. A rival may answer." : `You rank #${rank}.`); onClose(); }
-    catch (x) { setError((x as Error).message); setBusy(false); }
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.submitQuote(pool.id, { price: p, days: Number(days), note });
+      toast.success(
+        `Bid placed at ${formatINR(p)}`,
+        rank === 1 ? "You rank first. A rival may answer." : `You rank #${rank}.`,
+      );
+      onClose();
+    } catch (x) {
+      setError((x as Error).message);
+      setBusy(false);
+    }
   };
   return (
-    <Dialog title={mine ? "Lower your bid" : "Place a bid"} intro={`${pool.title}, ${formatNum(unitsOf(pool))} verified ${pool.units}`} onClose={onClose} width="46rem">
+    <Dialog
+      title={mine ? "Lower your bid" : "Place a bid"}
+      intro={`${pool.title}, ${formatNum(unitsOf(pool))} verified ${pool.units}`}
+      onClose={onClose}
+      width="46rem"
+    >
       <form onSubmit={(e) => void submit(e)} noValidate>
         <div className="grid gap-4 sm:grid-cols-[1fr_1fr_1.4fr]">
-          <Input label={`Price per ${pool.unit}`} prefix="₹" value={price} onChange={(e) => { setPrice(e.target.value.replace(/[^\d]/g, "")); setError(null); }} inputMode="numeric" inputClass="num text-xl" hint={mine ? `Below ${formatINR(mine.price)}` : `Up to ${formatINR(top)}`} />
-          <Input label="Days to deliver" value={days} onChange={(e) => { setDays(e.target.value.replace(/[^\d]/g, "")); setError(null); }} inputMode="numeric" inputClass="num text-xl" hint={mine ? `${mine.days} or fewer` : "3 to 60"} />
-          <Input label="What is included" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} hint="Optional" />
+          <Input
+            label={`Price per ${pool.unit}`}
+            prefix="₹"
+            value={price}
+            onChange={(e) => {
+              setPrice(e.target.value.replace(/[^\d]/g, ""));
+              setError(null);
+            }}
+            inputMode="numeric"
+            inputClass="num text-xl"
+            hint={mine ? `Below ${formatINR(mine.price)}` : `Up to ${formatINR(top)}`}
+          />
+          <Input
+            label="Days to deliver"
+            value={days}
+            onChange={(e) => {
+              setDays(e.target.value.replace(/[^\d]/g, ""));
+              setError(null);
+            }}
+            inputMode="numeric"
+            inputClass="num text-xl"
+            hint={mine ? `${mine.days} or fewer` : "3 to 60"}
+          />
+          <Input
+            label="What is included"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={120}
+            hint="Optional"
+          />
         </div>
-        {error && <p role="alert" className="mt-3 text-[0.9375rem] text-bad">{error}</p>}
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-4" aria-live="polite">
+        {error && (
+          <p role="alert" className="mt-3 text-[0.9375rem] text-bad">
+            {error}
+          </p>
+        )}
+        <dl
+          className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-4"
+          aria-live="polite"
+        >
           <Figure value={rank ? `#${rank}` : "n/a"}>your rank at this price</Figure>
           <Figure value={good ? formatINR(allIn(p)) : "n/a"}>each buyer pays</Figure>
-          <Figure value={good ? <span className={cn(unitsOf(pool) >= pool.target && kept < pool.target && "text-warn")}>{formatNum(kept)}</span> : "n/a"}>buyers who stay</Figure>
+          <Figure
+            value={
+              good ? (
+                <span className={cn(unitsOf(pool) >= pool.target && kept < pool.target && "text-warn")}>
+                  {formatNum(kept)}
+                </span>
+              ) : (
+                "n/a"
+              )
+            }
+          >
+            buyers who stay
+          </Figure>
           <Figure value={good ? formatINR(orderValue({ price: p }, kept)) : "n/a"}>order value to you</Figure>
         </dl>
         <p className="mt-3 text-[0.9375rem] text-soft">
-          {!good && price ? ceilingNote(pool) : kept < pool.target && unitsOf(pool) >= pool.target ? `Too few buyers stay at this price. The order needs ${formatNum(pool.target)}.`
-            : win ? <>To rank first with {base.days}-day delivery, bid <button type="button" className="link num text-base" onClick={() => setPrice(String(win))}>{formatINR(win)}</button> or less.</> : "You cannot rank first at this delivery time. Offer a faster date or a lower price."}
+          {!good && price ? (
+            ceilingNote(pool)
+          ) : kept < pool.target && unitsOf(pool) >= pool.target ? (
+            `Too few buyers stay at this price. The order needs ${formatNum(pool.target)}.`
+          ) : win ? (
+            <>
+              To rank first with {base.days}-day delivery, bid{" "}
+              <button type="button" className="link num text-base" onClick={() => setPrice(String(win))}>
+                {formatINR(win)}
+              </button>{" "}
+              or less.
+            </>
+          ) : (
+            "You cannot rank first at this delivery time. Offer a faster date or a lower price."
+          )}
         </p>
-        <Button type="submit" size="lg" className="mt-5 w-full sm:w-auto" disabled={busy}>{mine ? "Lower bid" : "Place bid"}{good ? ` at ${formatINR(p)}` : ""}</Button>
+        <Button type="submit" size="lg" className="mt-5 w-full sm:w-auto" disabled={busy}>
+          {mine ? "Lower bid" : "Place bid"}
+          {good ? ` at ${formatINR(p)}` : ""}
+        </Button>
       </form>
       <div className="mt-7 border-t border-edge pt-4">
         <h3 className="display-4 mb-1">How the ranking would look</h3>
         <BidTable pool={pool} mine={makerId} extra={preview ?? undefined} />
-        <details className="mt-4"><summary className="link inline-block text-[0.9375rem]">Show who stays at each price</summary><div className="mt-3"><DepthBook pool={pool} bids={preview ? [...others, preview] : quotes} names={{ ...names, [makerId]: "Your" }} compact /></div></details>
+        <details className="mt-4">
+          <summary className="link inline-block text-[0.9375rem]">Show who stays at each price</summary>
+          <div className="mt-3">
+            <DepthBook
+              pool={pool}
+              bids={preview ? [...others, preview] : quotes}
+              names={{ ...names, [makerId]: "Your" }}
+              compact
+            />
+          </div>
+        </details>
       </div>
     </Dialog>
   );
@@ -73,21 +173,57 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
 function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
   const makerId = useStore((s) => s.makerId);
   const ranked = useStore((s) => rankedOf(s, pool.id));
-  const mine = ranked.find((r) => r.maker.id === makerId), best = ranked[0], units = unitsOf(pool);
+  const mine = ranked.find((r) => r.maker.id === makerId),
+    best = ranked[0],
+    units = unitsOf(pool);
   return (
     <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 gap-y-4 border-t border-edge py-6 first:border-t-0 first:pt-0 md:grid-cols-[5rem_minmax(0,1fr)_auto]">
       <Flat icon={pool.icon} className="h-auto w-full" />
       <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><Status pool={pool} /><Countdown until={pool.closesAt} className="text-sm text-soft" /></div>
-        <h3 className="display-3 mt-1.5"><Link to={`/pools/${pool.id}`} className="hover:underline">{pool.title}</Link></h3>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <Status pool={pool} />
+          <Countdown until={pool.closesAt} className="text-sm text-soft" />
+        </div>
+        <h3 className="display-3 mt-1.5">
+          <Link to={`/pools/${pool.id}`} className="hover:underline">
+            {pool.title}
+          </Link>
+        </h3>
         <Tape value={units} target={pool.target} unit={pool.units} className="mt-3 max-w-xl" />
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
           <Figure value={formatNum(units)}>verified, target {formatNum(pool.target)}</Figure>
           <Figure value={best ? formatINR(best.quote.price) : "None"}>best bid</Figure>
-          {mine && <Figure value={<>{formatINR(mine.quote.price)} <span className={cn("text-lg", mine.rank === 1 ? "text-good" : "text-warn")}>#{mine.rank}</span></>}>your bid and rank</Figure>}
+          {mine && (
+            <Figure
+              value={
+                <>
+                  {formatINR(mine.quote.price)}{" "}
+                  <span className={cn("text-lg", mine.rank === 1 ? "text-good" : "text-warn")}>#{mine.rank}</span>
+                </>
+              }
+            >
+              your bid and rank
+            </Figure>
+          )}
         </dl>
       </div>
-      <div className="col-start-2 self-center md:col-start-3"><Button kind={mine ? "line" : "solid"} className="max-sm:w-full" onClick={onBid} aria-label={`${mine ? "Lower your bid" : "Bid"} on ${pool.title}`}>{mine ? <><ArrowDown aria-hidden />Lower bid</> : "Bid"}</Button></div>
+      <div className="col-start-2 self-center md:col-start-3">
+        <Button
+          kind={mine ? "line" : "solid"}
+          className="max-sm:w-full"
+          onClick={onBid}
+          aria-label={`${mine ? "Lower your bid" : "Bid"} on ${pool.title}`}
+        >
+          {mine ? (
+            <>
+              <ArrowDown aria-hidden />
+              Lower bid
+            </>
+          ) : (
+            "Bid"
+          )}
+        </Button>
+      </div>
     </li>
   );
 }
@@ -95,26 +231,83 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
 export default function Maker() {
   const maker = useStore((s) => s.makers.find((m) => m.id === s.makerId));
   const open = useStore((s) => s.pools.filter((p) => isOpen(p)));
-  const won = useStore((s) => s.pools.filter((p) => p.award && s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId === s.makerId));
-  const lost = useStore((s) => s.pools.filter((p) => p.award && p.status === "awarded" && s.quotes.some((q) => q.poolId === p.id && q.makerId === s.makerId) && s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId !== s.makerId));
+  const won = useStore((s) =>
+    s.pools.filter((p) => p.award && s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId === s.makerId),
+  );
+  const lost = useStore((s) =>
+    s.pools.filter(
+      (p) =>
+        p.award &&
+        p.status === "awarded" &&
+        s.quotes.some((q) => q.poolId === p.id && q.makerId === s.makerId) &&
+        s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId !== s.makerId,
+    ),
+  );
   const [bidding, setBidding] = useState<{ id: string; preset?: number } | null>(null);
   const pool = open.find((p) => p.id === bidding?.id);
   const view = useTourView();
-  useEffect(() => { setBidding(view?.bid ? { id: view.bid.poolId, preset: view.bid.price } : null); }, [view]);
-  if (!maker) return <div className="sheet-w min-h-[60vh] pb-16"><PageHead title="Bid on orders that already have buyers">Manufacturers see how many verified buyers want something and what they would pay. They never see who the buyers are.</PageHead><SeatNotice need="maker" /></div>;
+  useEffect(() => {
+    setBidding(view?.bid ? { id: view.bid.poolId, preset: view.bid.price } : null);
+  }, [view]);
+  if (!maker)
+    return (
+      <div className="sheet-w min-h-[60vh] pb-16">
+        <PageHead title="Bid on orders that already have buyers">
+          Manufacturers see how many verified buyers want something and what they would pay. They never see who the
+          buyers are.
+        </PageHead>
+        <SeatNotice need="maker" />
+      </div>
+    );
   return (
     <div className="sheet-w pb-16">
-      <PageHead title="Bid on orders that already have buyers" actions={<ButtonLink to="/pools" kind="line">All pools</ButtonLink>}>
-        You are {maker.name} of {maker.city}, rated {maker.rating}. You see how many verified buyers want something and what they would pay. You never see who they are.
+      <PageHead
+        title="Bid on orders that already have buyers"
+        actions={
+          <ButtonLink to="/pools" kind="line">
+            All pools
+          </ButtonLink>
+        }
+      >
+        You are {maker.name} of {maker.city}, rated {maker.rating}. You see how many verified buyers want something and
+        what they would pay. You never see who they are.
       </PageHead>
-      <Section title="Open orders" tour="orders" note="Bids only go down. The price includes delivery to campus. Your rank updates as rivals answer.">
-        {open.length ? <ul>{open.map((p) => <OrderRow key={p.id} pool={p} onBid={() => setBidding({ id: p.id })} />)}</ul> : <Empty title="No open orders">Every pool has closed or been awarded. Reset the demo to start again.</Empty>}
+      <Section
+        title="Open orders"
+        tour="orders"
+        note="Bids only go down. The price includes delivery to campus. Your rank updates as rivals answer."
+      >
+        {open.length ? (
+          <ul>
+            {open.map((p) => (
+              <OrderRow key={p.id} pool={p} onBid={() => setBidding({ id: p.id })} />
+            ))}
+          </ul>
+        ) : (
+          <Empty title="No open orders">Every pool has closed or been awarded. Reset the demo to start again.</Empty>
+        )}
       </Section>
       {(won.length > 0 || lost.length > 0) && (
         <Section title="Decided">
           <ul className="space-y-4">
-            {won.map((p) => <li key={p.id} className="border-l-[3px] border-good pl-4"><p className="font-semibold">You won {p.title}</p><p className="mt-0.5 text-[0.9375rem] text-soft">{formatNum(p.award!.units)} {p.units} at {formatINR(p.award!.price)}, worth <span className="num text-base text-ink">{formatINR(orderValue({ price: p.award!.price }, p.award!.units))}</span> to you. Buyers pay the {formatINR(feeOn(p.award!.price))} fee on top.</p></li>)}
-            {lost.map((p) => <li key={p.id} className="border-l-[3px] border-edge pl-4"><p className="font-semibold">{p.title} went to another bid</p><p className="mt-0.5 text-[0.9375rem] text-soft">Accepted at {formatINR(p.award!.price)}.</p></li>)}
+            {won.map((p) => (
+              <li key={p.id} className="border-l-[3px] border-good pl-4">
+                <p className="font-semibold">You won {p.title}</p>
+                <p className="mt-0.5 text-[0.9375rem] text-soft">
+                  {formatNum(p.award!.units)} {p.units} at {formatINR(p.award!.price)}, worth{" "}
+                  <span className="num text-base text-ink">
+                    {formatINR(orderValue({ price: p.award!.price }, p.award!.units))}
+                  </span>{" "}
+                  to you. Buyers pay the {formatINR(feeOn(p.award!.price))} fee on top.
+                </p>
+              </li>
+            ))}
+            {lost.map((p) => (
+              <li key={p.id} className="border-l-[3px] border-edge pl-4">
+                <p className="font-semibold">{p.title} went to another bid</p>
+                <p className="mt-0.5 text-[0.9375rem] text-soft">Accepted at {formatINR(p.award!.price)}.</p>
+              </li>
+            ))}
           </ul>
         </Section>
       )}

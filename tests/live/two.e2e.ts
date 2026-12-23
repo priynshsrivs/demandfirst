@@ -6,29 +6,51 @@ import { App, expect, watch } from "../e2e/app";
 test.describe.configure({ mode: "serial" });
 
 const LAPTOP: BrowserContextOptions = { viewport: { width: 1366, height: 768 }, colorScheme: "light" };
-const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: "dark" };
+const PHONE: BrowserContextOptions = {
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+  colorScheme: "dark",
+};
 let chrome: Browser, safari: Browser;
 const problems: string[] = [];
-test.beforeAll(async () => { [chrome, safari] = await Promise.all([chromium.launch(), webkit.launch()]); });
-test.afterAll(async () => { await Promise.all([chrome.close(), safari.close()]); });
+test.beforeAll(async () => {
+  [chrome, safari] = await Promise.all([chromium.launch(), webkit.launch()]);
+});
+test.afterAll(async () => {
+  await Promise.all([chrome.close(), safari.close()]);
+});
 
-let laptop: App, mill: App, student: App, makerCode = "", buyerCode = "";
+let laptop: App,
+  mill: App,
+  student: App,
+  makerCode = "",
+  buyerCode = "";
 async function device(browser: Browser, name: string, options: BrowserContextOptions, baseURL: string) {
   const page = await (await browser.newContext({ ...options, baseURL, serviceWorkers: "block" })).newPage();
   watch(page, problems, `${name} `);
   return new App(page);
 }
 const top = (a: App) => a.bids().first();
-const buyers = (p: Page, n: number) => expect(p.getByText(String(n), { exact: true }).first()).toBeVisible({ timeout: 12_000 });
+const buyers = (p: Page, n: number) =>
+  expect(p.getByText(String(n), { exact: true }).first()).toBeVisible({ timeout: 12_000 });
 
 test("a host opens a session and two phones scan their way in", async ({ baseURL }) => {
-  [laptop, mill, student] = await Promise.all([device(chrome, "laptop", LAPTOP, baseURL!), device(safari, "mill's phone", PHONE, baseURL!), device(chrome, "student's phone", PHONE, baseURL!)]);
+  [laptop, mill, student] = await Promise.all([
+    device(chrome, "laptop", LAPTOP, baseURL!),
+    device(safari, "mill's phone", PHONE, baseURL!),
+    device(chrome, "student's phone", PHONE, baseURL!),
+  ]);
   await laptop.open("/live");
   await laptop.page.getByRole("button", { name: "Start a shared session" }).click();
   await expect(laptop.page.getByRole("heading", { level: 1 })).toHaveText("Scan to join", { timeout: 20_000 });
-  const links = await laptop.page.getByRole("img", { name: /^Square code that opens/ }).evaluateAll((all) => all.map((x) => x.getAttribute("aria-label")!.split("opens ")[1]));
+  const links = await laptop.page
+    .getByRole("img", { name: /^Square code that opens/ })
+    .evaluateAll((all) => all.map((x) => x.getAttribute("aria-label")!.split("opens ")[1]));
   [buyerCode, makerCode] = links.map((l) => l.split("/join/")[1]);
-  expect(links.every((l) => /^https:\/\/priynshsrivs\.github\.io\/demandfirst\/#\/join\/[A-Z2-9]{8}$/.test(l))).toBe(true);
+  expect(links.every((l) => /^https:\/\/priynshsrivs\.github\.io\/demandfirst\/#\/join\/[A-Z2-9]{8}$/.test(l))).toBe(
+    true,
+  );
   await Promise.all([mill.page.goto(`#/join/${makerCode}`), student.page.goto(`#/join/${buyerCode}`)]);
   await expect(mill.page).toHaveURL(/#\/maker$/, { timeout: 20_000 });
   await expect(student.page).toHaveURL(/#\/pools\/vit-hoodie$/, { timeout: 20_000 });
@@ -55,8 +77,14 @@ test("a bid on one phone moves the ranking on the laptop", async () => {
 test("a buyer on another phone is counted on the laptop, once", async () => {
   await buyers(laptop.page, 500);
   await student.page.getByRole("button", { name: "Join this pool" }).click();
-  await student.dialog(/^Join: /).getByLabel("Size").selectOption("M");
-  await student.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
+  await student
+    .dialog(/^Join: /)
+    .getByLabel("Size")
+    .selectOption("M");
+  await student
+    .dialog(/^Join: /)
+    .getByRole("button", { name: "Continue" })
+    .click();
   await student.confirmPhone();
   await expect(student.page.getByText("You are in this pool.")).toBeVisible();
   await buyers(laptop.page, 501);
@@ -91,7 +119,9 @@ test("a phone that loses its connection catches up", async () => {
   await mill.dialog("Lower your bid").getByRole("button", { name: "Lower bid at ₹590" }).click();
   await expect(top(laptop)).toContainText("₹590", { timeout: 10_000 });
   await expect(top(student)).toContainText("₹600");
-  problems.splice(0).forEach((p) => { if (!/student's phone .*(ERR_INTERNET_DISCONNECTED|WebSocket)/.test(p)) problems.push(p); }); // being offline shows in the console
+  problems.splice(0).forEach((p) => {
+    if (!/student's phone .*(ERR_INTERNET_DISCONNECTED|WebSocket)/.test(p)) problems.push(p);
+  }); // being offline shows in the console
   await student.page.context().setOffline(false);
   await expect(top(student)).toContainText("₹590", { timeout: 15_000 });
 });
@@ -108,10 +138,15 @@ test("the guided demo can run in the middle of a session", async () => {
 test("the host accepts, and the buyer pays on the phone", async () => {
   await laptop.open("/admin");
   await laptop.page.getByRole("button", { name: /^Accept ₹590 for VIT/ }).click();
-  await laptop.dialog(/^Accept ₹590/).getByRole("button", { name: "Accept ₹590" }).click();
+  await laptop
+    .dialog(/^Accept ₹590/)
+    .getByRole("button", { name: "Accept ₹590" })
+    .click();
   await expect(laptop.toast("Accepted at ₹590")).toBeVisible();
   await student.open("/buyer");
-  await expect(student.section("Your pools")).toContainText("Accepted at ₹590. You pay ₹619.50, fee included.", { timeout: 12_000 });
+  await expect(student.section("Your pools")).toContainText("Accepted at ₹590. You pay ₹619.50, fee included.", {
+    timeout: 12_000,
+  });
   await student.section("Your pools").getByRole("button", { name: "Review and pay" }).click();
   await student.dialog("Pay for your order").getByRole("button", { name: "Pay ₹619.50, simulated" }).click();
   await expect(student.section("Your pools")).toContainText("Paid, simulated");
@@ -121,7 +156,10 @@ test("the host accepts, and the buyer pays on the phone", async () => {
 
 test("every attack from the page is refused, for the host and for a guest who has paid", async () => {
   const expected = problems.length;
-  for (const [who, n] of [[laptop, 8], [student, 9]] as const) {
+  for (const [who, n] of [
+    [laptop, 8],
+    [student, 9],
+  ] as const) {
     await who.open("/live");
     await who.page.getByRole("button", { name: `Send all ${n}` }).click();
     await expect(who.page.getByText(`All ${n} refused.`)).toBeVisible({ timeout: 30_000 });
@@ -146,11 +184,15 @@ test("reset for everyone, then leave", async () => {
   await student.page.getByLabel("Session code").fill("wxyz-2345");
   const before = problems.length;
   await student.page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(student.page.getByText("That code does not match an open session. Ask the host for a new one.")).toBeVisible({ timeout: 15_000 });
+  await expect(
+    student.page.getByText("That code does not match an open session. Ask the host for a new one."),
+  ).toBeVisible({ timeout: 15_000 });
   problems.splice(before);
   await student.page.getByLabel("Session code").fill(`${makerCode.slice(0, 4)}-${makerCode.slice(4)}`.toLowerCase());
   await student.page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(student.page).toHaveURL(/#\/(maker|pools\/vit-hoodie)$/, { timeout: 15_000 });
 });
 
-test("nothing went wrong in any console", () => { expect(problems).toEqual([]); });
+test("nothing went wrong in any console", () => {
+  expect(problems).toEqual([]);
+});

@@ -4,7 +4,10 @@ import { rankedOf } from "../data/rules.ts";
 import { createSeedState } from "../data/seed.ts";
 import { STEPS, stepsFor } from "./steps.ts";
 
-const at = (id: string) => { const s = STEPS.find((x) => x.id === id)!.state(createSeedState(1_800_000_000_000)); return { s, hoodie: s.pools.find((p) => p.id === "vit-hoodie")! }; };
+const at = (id: string) => {
+  const s = STEPS.find((x) => x.id === id)!.state(createSeedState(1_800_000_000_000));
+  return { s, hoodie: s.pools.find((p) => p.id === "vit-hoodie")! };
+};
 
 describe("the guided demo", () => {
   test("fits its time limits", () => {
@@ -26,7 +29,8 @@ describe("the guided demo", () => {
     expect(end.s.memberships[0].paid).toMatchObject({ goods: 610, fee: 30.5, total: 640.5 });
   });
   test("building a step twice gives the same result, and leaves the seed alone", () => {
-    const seed = createSeedState(1_800_000_000_000), copy = structuredClone(seed);
+    const seed = createSeedState(1_800_000_000_000),
+      copy = structuredClone(seed);
     const strip = (x: unknown) => JSON.stringify(x).replace(/"(id|demandId|poolId)":"[da]-[^"]+"/g, "");
     for (const step of STEPS) expect(strip(step.state(seed))).toBe(strip(step.state(seed)));
     expect(seed).toEqual(copy);

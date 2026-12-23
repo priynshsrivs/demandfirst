@@ -1,17 +1,24 @@
 import { expect, test } from "./app";
 
 // What people type when they are testing us: refusals, other scripts, emoji, two products at once.
-const HINDI = "मुझे हुडी चाहिए", LETTERS = /We can only read English letters so far/, WORDS = "Write what you want in a few words.";
+const HINDI = "मुझे हुडी चाहिए",
+  LETTERS = /We can only read English letters so far/,
+  WORDS = "Write what you want in a few words.";
 
 test("the AI page: a refusal goes nowhere, and says what would change that", async ({ app, page }) => {
   await app.open("/ai");
-  const ask = async (text: string) => { await page.getByLabel("Type any demand").fill(text); await page.getByRole("button", { name: "See where it goes" }).click(); };
+  const ask = async (text: string) => {
+    await page.getByLabel("Type any demand").fill(text);
+    await page.getByRole("button", { name: "See where it goes" }).click();
+  };
   const area = page.locator('[data-tour="try"]');
   await ask("I hate hoodies");
   await expect(area.getByText("Goes nowhere. You turned down a hoodie.")).toBeVisible({ timeout: 25_000 });
   await expect(area.getByText(/similar to the average demand in the closest pool, /)).toBeVisible();
   await expect(area.locator("dl")).toContainText("Turned downhoodie");
-  await expect(area.getByRole("listitem").filter({ hasText: "If you did want a hoodie" })).toContainText("matches VIT custom batch hoodie");
+  await expect(area.getByRole("listitem").filter({ hasText: "If you did want a hoodie" })).toContainText(
+    "matches VIT custom batch hoodie",
+  );
 
   // turning one thing down and asking for another is a request, not a refusal
   await ask("not a t-shirt, a hoodie");
@@ -34,7 +41,10 @@ test("the AI page: a refusal goes nowhere, and says what would change that", asy
 
 test("the map: refusals and unreadable messages are explained, not placed in a pool", async ({ app, page }) => {
   await app.open("/map");
-  const ask = async (text: string) => { await page.getByLabel("Your message").fill(text); await page.getByRole("button", { name: "Put it on the map" }).click(); };
+  const ask = async (text: string) => {
+    await page.getByLabel("Your message").fill(text);
+    await page.getByRole("button", { name: "Put it on the map" }).click();
+  };
   await ask("hoodie nahi chahiye");
   await expect(page.getByText("No pool fits. You turned down a hoodie")).toBeVisible({ timeout: 25_000 });
   await ask(HINDI);
@@ -52,7 +62,8 @@ test("the buyer page: a refusal cannot open a pool, and other scripts stay in th
   await expect(match.getByRole("button", { name: "Start a pool" })).toHaveCount(0);
   await expect(match.getByRole("button", { name: /^Join/ })).toHaveCount(0);
 
-  const box = page.getByRole("textbox", { name: "Your demand" }), send = page.getByRole("button", { name: "Find who else wants it" });
+  const box = page.getByRole("textbox", { name: "Your demand" }),
+    send = page.getByRole("button", { name: "Find who else wants it" });
   await box.fill(HINDI);
   await send.click();
   await expect(page.getByText(LETTERS)).toBeVisible();

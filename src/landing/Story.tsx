@@ -46,19 +46,36 @@ const SCENES: { title: string; body: ReactNode; still: string }[] = [
  * and the price tag remain.
  */
 export function Story() {
-  const track = useRef<HTMLOListElement>(null), root = useRef<HTMLElement>(null);
+  const track = useRef<HTMLOListElement>(null),
+    root = useRef<HTMLElement>(null);
   const moving = useMedia("(prefers-reduced-motion: no-preference)");
   const [near, setNear] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "60% 0px" });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "60% 0px" },
+    );
     io.observe(root.current!);
     return () => io.disconnect();
   }, []);
   return (
     <section ref={root} aria-labelledby="story-h" className="border-t border-edge">
-      <h2 id="story-h" className="sr-only">How 500 messages become one order</h2>
+      <h2 id="story-h" className="sr-only">
+        How 500 messages become one order
+      </h2>
       <div className="story sheet-w">
-        <div className="story-stage max-lg:-mx-[clamp(1.1rem,4vw,2.5rem)]" aria-hidden="true">{moving && near && <Suspense fallback={null}><Stage track={track} /></Suspense>}</div>
+        <div className="story-stage max-lg:-mx-[clamp(1.1rem,4vw,2.5rem)]" aria-hidden="true">
+          {moving && near && (
+            <Suspense fallback={null}>
+              <Stage track={track} />
+            </Suspense>
+          )}
+        </div>
         <ol ref={track} className="story-scenes">
           {SCENES.map((s) => (
             <li key={s.still} className="story-scene">
@@ -67,10 +84,25 @@ export function Story() {
                 <p className="mt-3 max-w-[40ch] text-soft lg:mt-5 lg:text-[1.0625rem]">{s.body}</p>
               </div>
               <div className="story-still mt-6 max-w-2xl">
-                {s.still === "xray"
-                  ? <Garment layer="xray" sizes="(min-width: 768px) 420px, 90vw" alt="X-ray of the hoodie. Seams and stitch lines glow, and the fabric is woven from the buyers’ own messages." className="h-auto w-full max-w-[26rem]" />
-                  : s.still === "tag" ? <div className="max-w-sm"><PriceTag /></div>
-                  : near && !moving && <Suspense fallback={<div className="h-72" />}><Stills name={s.still} /></Suspense>}
+                {s.still === "xray" ? (
+                  <Garment
+                    layer="xray"
+                    sizes="(min-width: 768px) 420px, 90vw"
+                    alt="X-ray of the hoodie. Seams and stitch lines glow, and the fabric is woven from the buyers’ own messages."
+                    className="h-auto w-full max-w-[26rem]"
+                  />
+                ) : s.still === "tag" ? (
+                  <div className="max-w-sm">
+                    <PriceTag />
+                  </div>
+                ) : (
+                  near &&
+                  !moving && (
+                    <Suspense fallback={<div className="h-72" />}>
+                      <Stills name={s.still} />
+                    </Suspense>
+                  )
+                )}
               </div>
             </li>
           ))}

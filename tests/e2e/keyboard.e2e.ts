@@ -8,13 +8,27 @@ test.skip(({ browserName }) => browserName === "webkit");
 async function tabTo(page: Page, target: Locator, by: "Tab" | "Shift+Tab" = "Tab") {
   for (let i = 0; i < 70; i++) {
     await page.keyboard.press(by);
-    const look = () => page.evaluate(() => {
-      const e = document.activeElement as HTMLElement | null;
-      if (!e || e === document.body || e.id === "main") return null;
-      const ring = [e, e.closest("label"), e.closest(".lens")?.querySelector("button")].some((x) => { if (!x) return false; const s = getComputedStyle(x); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2; });
-      const r = e.getBoundingClientRect(), x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), y = r.top + Math.min(r.height / 2, 24), hit = document.elementFromPoint(x, y);
-      return { what: `${e.tagName} ${(e.getAttribute("aria-label") ?? e.innerText ?? "").slice(0, 40)}`, ring, seen: !!hit && (e.contains(hit) || hit.contains(e) || !!e.closest("label")?.contains(hit) || !!hit.closest(".toast")) };
-    });
+    const look = () =>
+      page.evaluate(() => {
+        const e = document.activeElement as HTMLElement | null;
+        if (!e || e === document.body || e.id === "main") return null;
+        const ring = [e, e.closest("label"), e.closest(".lens")?.querySelector("button")].some((x) => {
+          if (!x) return false;
+          const s = getComputedStyle(x);
+          return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
+        });
+        const r = e.getBoundingClientRect(),
+          x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)),
+          y = r.top + Math.min(r.height / 2, 24),
+          hit = document.elementFromPoint(x, y);
+        return {
+          what: `${e.tagName} ${(e.getAttribute("aria-label") ?? e.innerText ?? "").slice(0, 40)}`,
+          ring,
+          seen:
+            !!hit &&
+            (e.contains(hit) || hit.contains(e) || !!e.closest("label")?.contains(hit) || !!hit.closest(".toast")),
+        };
+      });
     const at = await look();
     if (at) await expect.poll(look, { message: at.what, timeout: 1500 }).toEqual({ ...at, ring: true, seen: true });
     if (await target.evaluate((e) => e === document.activeElement)) return;
@@ -26,8 +40,14 @@ const type = (page: Page, text: string) => page.keyboard.type(text);
 test("the whole story with nothing but a keyboard", async ({ app, page }) => {
   test.setTimeout(90_000);
   await app.open("/");
-  const press = async (target: Locator, key = "Enter") => { await tabTo(page, target); await page.keyboard.press(key); };
-  const goTo = async (role: "Buyer" | "Manufacturer" | "Admin") => { await app.nav(role); await expect(page.locator("#main")).toBeFocused(); }; // a new page takes the focus
+  const press = async (target: Locator, key = "Enter") => {
+    await tabTo(page, target);
+    await page.keyboard.press(key);
+  };
+  const goTo = async (role: "Buyer" | "Manufacturer" | "Admin") => {
+    await app.nav(role);
+    await expect(page.locator("#main")).toBeFocused();
+  }; // a new page takes the focus
 
   // the first thing Tab offers is a way past the menu
   await press(page.getByRole("link", { name: "Skip to content" }));
@@ -91,6 +111,11 @@ test("Tab goes round inside an open dialog and never behind it", async ({ app, p
   await expect(app.dialog(/^Join: /)).toBeVisible();
   for (let i = 0; i < 14; i++) {
     await page.keyboard.press("Tab");
-    expect(await page.evaluate(() => { const e = document.activeElement!; return e === document.body || !!e.closest("dialog"); })).toBe(true);
+    expect(
+      await page.evaluate(() => {
+        const e = document.activeElement!;
+        return e === document.body || !!e.closest("dialog");
+      }),
+    ).toBe(true);
   }
 });

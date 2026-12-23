@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
+    "format": "prettier --write .",
     "test:live": "node supabase/tests/live.ts",
     "test:e2e": "playwright test tests/e2e/",
     "test:devices": "playwright test --project=two-devices"
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "playwright-core": "^1.66.0",
+    "prettier": "3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9",
     "vite": "^8.4.4",

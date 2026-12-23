@@ -22,7 +22,12 @@ export class MiniLM {
   async embed(text: string): Promise<Float32Array> {
     const ids = this.tokenizer.encode(text);
     const n = ids.length;
-    const tensor = (fill: (i: number) => number) => new this.TensorClass("int64", BigInt64Array.from({ length: n }, (_, i) => BigInt(fill(i))), [1, n]);
+    const tensor = (fill: (i: number) => number) =>
+      new this.TensorClass(
+        "int64",
+        BigInt64Array.from({ length: n }, (_, i) => BigInt(fill(i))),
+        [1, n],
+      );
     const out = await this.session.run({
       input_ids: tensor((i) => ids[i]),
       attention_mask: tensor(() => 1),

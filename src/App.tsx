@@ -29,5 +29,9 @@ export function Screens() {
 }
 
 export default function App() {
-  return <HashRouter><Screens /></HashRouter>;
+  return (
+    <HashRouter>
+      <Screens />
+    </HashRouter>
+  );
 }
