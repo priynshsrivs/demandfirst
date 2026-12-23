@@ -97,7 +97,7 @@ flowchart LR
 - A full phone number is never stored. There are no cookies, analytics or third-party scripts.
 - The key in this repository is meant to be public. There is no admin key anywhere.
 
-On every commit, 30 tests attack the database rules and 4 more check that the server and the browser agree on them. A daily job attacks the real server. What is **not** protected is listed in [SECURITY.md](docs/SECURITY.md).
+On every commit, 31 tests attack the database rules and 4 more check that the server and the browser agree on them. A daily job attacks the real server. What is **not** protected is listed in [SECURITY.md](docs/SECURITY.md).
 
 ## Run it yourself
 
