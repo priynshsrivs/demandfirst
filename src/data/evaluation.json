@@ -1,5 +1,5 @@
 {
- "note": "Synthetic, hand-labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
+ "note": "Synthetic, labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
  "generatedBy": "scripts/evaluate.ts",
  "total": 252,
  "tune": 126,

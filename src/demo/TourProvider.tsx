@@ -56,14 +56,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // Bring the subject of the step into view, and mark it, once its page has rendered.
   useEffect(() => {
     if (!step) return;
-    let el: Element | null = null, tries = 0;
+    let el: Element | null = null;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, hands = ["wheel", "touchmove", "pointerdown", "keydown"];
     const place = () => { if (step.target === "hero") scrollTo({ top: 0 }); else el!.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }); };
     // What sits above may still be loading and push the subject away. Follow it until someone takes over.
     const follow = new ResizeObserver(place), letGo = () => follow.disconnect();
     const find = () => {
       el = document.querySelector(`[data-tour="${step.target}"]`);
-      if (!el) { if (tries++ < 60) timer = setTimeout(find, 100); return; }
+      if (!el) { timer = setTimeout(find, 100); return; } // the model may need a while on a slow connection
       el.setAttribute("data-spot", "");
       follow.observe(document.body); // reports once at the start, which makes the first move
       for (const h of hands) addEventListener(h, letGo, { passive: true });

@@ -2,8 +2,8 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 
 /** Collects everything a visitor's console would show, and fails the test if there is anything. */
 export function watch(page: Page, into: string[], name = "") {
-  const own = "Service Worker registration blocked by Playwright"; // the test runner's notice, not the site's
-  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && m.text() !== own) into.push(`${name}${m.type()}: ${m.text()}`); });
+  const own = /^Service Worker registration blocked by Playwright$|\{file: "debugger eval code"/; // the test runner's own script, not the site's
+  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !own.test(m.text())) into.push(`${name}${m.type()}: ${m.text()}`); });
   page.on("pageerror", (e) => into.push(`${name}crash: ${e.message}`));
   page.on("response", (r) => { if (r.status() >= 400) into.push(`${name}${r.status()} ${r.url()}`); });
 }

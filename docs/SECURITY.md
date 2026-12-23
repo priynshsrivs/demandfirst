@@ -66,7 +66,7 @@ Read this part first if you are deciding whether to trust it.
 7. **The guest limit can be used up on purpose.** 600 new guests in an hour, from ten or more networks, would stop others joining until the hour ends. The demo on each device keeps working.
 8. **The sign-in token is in the browser's local storage.** A script running in the page could read it. The policy is there to make sure none can. The token opens one demo session and nothing else.
 9. **On GitHub Pages the frame protection is a script, not a header.**
-10. **Nobody outside the team has reviewed this.** The tests show that the attacks we thought of fail.
+10. **There has been no independent security review.** The tests show that the attacks we thought of fail.
 
 ## Check it yourself
 

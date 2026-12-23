@@ -1,4 +1,4 @@
-# Synthetic evaluation set for DemandFirst, written by hand for this project. No real customer wrote these.
+# Synthetic evaluation set for DemandFirst, written for this project. No real customer wrote these.
 # Columns: label <TAB> style <TAB> text. "none" means no open pool should match.
 # label: hoodie, bottle, notebook, keyboard have an open pool. tshirt, lunchbox, mug, lamp, backpack, cap do not.
 hoodie	plain	Navy hoodie with VIT embroidered on the chest, size M

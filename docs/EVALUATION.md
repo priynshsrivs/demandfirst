@@ -6,7 +6,7 @@
 
 ## The test set
 
-- 252 short demands in [data/eval-demands.tsv](../data/eval-demands.tsv), written and labelled by hand. They are **synthetic, and written by the same team that built the matcher**. Real students will write things we did not think of.
+- 252 short demands in [data/eval-demands.tsv](../data/eval-demands.tsv), written and labelled for this test. They are **synthetic, and come from the same team that built the matcher**. Real students will write things we did not think of.
 - They cover typos, Hinglish, mixed sizes, indirect wishes ("something warm with a hood"), near misses (a t-shirt is not a hoodie, a lunchbox is not a flask) and noise.
 - Half (126) chose the weights and thresholds. The other half (126) was kept back, and every figure below comes from it. Both halves have the same mix of products and styles.
 - 68 of the 126 belong in one of the four open pools. The rest belong in none, and sending one of those to a pool is an error.

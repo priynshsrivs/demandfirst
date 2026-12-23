@@ -17,7 +17,7 @@
   --ink: #14201d; --soft: #52605b; --line: #d5dcd9; --edge: #76857f;
   --accent: #0f5c4d; --accent-deep: #0b4539; --on-accent: #ffffff;
   --good: #2f6b2f; --warn: #8a5a00; --bad: #b3261e;
-  --shade: rgb(20 32 29 / 0.55);
+  --shade: rgb(20 32 29 / 0.55); --bg-shaded: #7a827f;
 }
 .dark {
   color-scheme: dark;
@@ -25,7 +25,7 @@
   --ink: #e8eeeb; --soft: #9baaa4; --line: #2b3632; --edge: #6b7b75;
   --accent: #62c3a9; --accent-deep: #83d3be; --on-accent: #0f1614;
   --good: #86c07e; --warn: #dda94b; --bad: #f08c82;
-  --shade: rgb(4 8 7 / 0.7);
+  --shade: rgb(4 8 7 / 0.7); --bg-shaded: #070c0b;
 }
 /* The X-ray plate is a light box: dark in both themes. */
 :root { --plate: #0c1311; --plate-ink: #e2f1ec; --plate-soft: #9cc4b8; --plate-line: #3f7a6b; --plate-hot: #8be3c9; }
@@ -58,6 +58,8 @@
   html:has(.tour) { scroll-padding-bottom: 13rem; }
   @media (min-width: 48rem) { html:has(.tour) { scroll-padding-bottom: 9rem; } }
   html:has(dialog.sheet[open]) { overflow: hidden; scrollbar-gutter: stable; }
+  /* The backdrop does not reach the space kept for the scrollbar. That strip takes this colour, and only a plain one. */
+  html:has(dialog.sheet:modal) { background: var(--bg-shaded); }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; line-height: 1; text-wrap: balance; }
   p { text-wrap: pretty; }
@@ -85,9 +87,9 @@
   /* Order-sheet tables: hairlines only, figures on the right. */
   .sheet-table { width: 100%; font-size: 0.9375rem; }
   .sheet-table th { font-weight: 500; font-size: 0.8125rem; color: var(--soft); text-align: left; padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--edge); vertical-align: bottom; }
-  .sheet-table td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sheet-table td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
   .sheet-table :is(th, td):last-child { padding-right: 0; }
-  .sheet-table tbody th { font-weight: 400; font-size: inherit; color: var(--ink); padding-block: 0.7rem; border-bottom-color: var(--line); vertical-align: top; }
+  .sheet-table tbody th { font-weight: 400; font-size: inherit; color: var(--ink); padding-block: 0.7rem; border-bottom-color: var(--line); vertical-align: baseline; }
   .sheet-table tbody tr:last-child > * { border-bottom: 0; }
   .sheet-table .r { text-align: right; }
 

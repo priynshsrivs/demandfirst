@@ -77,14 +77,14 @@ export async function findPool(text: string, allPools: Pool[], limit?: number | 
   return { text, method, ms, attrs, threshold, scores, match: top && top.score >= threshold ? top : null, reasons: top ? explain(top, attrs, pools, method) : [], neighbours, at: place(neighbours, top?.poolId ?? null) };
 }
 
-/** Similarity-weighted average of the nearest neighbours' positions. */
+/** Among its closest messages. They can sit in several groups, and an average of all would land in the gap between them, so take the group with the most weight. */
 function place(neighbours: { i: number; sim: number }[], poolId: string | null): [number, number] {
   const xy = mapPoints.xy as [number, number][];
   if (neighbours.length) {
-    const top = neighbours[0].sim;
-    let x = 0, y = 0, w = 0;
-    for (const n of neighbours) { const k = Math.exp((n.sim - top) * 18); x += k * xy[n.i][0]; y += k * xy[n.i][1]; w += k; }
-    return [x / w, y / w];
+    const near = neighbours.map((n) => ({ at: xy[n.i], w: Math.exp((n.sim - neighbours[0].sim) * 18) }));
+    const groups = near.map((a) => near.filter((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 130)), weight = (g: typeof near) => g.reduce((s, n) => s + n.w, 0);
+    const group = groups.reduce((a, b) => (weight(b) > weight(a) ? b : a)), mean = (k: 0 | 1) => group.reduce((s, n) => s + n.w * n.at[k], 0) / weight(group);
+    return [mean(0), mean(1)];
   }
   const k = seedProfiles.findIndex((p) => p.poolId === poolId);
   return k < 0 ? [500, 500] : POOL_CENTRES[k];

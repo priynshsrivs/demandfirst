@@ -79,7 +79,7 @@ export default function Ai() {
     <div className="sheet-w pb-16">
       <PageHead title="Is the AI really needed? We measured it.">A keyword list is cheap and explains itself, so it is the bar to beat. Try to break the matcher first, then read the results, including the ones where keywords win.</PageHead>
       <Section title="Try it"><Try /></Section>
-      <Section title="The result" tour="results" note={`${evaluation.total} messages we wrote and labelled by hand. ${evaluation.tune} set the weights. These scores are from the other ${evaluation.test}.`}>
+      <Section title="The result" tour="results" note={`${evaluation.total} synthetic messages, written and labelled for this test. ${evaluation.tune} set the weights. These scores are from the other ${evaluation.test}.`}>
         <div className="max-w-3xl"><F1Chart /></div>
         <p className="mt-4 max-w-[68ch]">Using meaning and product words together scores highest. Its lead over keywords alone, {two(lo)} to +{two(hi)} at 95% confidence, includes zero. On a set this small we cannot claim it always wins.</p>
         <div className="mt-9"><Scores /></div>

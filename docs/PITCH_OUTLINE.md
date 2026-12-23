@@ -1,23 +1,48 @@
-# DemandFirst: 10-slide pitch outline
+# Ten slides
 
-Each slide maps to a screen in the live app, so you can switch to the product at any point.
+One point per slide. Each one names the screen to show, so you can leave the slides and use the product at any time. The hard questions are in [JUDGE_QA.md](JUDGE_QA.md).
 
-1. **Title.** DemandFirst. "Don't manufacture and hope people buy. Find buyers, then manufacture." Team names, VIT. *(Landing hero)*
+**1. Find buyers, then manufacture.**
+Your names, VIT, and the tagline: "Don't manufacture and hope people buy. Find buyers, then manufacture."
+*Show: the landing page. Move the X-ray lens over the hoodie.*
 
-2. **The problem.** 500 VIT students want a batch hoodie. They're spread across 4 campuses and dozens of WhatsApp groups. Each pays retail or goes without. Meanwhile small manufacturers produce speculatively and discount unsold stock. *(Landing: problem framing)*
+**2. Five hundred people wanted the same hoodie, and nobody knew.**
+They are on four campuses, in separate groups, and each one says it differently. A factory will not sew one hoodie. It never hears that 500 people asked.
+*Show: the start of the scroll story, 1,735 scattered messages.*
 
-3. **The insight.** Reverse commerce is not new. What's missing is a way to recognise that "navy VIT hoodie, L, under 800", "hoody with vit chennai logo" and "warm sweatshirt with hood and campus logo" are the same order. That's the novelty: AI clustering of fragmented consumer demand.
+**3. Different words, same order.**
+"Garam pullover chahiye" and "navy hoodie with VIT logo" belong together. "VIT t-shirt" does not, although it looks closer. Telling those apart is our part. Reverse commerce itself is not new, and we say so.
+*Show: the table of real scores on the landing page.*
 
-4. **The product.** Three steps: post a demand in plain words; AI pools it with similar demand and explains why; verified manufacturers bid down in a reverse auction. Buyers pay only after a quote is accepted. *(Landing: how it works)*
+**4. How it works.**
+Write one sentence and the most you would pay. The model finds everyone who wants the same thing. Confirmed buyers form an order. Factories bid down. You pay only after a price is accepted, and only if it is inside your limit.
+*Show: the end of the scroll story, ₹610 to ₹640.50.*
 
-5. **Live demo.** Demo mode, 60–90 seconds: post, match with explanation, OTP join, pool progress and tiers, leaderboard ₹720 / ₹650 / ₹610, award, checkout ₹640.50. *(Demo mode)*
+**5. The demo.**
+Press **Run the demo**. The full version is timed at 2 minutes 42 seconds and the short one at one minute. It works without Wi-Fi once the model has loaded.
+*Then hand over a phone: "Share it live" shows a QR code, and a judge's bid appears on your screen.*
 
-6. **How the AI works.** Sentence embeddings (all-MiniLM-L6-v2, in the browser) with an offline fallback; cosine similarity to pool centroids; attribute extraction (product, size, colour, material, price ceiling); hybrid score 70/20/10; explainable output. Show the clustering lab with the threshold slider. *(Admin: AI clustering lab)*
+**6. Is the AI needed? We measured it.**
+On 126 messages it had never seen: 0.93 for our method, 0.90 for keywords, 0.85 for meaning alone. The lead over keywords is small and not certain. On vague wishes it is large, 11 of 15 against 6. We publish all nine mistakes.
+*Show: the AI page. Let a judge type anything.*
 
-7. **Trust.** Fake demand is the failure mode of every pre-order idea. OTP or a ₹49 refundable commitment; flagged demand is hidden from manufacturers; manufacturers are verified; funds are held in escrow until delivery. *(Admin: verification panel)*
+**7. Why a factory can trust the number.**
+Only confirmed buyers count. 17 of the 517 hoodie sign-ups are listed but not counted. A price can win only if enough buyers would still pay it: ₹720 would keep 200 of 500, so it cannot win. The server enforces every rule, and you can attack it from the page.
+*Show: the order's page, then "Send all" in a shared session.*
 
-8. **Business model.** 3–5% commission (₹15,250 on the hoodie pool alone), manufacturer plans ₹999–2,999 a month, institutional dashboard licences, analytics reports, logistics referrals. *(/pitch: revenue model)*
+**8. The money, with every cost.**
+₹3,05,000 to the factory, ₹15,250 to us, about ₹2,781 left after payment charges, tax, refunds and a reserve. That is thin. Payment charges are the biggest cost. Halving them more than doubles what is left.
+*Show: the Business page. Change a number.*
 
-9. **Market and competition.** Beachhead: India's 4 crore+ higher-education students buying merch, stationery and hostel essentials in batches; then hostels, RWAs and corporate gifting. Comparison with Alibaba RFQ, IndiaMART, Pinduoduo and Kickstarter: none pool free-text consumer demand. *(Landing: comparison table; /pitch: market)*
+**9. Where it starts, and who else is there.**
+Campuses first: 4.33 crore students in higher education (AISHE 2021-22). Everything we multiply that by is a guess, and labelled as one. Alibaba and IndiaMART start from one buyer, Pinduoduo from a listed product, Kickstarter from a maker's idea. We start from scattered messages.
+*Show: the comparison table, with its sources.*
 
-10. **Roadmap and ask.** Month 1–2: VIT pilot across 4 campuses with 10 Tiruppur and Erode makers, real OTP and UPI escrow. Month 3–6: Supabase backend, manufacturer KYC, institutional dashboard sold to 5 colleges. Ask: a pilot with VIT's student council and introductions to apparel clusters. *(/pitch: roadmap)*
+**10. What we do not know yet, and what we ask for.**
+Nobody has paid real money. The number that decides everything is how many confirmed buyers pay. To find it we need one campus, one product and one factory that will quote. Ask for an introduction to the student council and to one hoodie maker.
+*Show: "What is not solved yet" on the Business page.*
+
+## If time is cut
+
+- **Five minutes:** slides 1, 3, 5 (short version), 6, 8 and 10.
+- **One minute:** the short demo, and nothing else.

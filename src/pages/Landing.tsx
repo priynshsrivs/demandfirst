@@ -37,7 +37,7 @@ function Hero() {
       </div>
       <div className="xl:self-center">
         <h2 className="display-4">What ₹610 pays for</h2>
-        <p id="xray-what" className="mt-1.5 text-sm text-soft">Move the lens, or pick a line. In the X-ray the cloth is woven from the buyers' own messages.</p>
+        <p id="xray-what" className="mt-1.5 text-sm text-soft">Move the lens, or pick a line. In the <span className="whitespace-nowrap">X-ray</span> the cloth is woven from the buyers' own messages.</p>
         <ul className="mt-4 border-t border-edge">
           {COSTS.map((c) => {
             const row = <><span className="min-w-0">{c.name}</span><span className="num text-lg leading-none">₹{c.cost}</span></>;
@@ -79,7 +79,7 @@ function Words() {
                   <td className="max-w-[34ch] sm:text-base">{s.text}<span className="mt-1 flex items-center gap-1.5 text-sm text-soft sm:hidden">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
                   <td className="r num text-lg text-soft max-sm:hidden">{s.cos.toFixed(2)}</td>
                   <td className={cn("r num text-xl", here ? "font-bold text-accent" : "text-soft")}>{s.hoodie.toFixed(2)}</td>
-                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4"><span className="flex items-center gap-2">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
+                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4"><span className="flex items-center gap-2">{icon}<span className="self-baseline">{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></span></td>
                 </tr>
               );
             })}

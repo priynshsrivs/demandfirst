@@ -25,6 +25,7 @@ export default defineConfig({
   plugins: [wasmRuntime(), react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   worker: { format: "es", plugins: () => [wasmRuntime()] },
-  // No data: URLs, so the security policy can stay at 'self'.
-  build: { target: "es2022", chunkSizeWarningLimit: 600, assetsInlineLimit: 0 },
+  // No data: URLs, so the security policy can stay at 'self'. No preload hints: Safari warns about
+  // each one a slow network has not used in time, and the screens are fetched ahead anyway.
+  build: { target: "es2022", chunkSizeWarningLimit: 600, assetsInlineLimit: 0, modulePreload: false },
 });

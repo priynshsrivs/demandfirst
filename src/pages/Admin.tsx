@@ -55,7 +55,7 @@ function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
       <td className="r max-sm:text-left!"><span className="num text-lg">{formatNum(units)}</span><span className="block text-sm text-soft">of {formatNum(pool.target)}</span></td>
       <td className="r"><span className="num text-lg">{pool.award ? formatINR(pool.award.price) : win ? formatINR(win.quote.price) : "None"}</span><span className="block text-sm text-soft">{pool.award ? maker : win ? win.maker.name : ""}</span></td>
       <td className="r sm:w-56 max-sm:col-span-2 max-sm:pt-3! max-sm:text-left!">
-        {pool.award ? <span className="inline-flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden />Accepted</span>
+        {pool.award ? <span className="inline-flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden /><span className="self-baseline">Accepted</span></span>
           : !isOpen(pool) ? <span className="text-sm text-soft">Closed without an order</span>
             : units < pool.target ? <span className="text-sm text-soft">{formatNum(pool.target - units)} more verified buyers needed</span>
               : win && !admin ? <span className="text-sm text-soft">Waiting for the host</span>

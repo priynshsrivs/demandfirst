@@ -118,6 +118,13 @@ test("the demand map places a new message and filters by pool", async ({ app, pa
   await page.getByRole("button", { name: "Put it on the map" }).click();
   await expect(page.getByText(/^It joins VIT custom batch hoodie, score 0\.\d\d$/)).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole("img", { name: /Your demand lands among the hoodies/ })).toBeVisible();
+  // it sits beside its closest messages, not in the gap between two groups of them
+  const reach = () => page.locator('[data-tour="map"] line').evaluateAll((all) => Math.min(...all.map((l) => { const n = (k: string) => Number(l.getAttribute(k)); return Math.hypot(n("x1") - n("x2"), n("y1") - n("y2")); })));
+  expect(await reach()).toBeLessThan(60);
+  await page.getByLabel("Your message").fill("garam pullover chahiye college ke naam ke saath, XL");
+  await page.getByRole("button", { name: "Put it on the map" }).click();
+  await expect(page.getByText("It joins VIT custom batch hoodie, score 0.57")).toBeVisible();
+  expect(await reach()).toBeLessThan(60);
   await page.getByRole("button", { name: "bean bag for the common room" }).click();
   await expect(page.getByText(/^No pool fits\. Best score/)).toBeVisible({ timeout: 25_000 });
   await page.getByLabel("Pool", { exact: true }).selectOption({ index: 1 });

@@ -176,7 +176,7 @@ export default function Buyer() {
           <ModelStatus className="col-span-2" />
           {shared && <p className="col-span-2 text-sm text-soft">In a shared session your demand is saved on our server. Nobody else in the session can read it, and it is deleted with the session.</p>}
         </form>
-        <div ref={resultBox} className="min-w-0 scroll-mt-20">
+        <div ref={resultBox} className="min-w-0">
           {phase.kind === "idle" && (
             <div>
               <h2 className="display-4">Or try one of these</h2>

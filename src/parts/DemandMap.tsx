@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import mapPoints from "@/data/map-points.json";
 import profiles from "@/ai/profiles.json";
 import { cn } from "@/lib/utils";
@@ -22,14 +22,18 @@ let corpus: Promise<string[]> | null = null;
 /** Corpus wording, loaded only when someone wants to read it. */
 export const corpusTexts = () => (corpus ??= import("@/data/corpus.json").then((m) => (m.default.rows as unknown as [number, string][]).map((r) => r[1])));
 
+/** Where the tag can sit around the new dot, best first. */
+const SIDES = [{ up: false, left: false }, { up: false, left: true }, { up: true, left: false }, { up: true, left: true }];
+
 export interface Landing { key: string; at: [number, number]; neighbours: number[]; poolId: string | null }
 
 /** Every demand in the corpus, placed by meaning. A new demand travels to its spot. */
 export function DemandMap({ landing, className }: { landing?: Landing | null; className?: string }) {
-  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), tag = useRef<HTMLSpanElement>(null);
   const [hover, setHover] = useState<{ i: number; text: string } | null>(null);
   const [arrived, setArrived] = useState(false);
   const [pos, setPos] = useState<[number, number]>([40, 40]);
+  const [side, setSide] = useState(SIDES[0]);
   const lit = landing?.poolId ?? null;
 
   // draw the dots; again when the size, theme or highlighted pool changes
@@ -63,6 +67,17 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
     return () => { cancelAnimationFrame(go); clearTimeout(t); };
   }, [landing?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The first side where the tag stays on the map and covers no group name.
+  useLayoutEffect(() => {
+    if (!landing) return;
+    const b = box.current!.getBoundingClientRect(), w = tag.current!.offsetWidth, h = tag.current!.offsetHeight, x = b.left + (landing.at[0] / 1000) * b.width, y = b.top + (landing.at[1] / 1000) * b.height;
+    const names = [...box.current!.querySelectorAll("[data-name]")].map((n) => n.getBoundingClientRect());
+    setSide(SIDES.find(({ up, left }) => {
+      const l = left ? x + 12 - w : x - 10, t = up ? y - 16 - h : y + 16;
+      return l > b.left && l + w < b.right && t > b.top && t + h < b.bottom && names.every((n) => n.left > l + w + 4 || n.right < l - 4 || n.top > t + h + 2 || n.bottom < t - 2);
+    }) ?? SIDES[landing.at[0] > 620 ? 1 : 0]);
+  }, [landing?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const look = async (e: React.PointerEvent) => {
     const b = box.current!.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 1000, y = ((e.clientY - b.top) / b.height) * 1000;
     let best = -1, d = 26 ** 2;
@@ -75,19 +90,19 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
     <figure className={className}>
       <div ref={box} onPointerMove={look} onPointerLeave={() => setHover(null)} className="relative aspect-[10/9] w-full select-none overflow-clip" role="img" aria-label={`Map of ${XY.length.toLocaleString("en-IN")} demands placed by meaning. Hoodies, bottles and notebooks form three large separate groups, keyboards a small one.${landing ? ` Your demand lands ${lit ? `among the ${LABELS.find((l) => l.id === lit)?.text.toLowerCase()}` : "outside every pool"}.` : ""}`}>
         <canvas ref={canvas} className="absolute inset-0 size-full" />
+        {landing && (
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden className={cn("absolute inset-0 size-full transition-opacity duration-500", arrived ? "opacity-100" : "opacity-0")}>
+            {landing.neighbours.map((i) => <line key={i} x1={landing.at[0]} y1={landing.at[1]} x2={XY[i][0]} y2={XY[i][1]} stroke="var(--ink)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />)}
+          </svg>
+        )}
         {LABELS.map((l) => (
-          <span key={l.text} aria-hidden className={cn("absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-bg px-1 text-sm leading-none", l.id ? "font-semibold" : "text-soft", l.id && l.id === lit && "text-accent")} style={{ left: `${l.x / 10}%`, top: `${l.y / 10}%` }}>{l.text}</span>
+          <span key={l.text} data-name aria-hidden className={cn("absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-bg px-1 text-sm leading-none", l.id ? "font-semibold" : "text-soft", l.id && l.id === lit && "text-accent")} style={{ left: `${l.x / 10}%`, top: `${l.y / 10}%` }}>{l.text}</span>
         ))}
         {landing && (
-          <>
-            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden className={cn("absolute inset-0 size-full transition-opacity duration-500", arrived ? "opacity-100" : "opacity-0")}>
-              {landing.neighbours.map((i) => <line key={i} x1={landing.at[0]} y1={landing.at[1]} x2={XY[i][0]} y2={XY[i][1]} stroke="var(--ink)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />)}
-            </svg>
-            <div aria-hidden className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(0.45,0,0.15,1)]" style={{ transform: `translate(${pos[0] / 10}%, ${pos[1] / 10}%)` }}>
-              <span className="absolute -left-2.5 -top-2.5 size-5 rounded-full border-[3px] border-bg bg-ink" />
-              <span className={cn("absolute top-4 whitespace-nowrap bg-ink px-2 py-1 text-[0.8125rem] font-medium leading-none text-bg", pos[0] > 620 ? "right-full -mr-3" : "-left-2.5")}>Your demand</span>
-            </div>
-          </>
+          <div aria-hidden className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(0.45,0,0.15,1)]" style={{ transform: `translate(${pos[0] / 10}%, ${pos[1] / 10}%)` }}>
+            <span className="absolute -left-2.5 -top-2.5 size-5 rounded-full border-[3px] border-bg bg-ink" />
+            <span ref={tag} className={cn("absolute whitespace-nowrap bg-ink px-2 py-1 text-[0.8125rem] font-medium leading-none text-bg", side.up ? "bottom-full mb-4" : "top-4", side.left ? "right-full -mr-3" : "-left-2.5")}>Your demand</span>
+          </div>
         )}
         {hover && (
           <div aria-hidden className="pointer-events-none absolute z-10 max-w-[16rem] border border-edge bg-surface px-2.5 py-1.5 text-[0.8125rem] leading-snug shadow-lift" style={{ left: `${Math.min(XY[hover.i][0] / 10, 62)}%`, top: `calc(${XY[hover.i][1] / 10}% + 12px)` }}>{hover.text}</div>

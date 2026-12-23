@@ -2,135 +2,178 @@
 
 **Don't manufacture and hope people buy. Find buyers, then manufacture.**
 
-DemandFirst is reverse e-commerce with an AI layer. Buyers post what they want in plain language. AI clusters scattered demand into verified pools. Manufacturers bid down in a reverse auction to fulfil each pool, and buyers pay only after a quote is accepted, with a transparent 5% platform fee.
+People ask for the same thing in different words and in different places. DemandFirst reads the messages, works out which ones are the same order, and lets factories bid to make it. Buyers pay only after a price is accepted, and only if it is inside their own limit.
 
-**Live demo:** https://priynshsrivs.github.io/demandfirst/
+**Live: https://priynshsrivs.github.io/demandfirst/**
 
-![Landing page](docs/screenshots/01-landing.png)
+![A hoodie on the landing page. A lens shows its inside: stitches, seams and the messages of the people who asked for it](docs/screenshots/landing.webp)
 
-## Setup (3 commands)
+[Is the AI needed? What we measured](docs/EVALUATION.md) · [Twenty hard questions](docs/JUDGE_QA.md) · [Security](docs/SECURITY.md) · [Limitations](docs/LIMITATIONS.md) · [Ten slides](docs/PITCH_OUTLINE.md)
 
-```bash
-npm install
-npm run dev          # http://localhost:5173
-npm test             # clustering and attribute-extraction tests
-```
+## Three things to try
 
-No keys are needed. All data runs on a local mock API in the browser (`localStorage`, synced across tabs with `BroadcastChannel`). Optional: copy `.env.example` to `.env` and set `VITE_EMBEDDINGS_URL` to your own server-side embeddings proxy.
+1. **[Open the site](https://priynshsrivs.github.io/demandfirst/) and press "Run the demo".** Eleven steps, under three minutes. There is a one-minute version too.
+2. **[Try to fool the matcher](https://priynshsrivs.github.io/demandfirst/#/ai).** Type any demand. You see where it goes, why, and what would have changed the answer.
+3. **[Share it live](https://priynshsrivs.github.io/demandfirst/#/live).** Start a session, scan the code with a phone, and bid from the phone. The ranking on the laptop moves. Then press "Send all" to attack the server and read its refusals.
 
-Other scripts: `npm run build` (typecheck and production build), `npm run screenshots` (needs `npx vite preview --port 4173` running and Chrome installed).
+## What is real, and what is not
 
-## What works end to end
-
-| Role | Flow |
+| Real | Made up or simulated |
 | --- | --- |
-| Buyer | Post a demand, see it embedded and matched to a pool with a "why you were grouped" explanation, verify by OTP or a ₹49 refundable commitment, join, track progress, pay after the award with the 5% fee itemised. If nothing matches, start a new pool. |
-| Manufacturer | Browse pools with at least 80% verified buyers (aggregate units, buyers' ceiling, locations), submit a quote with a live predicted rank and "price to win" hint, bid down. Rival manufacturers counter-bid automatically when they still have room above their hidden floor. |
-| Admin / institution | KPIs (open pools, verified share, GMV, commission earned), close an auction and award the top-ranked quote, verification breakdown, demand by city, commission by month, and an **AI clustering lab** that re-clusters every raw demand from scratch with a threshold slider. |
-| Everyone | Pool pages with progress bar, deadline countdown, bulk price tiers, live leaderboard, activity feed; hyperlocal demand map; `/pitch` business page; dark and light mode; one-click **Reset demo**; guided **Demo mode**. |
+| The language model and the matching. They run on your device. | Every buyer, factory, message and order |
+| The rules for bidding, ranking and pricing | The rival factories that answer your bid |
+| The shared server, its access rules, and the tests that attack it | Text messages, payments and the ₹49 commitment |
+| The measured AI results | The messages they were measured on. They are synthetic. |
 
-## Architecture
+## The order in the demo
+
+500 confirmed buyers want a VIT hoodie. The order needs 400. The highest limit is ₹800. The buyer pays the bid plus our 5%.
+
+| Bid | Buyer pays | Buyers who would stay | |
+| ---: | ---: | ---: | --- |
+| ₹720 | ₹756.00 | 200 | Cannot win: fewer than 400 |
+| ₹650 | ₹682.50 | 440 | Can win |
+| **₹610** | **₹640.50** | **500** | **Wins** |
+
+Another 17 sign-ups are listed but never counted: 12 were not confirmed and 5 were flagged.
+
+## How a message finds its order
+
+1. Simple rules read the product, size, colour and price from the text.
+2. A small language model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns the text into 384 numbers that stand for its meaning.
+3. `score = 0.65 × meaning + 0.30 × same product + 0.05 × shared details`. A different product counts against it. At 0.36 or more, the message joins.
+4. The app shows every part of that sum.
+
+Results on 126 messages the system had never seen:
+
+| Method | Precision | Recall | F1 (95% range) | Grouping from nothing, pair F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Keywords only | **0.97** | 0.84 | 0.90 (0.84 to 0.95) | 0.80 |
+| Meaning only | 0.79 | 0.91 | 0.85 (0.78 to 0.91) | 0.52 |
+| Both, as the app uses them | 0.94 | **0.93** | **0.93** (0.88 to 0.98) | **0.88** |
+
+The lead over keywords is **not** statistically certain on a set this small, and keywords do better on precision and typos. Every mistake is listed in [EVALUATION.md](docs/EVALUATION.md).
+
+## How a bid wins
+
+- Enough buyers must still be willing to pay it to reach the target.
+- Among those bids, rank decides: 65% price, 20% rating, 15% delivery time.
+- A bid can only go down, and can never go over the ceiling.
+- A person accepts the winner. Buyers whose limit is below the final price are released and owe nothing.
+
+One hoodie order brings ₹15,250 in fees. After tax, payment charges, refunds, a reserve and messages, about ₹2,781 is left. You can change every assumption on the [Business page](https://priynshsrivs.github.io/demandfirst/#/pitch).
+
+## How it is built
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser (React 19 + TypeScript + Tailwind v4 + shadcn/ui)"]
-    UI["Pages: Landing, Pools, Buyer, Manufacturer, Admin, Map, Pitch"]
-    Tour["Demo mode (12-step tour)"]
-    Store["Local mock API<br/>store.ts: actions + selectors"]
-    AI["AI layer<br/>attributes.ts, embeddings.ts, clustering.ts"]
-    LS[("localStorage")]
-    BC(["BroadcastChannel<br/>live sync between tabs"])
+  subgraph device["Your device"]
+    ui["Pages<br/>React, TypeScript, Tailwind"]
+    ai["AI worker<br/>tokenizer, MiniLM, scoring"]
+    rules["Rules<br/>one set of pure functions"]
+    disk[("Browser storage")]
   end
-  EP["Optional embeddings proxy<br/>VITE_EMBEDDINGS_URL<br/>(key stays server-side)"]
-  HF["Hugging Face CDN<br/>all-MiniLM-L6-v2 via Transformers.js"]
-  OSM["OpenStreetMap tiles"]
-
-  UI --> Store
-  Tour --> UI
-  UI --> AI
-  AI -- "1. if configured" --> EP
-  AI -- "2. default" --> HF
-  AI -- "3. offline fallback" --> AI
-  Store <--> LS
-  Store <--> BC
-  UI --> OSM
+  subgraph server["Shared session only: Supabase"]
+    act["One function for every action"]
+    db[("Postgres<br/>row level security")]
+    bell(["Private channel<br/>carries a version number"])
+  end
+  ui --> ai
+  ui --> rules --> disk
+  ui -- "scan the code" --> act --> db --> bell --> ui
 ```
 
-### How the clustering works
+- **Normal demo:** everything runs on your device. After the first load it works offline.
+- **Shared session:** the same rules, written again in SQL. The browser may ask, only the database decides. A test checks that both versions give the same answers.
+- **The hoodie** is an original 3D model, built and rendered by the scripts in [art/](art). The threads in the X-ray are the demo's own messages.
 
-1. **Attribute extraction** (`src/lib/attributes.ts`): deterministic rules pull out product (with synonyms: hoodie, hoody, sweatshirt, pullover), sizes (S–XXL, 1 L, 200 pages, A4), colours, materials, customisation (embroidered logo, engraving, insulated) and the price ceiling ("under 800", "budget 750", "₹420").
-2. **Embeddings** (`src/lib/embeddings.ts`), tried in order and never throwing:
-   1. your own endpoint, if `VITE_EMBEDDINGS_URL` is set (POST `{texts}`, returns `{embeddings}`);
-   2. **all-MiniLM-L6-v2** running in the browser through Transformers.js (real 384-dimension sentence embeddings, about 23 MB downloaded once from the Hugging Face CDN);
-   3. a deterministic lexical-hash embedding (synonym-normalised words, character trigrams and bigrams hashed into 384 dimensions), so the demo never fails offline.
-3. **Scoring** (`src/lib/clustering.ts`): hybrid score = 70% cosine similarity to the pool centroid + 20% attribute coverage + 10% product agreement (a different product is penalised). Match threshold is 0.50.
-4. **Clustering lab**: average-linkage agglomerative clustering on the pairwise hybrid score (threshold 0.42), then shared attributes per cluster.
-5. **Explanation**: every match lists the cosine score, shared attributes, attributes kept as variants (sizes, colours), whether the buyer's ceiling covers the best bid, and the most similar existing demands.
+## Security in short
 
-Measured on the seed data, both providers recover the 4 seeded pools exactly and leave the 3 unrelated demands unclustered. With MiniLM, correct matches score 0.73–0.86 and the best wrong pool scores at most 0.29 (see `src/lib/clustering.test.ts` for the offline model).
+- Buyers can read only their own data. Factories see only totals. Nobody can become the host by asking.
+- Prices, fees and totals are worked out on the server. Unknown fields are refused.
+- Join, bid and pay are safe to repeat. Requests are limited per person and per network.
+- A full phone number is never stored. There are no cookies, analytics or third-party scripts.
+- The key in this repository is meant to be public. There is no admin key anywhere.
 
-### Reverse auction ranking
+On every commit, 30 tests attack the database rules and 4 more check that the server and the browser agree on them. A daily job attacks the real server. What is **not** protected is listed in [SECURITY.md](docs/SECURITY.md).
 
-`score = 0.65 × (best price / price) + 0.20 × (rating / 5) + 0.15 × (fastest delivery / delivery)`. Bids can only go down. The quote dialog binary-searches the highest price at which a manufacturer would rank #1.
+## Run it yourself
 
-## Seed data
+You need Node 24. No keys are needed.
 
-- **VIT custom batch hoodie** (hero): 500 buyers across VIT Vellore, Chennai, AP and Bhopal, target 400, ceiling ₹800, quotes ₹720 (Ludhiana Woollens), ₹650 (Erode Apparel Works) and **₹610 (Tiruppur Knit Co., wins)**. Buyer pays ₹610 + ₹30.50 fee = ₹640.50.
-- **Insulated campus steel bottle**: 412 of 600, two quotes.
-- **A4 ruled notebooks, set of 6**: 1,180 of 1,500, three quotes.
-- **65% mechanical keyboard**: 37 of 150, no quotes (shows the empty state).
-- **Riviera fest tees**: a delivered pilot pool, for commission history.
+```bash
+npm install
+npm run dev
+```
 
-## 60-second demo script
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Type check, build, prerender the landing page, write the security headers |
+| `npm test` | 77 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
+| `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
+| `npm run test:live` | Attacks the real server over the internet |
+| `node scripts/evaluate.ts` | Repeats the AI evaluation |
 
-Click **Demo mode** in the header. It resets the data and pins the offline embedding model so stage Wi-Fi can't stall it. Press **Next** on each card.
+To use your own server, run the files in [supabase/migrations](supabase/migrations) in order on a new Supabase project, and put its address and publishable key in [src/live/config.ts](src/live/config.ts).
 
-| Time | Screen | Say |
+## Presenting it
+
+The one-minute version, step by step:
+
+| Time | Screen | The point |
 | --- | --- | --- |
-| 0:00 | Landing | "500 VIT students want the same hoodie, spread over 4 campuses. No factory sees that as one order." |
-| 0:08 | Buyer | "A student types what they want, in their own words, with a price ceiling." |
-| 0:15 | Match | "We embed it, compare it with every pool by cosine similarity and extract attributes. This panel says exactly why it was grouped: same product, navy, campus logo. Size L stays a variant." |
-| 0:25 | Join | "OTP verification filters fake demand. Now they're buyer 501." |
-| 0:30 | Pool | "Target 400 met. Each volume tier drops the price. Three verified manufacturers bid down: ₹720, ₹650, ₹610." |
-| 0:38 | Manufacturer | "Factories see pre-sold, verified demand: units, ceiling, location. They see their rank live." |
-| 0:44 | Admin | "Bidding closes, the top-ranked quote wins: ₹610." |
-| 0:48 | Checkout | "Only now does the buyer pay: ₹610 plus a 5% fee shown upfront, ₹640.50 against an ₹800 ceiling." |
-| 0:54 | Admin, map, pitch | "We book about ₹15,000 commission on one campus order. That's DemandFirst: find buyers, then manufacture." |
+| 0:00 | Landing page | Factories guess what will sell. |
+| 0:08 | A student's message is matched | The model finds 499 others. |
+| 0:24 | The hoodie order | ₹720 cannot win. |
+| 0:38 | The bids | ₹610 takes the lead. |
+| 0:48 | The student's receipt | ₹640.50, nothing hidden. |
 
-The full tour has 12 steps and runs in under 3 minutes. Tip: open the manufacturer view in a second tab: bids and joins sync live between tabs.
+Before you go on stage:
+
+1. Open the site on the laptop you will use, while it is online, and open the AI page. When it says "Language model ready", the demo no longer needs Wi-Fi.
+2. Run the demo once. It always starts from the same state and leaves your own data alone, so you can run it again straight away.
+3. If you want phones to join, start the shared session shortly before. It needs the internet and lasts 24 hours.
+
+The arrow keys and a presenter's clicker move between steps.
 
 ## Screens
 
 | | |
 | --- | --- |
-| ![Pools](docs/screenshots/02-pools.png) | ![AI match](docs/screenshots/03-buyer-ai-match.png) |
-| ![Pool detail](docs/screenshots/04-pool-detail.png) | ![Manufacturer quote](docs/screenshots/05-maker-quote.png) |
-| ![Admin](docs/screenshots/06-admin.png) | ![Checkout](docs/screenshots/07-checkout.png) |
-| ![Map](docs/screenshots/08-map.png) | ![Pitch](docs/screenshots/09-pitch.png) |
-| ![Dark mode](docs/screenshots/10-pool-detail-dark.png) | ![Mobile](docs/screenshots/11-mobile-landing.png) |
+| ![Messages gather into groups as you scroll](docs/screenshots/story.webp) | ![A student's message is matched, with the reasons](docs/screenshots/match.webp) |
+| ![The order: who would stay at each price](docs/screenshots/order.webp) | ![A factory places a bid and sees its rank](docs/screenshots/maker.webp) |
+| ![The campus accepts the winning bid](docs/screenshots/admin.webp) | ![1,735 messages placed by meaning](docs/screenshots/map.webp) |
+| ![The measured AI results](docs/screenshots/ai.webp) | ![What is left from one order](docs/screenshots/business.webp) |
 
-## Quality checks
+A bid placed on a phone moves the ranking on the laptop:
 
-- Lighthouse on the live landing page (mobile, simulated slow 4G): 95 performance, 100 accessibility, 100 best practices, 100 SEO. Desktop preset: 100 in all four.
-- Keyboard: skip link, visible focus rings, Radix dialogs and tabs with focus trapping, Escape closes dialogs, labelled form fields, `aria-live` for match results.
-- No console errors across the scripted run of every screen (`npm run screenshots` fails if any appear).
-- No secrets in the repo. The optional embeddings endpoint is meant to be your own proxy that holds the key server-side.
+![A phone and a laptop showing the same bid](docs/screenshots/live.webp)
 
-## Known limitations
+![Three screens on a phone, in dark mode](docs/screenshots/phone.webp)
 
-See [docs/LIMITATIONS.md](docs/LIMITATIONS.md). Pitch outline: [docs/PITCH_OUTLINE.md](docs/PITCH_OUTLINE.md).
-
-## Project layout
+## Where things are
 
 ```
-src/
-  lib/attributes.ts     rule-based attribute extraction
-  lib/embeddings.ts     endpoint -> MiniLM in browser -> offline fallback
-  lib/clustering.ts     hybrid score, pool matching, agglomerative clustering, explanations
-  lib/ranking.ts        reverse-auction scoring and price-to-win
-  lib/match.ts          glue between the store and the AI layer
-  data/seed.ts          hero pool and supporting pools
-  data/store.ts         local mock API, persistence, cross-tab sync, simulated rival bids
-  demo/tour.tsx         guided demo mode
-  pages/                Landing, Pools, PoolDetail, Buyer, Maker, Admin, MapPage, Pitch
+src/ai/        tokenizer, model, scoring, grouping, and the worker they run in
+src/data/      the rules, prices, ranking, costs, and the demo's data
+src/demo/      the guided demo
+src/landing/   the X-ray hoodie and the scroll story
+src/live/      the shared session
+src/pages/     one file per screen
+src/parts/     pieces shared by several screens
+src/ui/        buttons, fields, dialogs, messages
+art/           scripts that model and render the hoodie in Blender
+scripts/       build steps, the evaluation, and the generators for the demo data
+supabase/      database migrations and the tests that attack them
+tests/         browser tests
+docs/          evaluation, security, limitations, judge questions, slides
 ```
+
+## Credits
+
+- Language model: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache 2.0, run by [ONNX Runtime Web](https://onnxruntime.ai), MIT
+- Outline of India: [MapSVG](https://mapsvg.com/maps/india) through [svg-maps](https://www.npmjs.com/package/@svg-maps/india), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified
+- Type: Anek Latin and Archivo, SIL Open Font License
+- Icons: [Lucide](https://lucide.dev), ISC
+- Student numbers: [AISHE 2021-22](https://pib.gov.in/PressReleasePage.aspx?PRID=1999713). Every other market figure is our guess, and is labelled as one.

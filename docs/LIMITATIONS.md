@@ -1,23 +1,66 @@
-# Known limitations (be upfront with judges)
+# Limitations
 
-1. **No real backend yet.** All data lives in the browser (`localStorage`) and syncs between tabs of the same browser with `BroadcastChannel`. Two different laptops do not share state. Supabase (auth, Postgres, realtime) is on the roadmap, not wired in.
-2. **Payments, SMS and the ₹49 commitment are simulated.** The OTP is shown on screen as a "demo SMS"; checkout and escrow do not move money. Production would use an SMS gateway (e.g. MSG91) and UPI escrow (e.g. Razorpay Route).
-3. **Manufacturers are seeded personas.** Their counter-bids come from a simple rule (each has a hidden floor price and retakes #1 if it can stay above it), not from real factories.
-4. **Pools hold aggregate counts.** The hoodie pool has 500 buyers, but only a sample of representative demand texts is stored for clustering and explanations.
-5. **Commission history (Jul–Nov) is illustrative pilot data.** December is computed live from what happens in the demo. The market-size figure on `/pitch` is our own bottom-up estimate.
-6. **Embedding model download.** The real model (all-MiniLM-L6-v2, about 23 MB) loads from the Hugging Face CDN on first use and takes 10–20 seconds. Demo mode deliberately uses the offline fallback so stage Wi-Fi can't stall the story. The fallback is a lexical-hash embedding with synonym normalisation: robust for this data, but not truly semantic.
-7. **Thresholds are tuned on small data.** Match threshold 0.50 and clustering threshold 0.42 were tuned on about 30 demands across 4 categories. Real data would need evaluation against labelled pools and probably per-category thresholds.
-8. **Attribute extraction is rule-based.** It knows a fixed list of products, colours, materials and sizes. An LLM or a trained extractor would generalise better.
-9. **Fake-demand detection is basic.** OTP and deposits raise the cost of fake demand; the "flagged" counts are seeded, and there is no device fingerprinting or anomaly model yet.
-10. **No authentication.** The role switcher lets anyone act as buyer, manufacturer or admin, which is right for a demo and wrong for production.
-11. **Lighthouse mobile performance is 95 on the live site (91 on a local preview), not 100.** The main cost is self-hosted fonts and the CSS bundle on simulated slow 4G.
+Read this before the demo, not after a judge finds it.
 
-# Assumptions made
+## Nothing here has met a real customer
 
-- Commission is charged to the buyer, itemised at checkout (₹610 + 5% = ₹640.50), not deducted from the manufacturer.
-- "500 buyers" means 500 units of one hoodie each; the demo buyer becomes buyer 501.
-- A pool can be awarded once it reaches its target quantity and has at least one quote; the top-ranked quote (not simply the cheapest) wins.
-- Manufacturers only see pools with at least 80% verified buyers.
-- Ranking weights are 65% price, 20% rating, 15% delivery speed.
-- Hash routing (`/#/pitch`) so the static build works on GitHub Pages without server rewrites.
-- GitHub Pages for hosting, since no Supabase or Vercel keys were provided.
+- Every buyer, factory, message and order is invented. No student has paid and no factory has bid.
+- The 1,735 messages in the demo come from a script. The 252 in the evaluation were made up for the test, by the same team that built the matcher.
+- The rival bids are simulated. Each invented factory has a hidden lowest price and answers if it can still take first place above it.
+- The cost sheet behind ₹610 is an example, not a factory's.
+
+## The AI
+
+- **Its lead over plain keywords is not certain.** 0.93 against 0.90 on 126 messages, and the range of the difference includes zero. [Full results](EVALUATION.md).
+- It misses wishes that never name the product. "Something to keep my chai hot till noon" goes nowhere, although a person would send it to the bottles. It also sent "Hoodie for my dog" to the student hoodies.
+- The rules know 33 kinds of product. For anything else only meaning is left, and that alone is the weaker method.
+- A new order starts with nothing but its title, so its first few matches are the least reliable.
+- Hinglish in Latin letters works. Hindi in Devanagari has not been tested.
+- The thresholds were chosen for four open orders that are easy to tell apart. Hundreds of similar ones would need new thresholds and a new test.
+- The map is a flat picture of 384 dimensions. Trust the groups, not the distances.
+
+## Counting buyers
+
+"Verified" means a phone was confirmed or a ₹49 commitment was made. In this prototype **both are simulated**, so they prove nothing yet. Two simple rules flag a sign-up:
+
+| Rule | What it misses |
+| --- | --- |
+| The same phone is already in this order | Someone with two phones |
+| The limit is below half of the lowest guide price | A believable limit from someone who will never pay |
+
+Neither catches a group of friends who sign up for fun. Only real payments can show how many confirmed buyers pay.
+
+## After a bid is accepted
+
+- Your own payment is simulated and no money moves. The other 499 buyers do nothing: there is no payment deadline and no step where the factory confirms the final count.
+- Production, delivery, sizes that do not fit, returns and bad quality are not built. The business page sets money aside for some of this, and that figure is a guess.
+- Holding buyers' money needs a [licence in India](https://rbi.org.in/Scripts/BS_ViewMasterDirections.aspx?Id=12896), or a partner who has one.
+
+## The money
+
+- One hoodie order leaves about ₹2,781 of the ₹15,250 fee, before salaries, support and marketing.
+- Tax treatment is our own reading. An accountant should check it, above all whether we can claim back the tax on payment charges.
+- The market estimate is one official figure multiplied by three guesses.
+
+## The shared session
+
+- It needs the internet. The normal demo does not.
+- It runs on a free server that pauses after about a week without use. A daily test keeps it awake. If it does pause, the owner has to wake it from the Supabase dashboard.
+- The first live update can take a few seconds while the connection opens. The app checks for changes itself until then.
+- It holds up to 80 people for 24 hours.
+- What is and is not protected: [SECURITY.md](SECURITY.md).
+
+## The app
+
+- The first use of the AI downloads about 20 MB. After that it stays on the device and works offline. If it cannot load, matching goes on with keywords and says so.
+- Tested in the Chrome, Firefox and Safari engines on a computer, at phone, tablet and desktop sizes. Playwright's Safari engine is not an iPhone, so try it on a real one before relying on it.
+- The moving scene on the landing page is one canvas, because 1,735 separate elements would be slow on a phone.
+
+## Assumptions we made
+
+- The buyer pays the 5% fee, shown as its own line. The factory pays nothing.
+- One buyer means one hoodie, unless they ask for more. Limits include our fee.
+- A bid can win only if enough buyers would still pay it to reach the target. Among those, rank decides: 65% price, 20% rating, 15% delivery time.
+- Bids can only go down, and cannot get slower.
+- Factories can bid before the target is reached, but no bid can be accepted until then.
+- A buyer whose limit is below the final price is released and owes nothing.

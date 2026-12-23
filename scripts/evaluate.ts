@@ -1,4 +1,4 @@
-// Measures the matcher on the hand-labelled synthetic set.
+// Measures the matcher on the labelled synthetic set.
 //   node scripts/evaluate.ts --tune   pick weights and thresholds on the tuning half, write tuning.json
 //   node scripts/evaluate.ts          report on the held-out half, write evaluation.json and docs/EVALUATION.md
 import { readFileSync, writeFileSync } from "node:fs";
@@ -128,7 +128,7 @@ if (TUNE) {
   // The demo's own messages, through the app's own scorer. The pools were built from these, so this only checks that nothing is broken.
   const own = members.map((m, i) => { const top = scorePools(m, seedProfiles as unknown as PoolProfile[])[0]; return { truth: corpus.pools[corpus.rows[i][0]] ?? null, got: top.score >= T.match ? top.poolId : null }; });
   const out = {
-    note: "Synthetic, hand-labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
+    note: "Synthetic, labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
     generatedBy: "scripts/evaluate.ts", total: items.length, tune: tuneSet.length, test: testSet.length, testWithPool: truth.filter(Boolean).length,
     tuning: { weights: T.weights, match: T.match, cluster: T.cluster },
     methods: Object.fromEntries(Object.entries(methods).map(([k, m]) => {
@@ -164,7 +164,7 @@ function report(o: any) {
 
 ## The test set
 
-- ${o.total} short demands in [data/eval-demands.tsv](../data/eval-demands.tsv), written and labelled by hand. They are **synthetic, and written by the same team that built the matcher**. Real students will write things we did not think of.
+- ${o.total} short demands in [data/eval-demands.tsv](../data/eval-demands.tsv), written and labelled for this test. They are **synthetic, and come from the same team that built the matcher**. Real students will write things we did not think of.
 - They cover typos, Hinglish, mixed sizes, indirect wishes ("something warm with a hood"), near misses (a t-shirt is not a hoodie, a lunchbox is not a flask) and noise.
 - Half (${o.tune}) chose the weights and thresholds. The other half (${o.test}) was kept back, and every figure below comes from it. Both halves have the same mix of products and styles.
 - ${o.testWithPool} of the ${o.test} belong in one of the four open pools. The rest belong in none, and sending one of those to a pool is an error.

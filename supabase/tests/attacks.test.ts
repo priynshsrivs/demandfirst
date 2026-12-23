@@ -10,6 +10,9 @@ const ok = (a: Answer) => { expect(a.body.message).toBeUndefined(); expect(a.sta
 const pool = (a: Answer | { body: Answer["body"] }, id = HOODIE) => a.body.state.pools.find((p) => p.id === id)!;
 const units = (p: { limits: [number, number][] }) => p.limits.reduce((n, [, u]) => n + u, 0);
 const uuid = () => crypto.randomUUID();
+const values = (v: unknown): unknown[] => (v && typeof v === "object" ? Object.values(v).flatMap(values) : [v]);
+/** Which of these private things this person receives. Whole values: a search in the raw text would also hit times and random ids that happen to hold the same digits. */
+const sees = async (who: string, ...secrets: (string | number)[]) => { const all = values(ok(await s.read(who, ws))); return secrets.filter((x) => all.some((v) => (typeof x === "number" ? v === x : String(v).includes(x)))); };
 const demand = async (who: string, over: object = {}) => ok(await s.act(who, ws, "post_demand", { requestId: uuid(), text: "Navy hoodie, size L", limit: 800, qty: 1, place: "VIT Vellore", ...over })).result!.demandId as string;
 const confirm = async (who: string, phone: string) => { const { code } = ok(await s.act(who, ws, "send_code", { phone })).result as { code: string }; return s.act(who, ws, "confirm_code", { code }); };
 
@@ -58,9 +61,11 @@ describe("someone who is not signed in, or not in the workspace", () => {
 describe("a buyer", () => {
   it("cannot read another buyer's demand, limit or phone, through the API or the tables", async () => {
     await demand(ravi, { text: "secret: hoodie for my sister", limit: 777 });
-    await confirm(ravi, "9876543210");
-    const seen = JSON.stringify(ok(await s.read(asha, ws)));
-    expect(seen).not.toMatch(/sister|777/);
+    ok(await confirm(ravi, "9876543210"));
+    expect(await sees(ravi, "for my sister", 777, "9876543210")).toEqual(["for my sister", 777]); // his own words and limit, and never the full number
+    expect(ok(await s.read(ravi, ws)).state.you).toEqual({ via: "otp", phoneEnd: "10" });
+    for (const other of [asha, mill, host]) expect(await sees(other, "for my sister", 777, "9876543210")).toEqual([]);
+    expect(ok(await s.read(asha, ws)).state.you).toEqual({ via: null, phoneEnd: null });
     expect(await s.as(asha, "select * from app.demands where user_id <> $1", [asha])).toEqual([]);
     expect(await s.as(asha, "select * from app.memberships where user_id <> $1", [asha])).toEqual([]);
     expect(await s.as(asha, "select user_id, phone_end from app.seats where user_id <> $1", [asha])).toEqual([]);
@@ -166,7 +171,8 @@ describe("a manufacturer", () => {
     await demand(asha, { text: "hoodie for asha only", limit: 789 });
     const r = ok(await s.read(mill, ws));
     expect(r.state.demands).toEqual([]); expect(r.state.memberships).toEqual([]);
-    expect(JSON.stringify(r)).not.toMatch(/asha|789/);
+    expect(await sees(asha, "asha only", 789)).toEqual(["asha only", 789]);
+    expect(await sees(mill, "asha only", 789)).toEqual([]);
     for (const t of ["demands", "memberships"]) expect(await s.as(mill, `select * from app.${t}`)).toEqual([]);
     refused(await s.act(mill, ws, "post_demand", { requestId: uuid(), text: "fake demand", limit: 800, qty: 5, place: "VIT Vellore" }), 403, /joined as a manufacturer/);
   });
@@ -191,7 +197,7 @@ describe("the host", () => {
   });
   it("cannot read a buyer's personal rows either", async () => {
     await demand(asha, { text: "hoodie for asha only" });
-    expect(JSON.stringify(ok(await s.read(host, ws)))).not.toMatch(/asha/);
+    expect(await sees(host, "asha only")).toEqual([]);
   });
   it("resets only their own workspace", async () => {
     const other = await s.person(), w2 = ok(await s.open(other)).state.live.id;
