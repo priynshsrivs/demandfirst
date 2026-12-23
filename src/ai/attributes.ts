@@ -22,6 +22,7 @@ const escape = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   hoodie: ["Apparel", "hoodie", "hoodies", "hoody", "hooded sweatshirt", "sweatshirt", "sweatshirts", "pullover", "hooded", "hudi", "hudie", "huddie"],
   "t-shirt": ["Apparel", "t-shirt", "t-shirts", "tshirt", "tshirts", "t shirt", "tee", "tees", "polo"],
+  shirt: ["Apparel", "shirt", "shirts"],
   jacket: ["Apparel", "jacket", "jackets", "windcheater", "blazer", "raincoat"],
   "lab coat": ["Apparel", "lab coat", "lab coats", "labcoat", "apron"],
   jersey: ["Apparel", "jersey", "jerseys"],
@@ -54,8 +55,9 @@ const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   "personal care": ["Home", "perfume", "sunscreen", "shampoo", "soap", "deodorant"],
   "bottle opener": ["Home", "opener", "bottle opener"],
 };
+const plural = (w: string) => (w.endsWith("s") ? w : /(?:x|ch|sh)$/.test(w) ? `${w}es` : `${w}s`);
 const FORMS = Object.entries(PRODUCTS)
-  .flatMap(([product, [, ...forms]]) => forms.map((form) => ({ product, form, re: new RegExp(`(?:^|[^a-z0-9])(${escape(form)})(?=$|[^a-z0-9])`, "g") })))
+  .flatMap(([product, [, ...forms]]) => [...new Set(forms.flatMap((f) => [f, plural(f)]))].map((form) => ({ product, form, re: new RegExp(`(?:^|[^a-z0-9])(${escape(form)})(?=$|[^a-z0-9])`, "g") })))
   .sort((a, b) => b.form.length - a.form.length);
 const SINGLE = new Map(FORMS.filter((f) => !/[\s-]/.test(f.form)).map((f) => [f.form, f.product]));
 /** Real words one letter away from a product word. */
@@ -152,6 +154,8 @@ export function textProblem(text: string): string | null {
 }
 
 const COLOURS = ["navy", "black", "white", "maroon", "grey", "gray", "blue", "red", "green", "beige", "olive", "yellow", "pink", "brown", "silver"];
+/** "VIT in white letters" is the colour of the lettering, not of the hoodie. */
+const LETTERING = new RegExp(`\\b(?:${COLOURS.join("|")})\\s+(?:(?:vit|college|campus|batch|department|embroidered|printed)\\s+)?(?:letters?|lettering|text|font|logo|print|embroidery|stitching)\\b`, "g");
 const MATERIALS: Record<string, string[]> = {
   cotton: ["cotton"],
   fleece: ["fleece"],
@@ -193,24 +197,32 @@ export function readPrice(text: string): number | null {
 export function extractAttributes(text: string, budget?: number | null): Attributes {
   const t = text.toLowerCase();
   const { product, refused, also } = readProducts(text);
+  const category = product ? PRODUCTS[product]?.[0] ?? "Other" : "Other", clothes = category === "Apparel";
 
   const sizes = new Set<string>();
-  for (const m of text.matchAll(/\bsize\s*(xxxl|xxl|xl|xs|s|m|l)\b/gi)) sizes.add(m[1].toUpperCase());
-  for (const m of text.matchAll(/(?:^|[\s,(/])(XXXL|XXL|XL|XS|S|M|L)(?=$|[\s,.)/])/g)) sizes.add(m[1]);
-  for (const [word, size] of [["small", "S"], ["medium", "M"], ["large", "L"]]) if (product !== "bottle" && has(t, word)) sizes.add(size);
-  for (const m of t.matchAll(/\b(\d+(?:\.\d+)?)\s*(l|litre|liter|ltr|ml)\b/g)) sizes.add(m[2] === "ml" ? `${m[1]} ml` : `${m[1]} L`);
+  for (const m of text.matchAll(/\bsize\s*:?\s*(xxxl|xxl|xl|xs|s|m|l)\b/gi)) sizes.add(m[1].toUpperCase());
+  // "1 L" is a litre, unless it is clothing
+  for (const m of text.matchAll(/(?:^|[\s,(/])(XXXL|XXL|XL|XS|S|M|L)(?=$|[\s,.)/])/g)) if (clothes || !/\d$/.test(text.slice(0, m.index))) sizes.add(m[1]);
+  const plain = t.replace(/\bextra[\s-]*(large|small)\b/g, (_, w: string) => (w === "large" ? "xl" : "xs"));
+  for (const [word, size] of [["small", "S"], ["medium", "M"], ["large", "L"]]) if (product !== "bottle" && has(plain, word)) sizes.add(size);
+  if (clothes) {
+    for (const m of plain.matchAll(/(?:^|[\s,(/])(xxxl|xxl|xl|xs|[23]xl|[sml](?= size\b))(?=$|[\s,.)/])/g)) sizes.add(m[1].replace("2x", "xx").replace("3x", "xxx").toUpperCase());
+    for (const m of t.matchAll(/\bsize\s*:?\s*(\d{2})\b/g)) sizes.add(m[1]);
+  } else for (const m of t.matchAll(/\b(\d+(?:\.\d+)?)\s*(l|litre|liter|ltr|ml)\b/g)) sizes.add(m[2] === "ml" ? `${m[1]} ml` : `${m[1]} L`);
   for (const m of t.matchAll(/\b(\d{2,4})\s*(?:-\s*)?pages?\b/g)) sizes.add(`${m[1]} pages`);
   for (const m of t.matchAll(/\b(a4|a5|b5)\b/g)) sizes.add(m[1].toUpperCase());
   for (const m of t.matchAll(/\b(\d{2,3})%/g)) sizes.add(`${m[1]}% layout`);
+
+  const cloth = t.replace(LETTERING, " ").replace(/\b(?:navy|dark) blue\b/g, "navy").replace(/\bgray\b/g, "grey");
 
   const written = readPrice(text);
   const limits = [budget, written].filter((n): n is number => !!n && n > 0);
 
   return {
     product, refused, also,
-    category: product ? PRODUCTS[product]?.[0] ?? "Other" : "Other",
+    category,
     sizes: [...sizes],
-    colours: [...new Set(COLOURS.filter((c) => has(t, c)).map((c) => (c === "gray" ? "grey" : c)))],
+    colours: COLOURS.filter((c) => has(cloth, c)),
     materials: collect(t, MATERIALS),
     customisation: collect(t, CUSTOM),
     priceCeiling: limits.length ? Math.min(...limits) : null,

@@ -1,5 +1,6 @@
-import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Check, MessageSquareText } from "lucide-react";
+import { sizesOf, withSize } from "@/data/order-sheet";
 import { PLACE_NAMES, type PlaceName } from "@/data/places";
 import { allIn, DEPOSIT, feeOn, maxBid, paise } from "@/data/pricing";
 import { rankedOf } from "@/data/rules";
@@ -81,25 +82,41 @@ export function useJoin() {
   return { join, verify: () => setVerifying(true), dialog };
 }
 
+/** Clothes are cut by size, so nobody joins a clothing order without one. */
+export function SizeSelect({ poolId, value, onChange, error, className }: { poolId: string; value: string; onChange: (size: string) => void; error?: string | null; className?: string }) {
+  return (
+    <Select label="Size" value={value} onChange={(e) => onChange(e.target.value)} error={error} className={className}>
+      <option value="" disabled>Choose</option>
+      {sizesOf(poolId)?.map((s) => <option key={s}>{s}</option>)}
+    </Select>
+  );
+}
+
 /** Join straight from a pool's page, without writing a sentence first. */
 export function JoinDialog({ pool, onClose, onReady }: { pool: Pool; onClose: () => void; onReady: (demandId: string) => void }) {
   const [limit, setLimit] = useState(String(pool.ceiling));
   const [qty, setQty] = useState("1");
   const [place, setPlace] = useState<PlaceName>("VIT Vellore");
-  const [error, setError] = useState<string | null>(null);
+  const [size, setSize] = useState("");
+  const [errors, setErrors] = useState<{ limit?: string; size?: string }>({});
+  const form = useRef<HTMLFormElement>(null);
   const best = useStore((s) => rankedOf(s, pool.id)[0]);
+  const sized = !!sizesOf(pool.id);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    try { const d = await api.postDemand({ text: pool.title, limit: Number(limit), qty: Number(qty), place }); onReady(d.id); }
-    catch (x) { setError((x as Error).message); }
+    if (sized && !size) return setErrors({ size: "Choose a size." });
+    try { const d = await api.postDemand({ text: sized ? withSize(pool.title, size) : pool.title, limit: Number(limit), qty: Number(qty), place }); onReady(d.id); }
+    catch (x) { setErrors({ limit: (x as Error).message }); }
   };
+  useEffect(() => { form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [errors]);
   return (
     <Dialog title={`Join: ${pool.title}`} intro="Say the most you would pay. If the accepted bid comes in above it, you are released and owe nothing." onClose={onClose}>
-      <form onSubmit={(e) => void submit(e)} className="grid gap-4 sm:grid-cols-2" noValidate>
-        <Input label={`Most you would pay per ${pool.unit}`} prefix="₹" value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="numeric" error={error} hint={best ? `Buyers pay ${formatINR(allIn(best.quote.price))} at the best bid so far.` : "Fee included."} className="sm:col-span-2" />
+      <form ref={form} onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-4" noValidate>
+        <Input label={`Most you would pay per ${pool.unit}`} prefix="₹" value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="numeric" error={errors.limit} hint={best ? `Buyers pay ${formatINR(allIn(best.quote.price))} at the best bid so far.` : "Fee included."} className="col-span-2" />
+        {sized && <SizeSelect poolId={pool.id} value={size} onChange={(s) => { setSize(s); setErrors({}); }} error={errors.size} />}
         <Select label="Quantity" value={qty} onChange={(e) => setQty(e.target.value)}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select>
-        <Select label="Deliver to" value={place} onChange={(e) => setPlace(e.target.value as PlaceName)}>{PLACE_NAMES.map((p) => <option key={p}>{p}</option>)}</Select>
-        <Button type="submit" className="sm:col-span-2">Continue</Button>
+        <Select label="Deliver to" value={place} onChange={(e) => setPlace(e.target.value as PlaceName)} className={sized ? "col-span-2" : undefined}>{PLACE_NAMES.map((p) => <option key={p}>{p}</option>)}</Select>
+        <Button type="submit" className="col-span-2">Continue</Button>
       </form>
     </Dialog>
   );

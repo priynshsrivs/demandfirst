@@ -149,6 +149,10 @@ if (TUNE) {
 }
 
 /** The write-up. Every number comes from the run above, so the page cannot drift from the code. */
+function landed(d: { total: number; right: number; missed: number; wrongPool: number }) {
+  if (d.right === d.total) return ", and every one lands where it should";
+  return `: ${d.right.toLocaleString("en-IN")} land where they should, ${d.missed} without a pool and ${d.wrongPool} in a wrong one`;
+}
 function report(o: any) {
   const n = (x: number) => x.toFixed(2), span = (c: number[]) => `${n(c[0])} to ${n(c[1])}`, sign = (x: number) => (x < 0 ? "-" : "+") + Math.abs(x).toFixed(3);
   const NAME: Record<string, string> = { keyword: "Keywords only", embedding: "Meaning only", hybrid: "Both, as the app uses them" };
@@ -199,11 +203,11 @@ Keywords win on typos, because we listed the common ones, and on near misses. Me
 
 ${table(["Message", "Belongs in", "Was sent to"], o.hybridErrors.map((e: any) => [e.text.replace(/\|/g, "/"), POOL[e.expected] ?? "no pool", POOL[e.got] ?? "no pool"]), "---")}
 
-We did not adjust anything after seeing these.
+We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals and clothing sizes, moved none of the scores above.
 
 ## A check on the demo data
 
-All ${o.demoMessages.total.toLocaleString("en-IN")} messages in the demo go through the same matcher: ${o.demoMessages.right.toLocaleString("en-IN")} land where they should, ${o.demoMessages.missed} ${o.demoMessages.missed === 1 ? "finds" : "find"} no pool and ${o.demoMessages.wrongPool || "none"} ${o.demoMessages.wrongPool > 1 ? "go" : "goes"} to a wrong one. This is **not** evidence of quality. The messages were generated from templates and the pools were built from them. It only shows that nothing is broken.
+All ${o.demoMessages.total.toLocaleString("en-IN")} messages in the demo go through the same matcher${landed(o.demoMessages)}. This is **not** evidence of quality. The messages were generated from templates and the pools were built from them. It only shows that nothing is broken.
 
 ## What this does not show
 

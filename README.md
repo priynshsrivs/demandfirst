@@ -39,7 +39,7 @@ Another 17 sign-ups are listed but never counted: 12 were not confirmed and 5 we
 
 ## How a message finds its order
 
-1. Simple rules read the product, size, colour and price from the text.
+1. Simple rules read the product, size, colour and price from the text. The same reading tells a buyer when the order is not what they asked for ("You asked for black. This order is navy."), and gives the factory its size split.
 2. A small language model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns the text into 384 numbers that stand for its meaning.
 3. `score = 0.65 × meaning + 0.30 × same product + 0.05 × shared details`. A different product counts against it. At 0.36 or more, the message joins.
 4. The app shows every part of that sum.
@@ -109,7 +109,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
-| `npm test` | 105 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm test` | 143 unit and server tests. The attacks run against a throwaway Postgres in memory. |
 | `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
 | `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
 | `npm run test:live` | Attacks the real server over the internet |
@@ -143,7 +143,7 @@ The arrow keys and a presenter's clicker move between steps.
 | --- | --- |
 | ![Messages gather into groups as you scroll](docs/screenshots/story.webp) | ![A student's message is matched, with the reasons](docs/screenshots/match.webp) |
 | ![The order: who would stay at each price](docs/screenshots/order.webp) | ![A factory places a bid and sees its rank](docs/screenshots/maker.webp) |
-| ![The campus accepts the winning bid](docs/screenshots/admin.webp) | ![1,735 messages placed by meaning](docs/screenshots/map.webp) |
+| ![The admin accepts the winning bid](docs/screenshots/admin.webp) | ![1,735 messages placed by meaning](docs/screenshots/map.webp) |
 | ![The measured AI results](docs/screenshots/ai.webp) | ![What is left from one order](docs/screenshots/business.webp) |
 
 A bid placed on a phone moves the ranking on the laptop:

@@ -13,6 +13,10 @@ describe("reading a demand", () => {
     ["insulated botle, 1 litre", "bottle"],
     ["VIT logo on a grey hoodie", "hoodie"],
     ["paani ki botal", "bottle"],
+    ["anyone wants campus sippers?", "bottle"],
+    ["two phone covers", "phone case"],
+    ["collared shirts for presentations", "shirt"],
+    ["t shirts for the fest", "t-shirt"],
     ["Something warm for winter mornings", null],
   ])("%s -> %s", (text, product) => expect(detectProduct(text)).toBe(product));
 

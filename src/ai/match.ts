@@ -1,7 +1,7 @@
 // Turns a written demand into a match, the reasons for it, and an honest answer
 // to "what would have changed the result?". Every counterfactual is re-run
 // through the model, never guessed.
-import { detectProduct, extractAttributes, type Attributes } from "./attributes.ts";
+import { attributeTokens, detectProduct, extractAttributes, type Attributes } from "./attributes.ts";
 import { embed, nearest } from "./engine.ts";
 import mapPoints from "../data/map-points.json" with { type: "json" };
 import seedProfiles from "./profiles.json" with { type: "json" };
@@ -58,8 +58,8 @@ function explain(top: PoolScore, matched: boolean, attrs: Attributes, pools: Poo
   if (top.product === 1) r.push({ label: "Product", detail: `both ask for ${oneOf(attrs.product!)}`, points: WEIGHTS.product });
   else if (top.product === -1) r.push({ label: "Product", detail: attrs.product ? `you asked for ${oneOf(attrs.product)}, this pool makes ${oneOf(pool.product)}` : `you turned down ${oneOf(pool.product)}`, points: -WEIGHTS.product });
   else r.push({ label: "Product", detail: attrs.refused.length ? "you turned one down and named no other, so meaning decides" : "no product word on our list, so meaning decides", points: 0 });
-  const shared = top.shared.filter((t) => !t.startsWith("product:")).map((t) => t.split(":")[1]);
-  r.push({ label: "Details", detail: shared.length ? `also common here: ${shared.join(", ")}` : "no other shared details", points: WEIGHTS.attr * top.attr });
+  const named = attributeTokens(attrs).length, shared = top.shared.map((t) => t.split(":")[1]);
+  r.push({ label: "Details", detail: !named ? "you named no product, size or colour" : shared.length ? `${shared.length} of ${named} ${named === 1 ? "thing" : "things"} you named ${shared.length === 1 ? "is" : "are"} common here: ${shared.join(", ")}` : "nothing you named is common here", points: WEIGHTS.attr * top.attr });
   return r;
 }
 

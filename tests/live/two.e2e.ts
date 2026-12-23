@@ -55,6 +55,7 @@ test("a bid on one phone moves the ranking on the laptop", async () => {
 test("a buyer on another phone is counted on the laptop, once", async () => {
   await buyers(laptop.page, 500);
   await student.page.getByRole("button", { name: "Join this pool" }).click();
+  await student.dialog(/^Join: /).getByLabel("Size").selectOption("M");
   await student.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
   await student.confirmPhone();
   await expect(student.page.getByText("You are in this pool.")).toBeVisible();

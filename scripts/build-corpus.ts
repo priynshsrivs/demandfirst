@@ -6,6 +6,7 @@ import { extractAttributes } from "../src/ai/attributes.ts";
 import { DIM } from "../src/ai/minilm.ts";
 import { buildProfile, type DemandVec } from "../src/ai/scoring.ts";
 import { GUIDE_FLOOR } from "../src/data/catalog.ts";
+import { asked, OFFERS } from "../src/data/order-sheet.ts";
 import { judge } from "../src/data/risk.ts";
 import { embedAll } from "./lib/embed-node.ts";
 import { tsne } from "./lib/tsne.ts";
@@ -253,6 +254,11 @@ const summary = POOLS.map((p, k) => {
     flagged: { repeatedPhone: judged.filter((j) => j === "repeated-phone").length, limitTooLow: judged.filter((j) => j === "limit-too-low").length },
     limits: count(good.map((r) => r[2])).sort((a, b) => b[0] - a[0]),
     places: Object.fromEntries(count(good.map((r) => PLACES[r[3]] as string)).sort((a, b) => b[1] - a[1])),
+    // what the order makes first, then what it does not, then the messages that do not say
+    asks: OFFERS[p.id].map((o) => {
+      const rank = (k: string) => (o.makes.includes(k) ? o.makes.indexOf(k) : k ? 50 : 99);
+      return { kind: o.kind, rows: count(good.map((r) => asked(r[1], o.kind).join(" or "))).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]) };
+    }),
   };
 });
 writeFileSync("src/data/pool-counts.json", JSON.stringify(summary, null, 1) + "\n");

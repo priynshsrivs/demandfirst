@@ -59,7 +59,7 @@ export default function Pitch() {
       </Section>
       <Section title="Who it is for first" note="Campuses, because buyers are close together and already order in batches.">
         <ol className="max-w-3xl">
-          {[["Buyers", "Batches, clubs and hostels. Today one volunteer collects money and carries the risk of ordering too many."], ["Manufacturers", "Small and mid-size units. They get an order with a real quantity and a price ceiling, pay us nothing, and can walk away until they bid."], ["After campuses", "Offices, housing societies and sports leagues have the same shape: many people nearby who want one thing."]].map(([k, v]) => <li key={k} className="grid gap-x-6 gap-y-1 border-b border-line py-4 first:pt-0 last:border-0 sm:grid-cols-[9rem_1fr]"><h3 className="display-4">{k}</h3><p>{v}</p></li>)}
+          {[["Buyers", "Batches, clubs and hostels. Often one volunteer collects the money and carries the risk of ordering too many."], ["Manufacturers", "Small and mid-size units. They get an order with a real quantity and a price ceiling, pay us nothing, and can walk away until they bid."], ["After campuses", "Offices, housing societies and sports leagues have the same shape: many people nearby who want one thing."]].map(([k, v]) => <li key={k} className="grid gap-x-6 gap-y-1 border-b border-line py-4 first:pt-0 last:border-0 sm:grid-cols-[9rem_1fr]"><h3 className="display-4">{k}</h3><p>{v}</p></li>)}
         </ol>
       </Section>
       <Section title="How big could it be" note="One official figure and three guesses.">

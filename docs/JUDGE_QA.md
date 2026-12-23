@@ -27,11 +27,11 @@ Believe it only a little. We kept half the messages back, compared against a str
 **7. Show me it failing.**
 Type "something to keep my chai hot till noon". A person would send it to the bottles. Ours sends it nowhere. We left that example on the page.
 
-**8. What about a product you have never seen?**
-You become the first person in a new order. Our rules do not know the product, so only meaning is left to match later messages, and alone that is weaker: 0.85.
+**8. What about a product it has never seen, or a message in Hindi?**
+A new product makes you the first person in a new order. Our rules do not know its name, so only meaning is left to match later messages, and alone that is weaker: 0.85. Hinglish in English letters works, 15 of 16 right. Devanagari is not read, and the app says so.
 
-**9. Does it understand Hindi?**
-Hinglish in English letters, yes: 15 of 16 right. Devanagari is not read, and the app says so. It would need a multilingual model, which is a bigger download.
+**9. Some of them want black and the order is navy. Is that one order?**
+It is one product, and a factory starts with one version of it. Of the 500, 204 wrote navy, 168 named no colour and 128 named another one. Before you join, the app says "You asked for black. This order is navy." and offers to start a separate order. How many would take navy anyway is something only a pilot can tell us.
 
 **10. Why run it in the browser? Will that scale?**
 No message is sent away to be matched, it costs us nothing to run, and it works offline. Reading one message takes under 10 ms on our laptop, after a one-time 20 MB download. With thousands of open orders we would search on a server first and use the same score on the closest few.

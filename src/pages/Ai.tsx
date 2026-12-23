@@ -8,7 +8,7 @@ import { CLUSTER_THRESHOLD, MATCH_THRESHOLD, WEIGHTS } from "@/ai/scoring";
 import evaluation from "@/data/evaluation.json";
 import { useStore } from "@/data/store";
 import { F1Chart, METHODS } from "@/parts/F1Chart";
-import { AlsoNamed, ModelStatus, Nearest, PoolScores, ReadAs, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
+import { AlsoNamed, Differs, ModelStatus, Nearest, PoolScores, ReadAs, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Field";
@@ -44,6 +44,7 @@ function Try() {
           <p role="status" className="display-2 max-w-[24ch] text-[clamp(1.8rem,1.4rem+1.8vw,2.8rem)]">{to ? <>Goes to the <span className="text-accent">{to.title}</span> pool.</> : refused ? `Goes nowhere. You turned down ${refused}.` : "Goes nowhere yet. No pool is close enough."}</p>
           <AlsoNamed result={r} className="mt-3" />
           <p className="mt-2 text-sm text-soft">{r.method === "model" ? `Read by the language model in ${Math.max(1, Math.round(r.ms))} ms on this device.` : "Keyword matching only, because the model could not load."}</p>
+          {to && <Differs text={r.text} poolId={to.id} className="mt-4" />}
           <div className="mt-7 grid gap-x-12 gap-y-9 md:grid-cols-2">
             <div><h3 className="display-4 mb-1">Why</h3><ScoreSum result={r} /></div>
             <div><h3 className="display-4 mb-3">What would change it</h3><WhatIfs result={r} /></div>

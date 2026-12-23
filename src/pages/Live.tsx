@@ -24,7 +24,7 @@ export function CodeForm({ error, onCode, busy }: { error?: string | null; onCod
   };
   return (
     <form onSubmit={submit} className="grid max-w-sm gap-4" noValidate>
-      <Input label="Session code" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setShort(false); }} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" inputClass="num text-xl tracking-widest" error={short ? "A code has 8 letters and numbers." : error} hint="It is under the square code on the host's screen." />
+      <Input label="Session code" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setShort(false); }} maxLength={12} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" inputClass="num text-xl tracking-widest" error={short ? "A code has 8 letters and numbers." : error} hint="It is under the square code on the host’s screen." />
       <Button type="submit" kind="line" className="justify-self-start" disabled={busy}>Join<ArrowRight aria-hidden /></Button>
     </form>
   );
@@ -48,9 +48,9 @@ function Invite({ code, title, children }: { code: string; title: string; childr
 }
 
 const ATTACKS: { id: string; text: string; guestOnly?: boolean }[] = [
-  { id: "table", text: "Read everyone's demands straight from the database" },
+  { id: "table", text: "Read everyone’s demands straight from the database" },
   { id: "promote", text: "Make myself an admin" },
-  { id: "neighbour", text: "Open somebody else's session" },
+  { id: "neighbour", text: "Open somebody else’s session" },
   { id: "award", text: "Accept a bid without being the host", guestOnly: true },
   { id: "ceiling", text: "Bid ₹5,000 against an ₹800 ceiling" },
   { id: "negative", text: "Bid minus one rupee" },
@@ -79,7 +79,7 @@ function Attacks({ admin }: { admin: boolean }) {
     <div>
       <Button onClick={() => void run()} disabled={busy}><ShieldAlert aria-hidden />{busy ? "Sending" : `Send all ${list.length}`}</Button>
       <table className="sheet-table mt-5">
-        <caption className="sr-only">Forbidden requests and the server's answers</caption>
+        <caption className="sr-only">Forbidden requests and the server’s answers</caption>
         <thead><tr><th scope="col" className="w-1/2">The request</th><th scope="col">What the server said</th></tr></thead>
         <tbody>{list.map((a) => {
           const r = got[a.id];
@@ -109,8 +109,8 @@ function Running({ live }: { live: LiveInfo }) {
         <Button kind="quiet" onClick={() => void leave()}><LogOut aria-hidden />Leave</Button>
       </>}>
         {codes ? "Point a phone camera at a square. Everyone who joins sees the same buyers and the same bids, and every change shows up on every screen."
-          : seat.maker ? <>You are {maker?.name} of {maker?.city}, a manufacturer invented for this demo. Place a bid and watch it land on the host's screen.</>
-            : "You are a buyer. Join a pool and watch the count go up on the host's screen."}
+          : seat.maker ? <>You are {maker?.name} of {maker?.city}, a manufacturer invented for this demo. Place a bid and watch it land on the host’s screen.</>
+            : "You are a buyer. Join a pool and watch the count go up on the host’s screen."}
       </PageHead>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-y border-edge py-3">
         <p><span className="num text-xl font-bold">{formatNum(people)}</span> {people === 1 ? "person" : "people"} here</p>
@@ -134,7 +134,7 @@ function Running({ live }: { live: LiveInfo }) {
           </div>
         </div>
       ) : <div className="flex flex-wrap gap-2.5 py-8"><ButtonLink to={seat.maker ? "/maker" : "/pools/vit-hoodie"} size="lg">{seat.maker ? "Place a bid" : "Open the hoodie order"}</ButtonLink></div>}
-      <Section title="Try to break it" note="These requests skip this page and go straight to the server, the way an attacker would send them. The replies are the server's own words."><Attacks admin={seat.admin} /></Section>
+      <Section title="Try to break it" note="These requests skip this page and go straight to the server, the way an attacker would send them. The replies are the server’s own words."><Attacks admin={seat.admin} /></Section>
     </div>
   );
 }

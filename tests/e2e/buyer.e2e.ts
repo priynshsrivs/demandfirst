@@ -32,6 +32,33 @@ test("write a demand, match, confirm by text message, join, and pay after the aw
   await expect(mine.getByRole("button", { name: "Review and pay" })).toHaveCount(0);
 });
 
+test("asked for black, the order is navy: said before joining, and a size is needed", async ({ app, page }) => {
+  await app.open("/buyer");
+  await app.demand("black VIT hoodie with a hood", 800);
+  const match = page.locator('[data-tour="match"]'), join = match.getByRole("button", { name: "Join with 1 hoodie" });
+  await expect(match).toContainText("You asked for black. This order is navy.");
+  await join.click();
+  await expect(match).toContainText("Choose a size.");
+  await expect(match.getByLabel("Size")).toBeFocused();
+  await match.getByLabel("Size").selectOption("XL");
+  await join.click();
+  await app.confirmPhone();
+  await expect(app.toast("You are in: VIT custom batch hoodie")).toBeVisible();
+  await expect(match).toContainText("You are in this pool");
+  await expect(match).not.toContainText("start a pool of your own");
+  await expect(app.section("Your pools")).toContainText("1 hoodie, size XL, to VIT Vellore, at most ₹800 each");
+});
+
+test("asked for maroon, the order is navy: start a pool of your own instead", async ({ app, page }) => {
+  await app.open("/buyer");
+  await app.demand("Maroon hoodie for our batch, size M", 800);
+  const match = page.locator('[data-tour="match"]');
+  await expect(match.getByLabel("Size")).toHaveCount(0); // it is in the message
+  await match.getByRole("button", { name: "start a pool of your own" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Maroon hoodie for our batch");
+  await expect(page.getByText("You are in this pool.")).toBeVisible();
+});
+
 test("nobody wants it yet: start a pool", async ({ app, page }) => {
   await app.open("/buyer");
   await app.demand("Foldable study lamp with USB charging for hostel rooms", 900);
@@ -72,6 +99,11 @@ test("confirming a phone: wrong number, wrong code, then too many tries", async 
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
   const join = app.dialog(/^Join: /);
+  await join.getByRole("button", { name: "Continue" }).click();
+  await expect(join).toContainText("Choose a size.");
+  await expect(join.getByLabel("Size")).toBeFocused();
+  await join.getByLabel("Size").selectOption("M");
+  await expect(join).not.toContainText("Choose a size.");
   await join.getByLabel(/Most you would pay/).fill("abc");
   await join.getByRole("button", { name: "Continue" }).click();
   await expect(join).toContainText("Enter the most you would pay per unit");
@@ -97,6 +129,7 @@ test("confirming a phone: wrong number, wrong code, then too many tries", async 
 test("join without confirming: listed, not counted, then confirm later", async ({ app, page }) => {
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
+  await app.dialog(/^Join: /).getByLabel("Size").selectOption("S");
   await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Join without confirming" }).click();
   await expect(app.toast("Listed, not counted")).toBeVisible();
@@ -117,6 +150,7 @@ test("the ₹49 commitment, simulated, and two hoodies", async ({ app, page }) =
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
   const join = app.dialog(/^Join: /);
+  await join.getByLabel("Size").selectOption("XXL");
   await join.getByLabel("Quantity").selectOption("2");
   await join.getByRole("button", { name: "Continue" }).click();
   const d = app.dialog("Confirm it is really you");
@@ -127,6 +161,7 @@ test("the ₹49 commitment, simulated, and two hoodies", async ({ app, page }) =
   await expect(page.getByText("502", { exact: true }).first()).toBeVisible();
   await app.award();
   await app.nav("Buyer");
+  await expect(app.section("Your pools")).toContainText("2 hoodies, size XXL, to VIT Vellore, at most ₹800 each");
   await app.section("Your pools").getByRole("button", { name: "Review and pay" }).click();
   await app.dialog("Pay for your order").getByRole("button", { name: "Pay ₹1,281, simulated" }).click();
   await expect(app.section("Your pools")).toContainText("Your ₹49 commitment is returned.");

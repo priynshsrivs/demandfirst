@@ -130,7 +130,7 @@ export default function Admin() {
           <tbody className="max-sm:block">{live.map((p) => <Decision key={p.id} pool={p} onAccept={() => setAwarding(p.id)} />)}</tbody>
         </table>
       </Section>
-      <Section title="Not counted" note="These sign-ups appear in no target, bid, map or fee. Both rules are simple and can be fooled; the limits are written up in the repository.">
+      <Section title="Not counted" note="These sign-ups count towards no target, bid, campus total or fee. Both rules are simple and can be fooled; the limits are written up in the repository.">
         <table className="sheet-table max-w-2xl"><caption className="sr-only">Sign-ups left out, by pool</caption>
           <thead><tr><th scope="col">Pool</th><th scope="col" className="r">Phone not confirmed</th><th scope="col" className="r">Flagged</th></tr></thead>
           <tbody>{live.map((p) => <tr key={p.id}><td>{p.title}</td><td className="r num text-lg">{p.excluded.unverified}</td><td className="r num text-lg">{p.excluded.flagged}</td></tr>)}</tbody>

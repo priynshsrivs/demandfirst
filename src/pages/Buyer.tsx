@@ -4,6 +4,7 @@ import { ArrowRight, Check, Minus } from "lucide-react";
 import { extractAttributes, textProblem } from "@/ai/attributes";
 import { preloadModel } from "@/ai/engine";
 import { onlyRefused, type MatchResult } from "@/ai/match";
+import { orderSizes, sizesOf, withSize } from "@/data/order-sheet";
 import { PLACE_NAMES, type PlaceName } from "@/data/places";
 import { allIn, isOpen, unitsOf } from "@/data/pricing";
 import { FLAG_TEXT } from "@/data/risk";
@@ -12,9 +13,9 @@ import { api, useMode, useStore } from "@/data/store";
 import type { Demand, Membership, Pool } from "@/data/types";
 import { useTourView } from "@/demo/context";
 import { DemandMap } from "@/parts/DemandMap";
-import { PayDialog, ReceiptView, useJoin } from "@/parts/flows";
+import { PayDialog, ReceiptView, SizeSelect, useJoin } from "@/parts/flows";
 import { SeatNotice } from "@/parts/live";
-import { AlsoNamed, ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
+import { AlsoNamed, Differs, ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
 import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input, Select, Textarea } from "@/ui/Field";
@@ -45,11 +46,21 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
     try { const p = await api.createPool(demand.id); toast.success("Your pool is open", `${p.title}. It needs ${formatNum(p.target)} verified buyers.`); void go(`/pools/${p.id}`); }
     catch (e) { toast.error("Could not start the pool", (e as Error).message); }
   };
+  const [size, setSize] = useState(""), [sizeError, setSizeError] = useState<string | null>(null);
+  const card = useRef<HTMLDivElement>(null);
   const close = result.scores[0], refused = onlyRefused(result);
+  const unsized = !!pool && !!sizesOf(pool.id) && !orderSizes(demand.text, pool.id).length;
+  const joinIt = async (poolId: string) => {
+    if (!unsized) return onJoin(poolId, demand.id);
+    if (!size) return setSizeError("Choose a size.");
+    try { onJoin(poolId, (await api.postDemand({ text: withSize(demand.text, size), limit: demand.limit, qty: demand.qty, place: demand.place })).id); }
+    catch (e) { toast.error("Could not join", (e as Error).message); }
+  };
+  useEffect(() => { if (sizeError) card.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [sizeError]);
   return (
     <div className="enter" data-tour="match">
       {result.match && pool ? (
-        <div className="border border-ink bg-surface p-5 sm:p-6">
+        <div ref={card} className="border border-ink bg-surface p-5 sm:p-6">
           <p className="flex items-baseline gap-2 font-medium text-good"><Check className="size-5 self-center" aria-hidden />Match, score <span className="num text-lg">{result.match.score.toFixed(2)}</span></p>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_5rem] gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
             <div>
@@ -61,8 +72,10 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
           <Tape value={unitsOf(pool)} target={pool.target} unit={pool.units} className="mb-4 mt-4" />
           <PriceLine pool={pool} limit={demand.limit} />
           <AlsoNamed result={result} className="mt-2 text-[0.9375rem]" />
+          <Differs text={demand.text} poolId={pool.id} className="mt-4">{!member && <>Join if that is fine, or <button type="button" className="link" onClick={() => void start()}>start a pool of your own</button>.</>}</Differs>
+          {unsized && !member && <SizeSelect poolId={pool.id} value={size} onChange={(s) => { setSize(s); setSizeError(null); }} error={sizeError} className="mt-5 w-40" />}
           <div className="mt-5 flex flex-wrap items-center gap-2.5 max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1">
-            {member ? <p className="flex items-center gap-2 font-medium"><Check className="size-5 text-good" aria-hidden />You are in this pool</p> : <Button size="lg" onClick={() => onJoin(pool.id, demand.id)}>Join with {demand.qty} {demand.qty > 1 ? pool.units : pool.unit}</Button>}
+            {member ? <p className="flex items-center gap-2 font-medium"><Check className="size-5 text-good" aria-hidden />You are in this pool</p> : <Button size="lg" onClick={() => void joinIt(pool.id)}>Join with {demand.qty} {demand.qty > 1 ? pool.units : pool.unit}</Button>}
             <ButtonLink to={`/pools/${pool.id}`} kind="line" size={member ? "md" : "lg"}>See the pool</ButtonLink>
           </div>
         </div>
@@ -73,7 +86,7 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
           <p className="mt-2 max-w-[52ch] text-soft">{refused ? <>You turned down {refused} and named nothing else. Write what you would like instead.</> : pool && close ? <>The closest pool is {pool.title}, at <span className="num text-ink">{close.score.toFixed(2)}</span>. A match needs {result.threshold.toFixed(2)}.</> : "There are no open pools to compare with."}</p>
           {!refused && <>
             <div className="mt-5"><Button size="lg" onClick={() => void start()} disabled={!!demand.poolId}>Start a pool</Button></div>
-            <p className="mt-3 text-sm text-soft">Your first few words become the pool's public title. Do not put personal details in them.</p>
+            <p className="mt-3 text-sm text-soft">Your first few words become the pool’s public title. Do not put personal details in them.</p>
           </>}
         </div>
       )}
@@ -92,15 +105,17 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
 function Mine({ m, onVerify }: { m: Membership; onVerify: () => void }) {
   const pool = useStore((s) => s.pools.find((p) => p.id === m.poolId));
   const d = useStore((s) => dues(s, m));
+  const text = useStore((s) => s.demands.find((x) => x.id === m.demandId)?.text ?? "");
   const via = useStore((s) => s.you.via);
   const [paying, setPaying] = useState(false);
   if (!pool) return null;
+  const sizes = orderSizes(text, pool.id);
   return (
     <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 border-t border-edge py-6 first:border-t-0 first:pt-0 sm:grid-cols-[5rem_minmax(0,1fr)]">
       <Flat icon={pool.icon} className="h-auto w-full" />
       <div>
         <h3 className="display-4 text-xl"><Link to={`/pools/${pool.id}`} className="hover:underline">{pool.title}</Link></h3>
-        <p className="mt-1 text-[0.9375rem] text-soft">{m.qty} {m.qty > 1 ? pool.units : pool.unit} to {m.place}, at most {formatINR(m.limit)} each</p>
+        <p className="mt-1 text-[0.9375rem] text-soft">{m.qty} {m.qty > 1 ? pool.units : pool.unit}{sizes.length > 0 && `, size ${sizes.join(" and ")},`} to {m.place}, at most {formatINR(m.limit)} each</p>
       </div>
       <div className="mt-3 max-sm:col-span-2 sm:col-start-2">
         {d.state === "paid" && m.paid ? <ReceiptView receipt={m.paid} deposit={via === "deposit"} />

@@ -67,11 +67,11 @@ Keywords win on typos, because we listed the common ones, and on near misses. Me
 | Refurbished notebook PC, i5, under 30000 | no pool | notebooks |
 | Electric kettle, 1.5 litre, steel | no pool | bottles |
 
-We did not adjust anything after seeing these.
+We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals and clothing sizes, moved none of the scores above.
 
 ## A check on the demo data
 
-All 1,735 messages in the demo go through the same matcher: 1,734 land where they should, 1 finds no pool and none goes to a wrong one. This is **not** evidence of quality. The messages were generated from templates and the pools were built from them. It only shows that nothing is broken.
+All 1,735 messages in the demo go through the same matcher, and every one lands where it should. This is **not** evidence of quality. The messages were generated from templates and the pools were built from them. It only shows that nothing is broken.
 
 ## What this does not show
 

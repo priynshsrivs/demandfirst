@@ -46,7 +46,10 @@ test("dialogs and results are accessible too", async ({ app, page }) => {
   await page.keyboard.press("Escape");
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
+  await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
+  await expect(app.dialog(/^Join: /)).toContainText("Choose a size.");
   expect(await audit(page)).toEqual([]);
+  await app.dialog(/^Join: /).getByLabel("Size").selectOption("L");
   await app.dialog(/^Join: /).getByRole("button", { name: "Continue" }).click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Use a demo number" }).click();
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Send code" }).click();
@@ -63,6 +66,43 @@ test("matching results are accessible", async ({ app, page }) => {
   await expect(page.getByText(/^If /).first()).toBeVisible();
   expect(await audit(page)).toEqual([]);
   expect(await sideways(page)).toBe(0);
+});
+
+test("a match that differs from the message is accessible, with its size question open", async ({ app, page }) => {
+  await app.open("/buyer");
+  await app.demand("grey hoodie", 800);
+  const match = page.locator('[data-tour="match"]');
+  await match.getByRole("button", { name: "Join with 1 hoodie" }).click();
+  await expect(match).toContainText("Choose a size.");
+  expect(await audit(page)).toEqual([]);
+  expect(await sideways(page)).toBe(0);
+});
+
+test("the order page says what people asked for, and every counted buyer is in it once", async ({ app, page }) => {
+  await app.open("/pools/vit-hoodie");
+  const asked = app.section("What they asked for");
+  for (const name of [/^Size/, /^Colour/]) {
+    const cells = await asked.getByRole("table", { name }).getByRole("cell").allInnerTexts();
+    expect(cells.reduce((sum, t) => sum + Number(t || 0), 0)).toBe(500);
+  }
+  await expect(asked).toContainText("128 named something else. This order is navy, and we say so before anyone joins.");
+  // the next order is a new page: nothing open or typed is carried over
+  await page.getByRole("button", { name: "Join this pool" }).click();
+  await app.open("/pools/campus-bottles");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(asked).toContainText("This order is 1 litre");
+});
+
+test("the page does not move under the reader when the model becomes ready", async ({ app, page }) => {
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route("**/*.onnx", async (r) => { await held; await r.continue(); });
+  await app.open("/ai");
+  await expect(page.getByText(/^Loading the language model/)).toBeVisible();
+  const below = app.section("The result"), before = (await below.boundingBox())!.y;
+  go();
+  await expect(page.getByText(/^Language model ready/)).toBeVisible({ timeout: 25_000 });
+  expect((await below.boundingBox())!.y).toBe(before);
 });
 
 test("the menu and the theme switch work, and the choice is remembered", async ({ app, page }) => {

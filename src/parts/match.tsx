@@ -4,24 +4,29 @@ import { attributeTokens } from "@/ai/attributes";
 import { retryModel, useEngineStatus } from "@/ai/engine";
 import { findPool, oneOf, whatIfs, type MatchResult, type WhatIf } from "@/ai/match";
 import { WEIGHTS } from "@/ai/scoring";
+import { difference } from "@/data/order-sheet";
 import { store, useStore } from "@/data/store";
 import { cn, formatINR } from "@/lib/utils";
 import { corpusTexts } from "./DemandMap";
 
+const READY = "Language model ready. It runs on this device; your text is not sent anywhere for matching.";
 /** Always says which matcher is running, and why if it is not the model. */
 export function ModelStatus({ className }: { className?: string }) {
   const s = useEngineStatus();
   return (
-    <p role="status" className={cn("flex items-start gap-2 text-sm text-soft [&>svg]:mt-0.5 [&>svg]:shrink-0", className)}>
-      {s.phase === "ready" && <><Check className="size-4 text-good" aria-hidden /><span>Language model ready. It runs on this device; your text is not sent anywhere for matching.</span></>}
+    // The longest line holds its place from the start, so the page below does not move when the model is ready.
+    <p role="status" data-hold={READY} className={cn("grid text-sm text-soft *:col-start-1 *:row-start-1 before:invisible before:col-start-1 before:row-start-1 before:pl-6 before:content-[attr(data-hold)]", className)}>
+      <span className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">
+      {s.phase === "ready" && <><Check className="size-4 text-good" aria-hidden /><span>{READY}</span></>}
       {s.phase === "idle" && <>The language model loads when you first need it. It is about 20 MB, once.</>}
       {s.phase === "loading" && (
         <>
           <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
-          {s.total > 1 && s.loaded >= s.total ? <span>Starting the language model</span> : <span>Loading the language model<span aria-hidden>: <span className="num text-base text-ink">{Math.floor((100 * s.loaded) / Math.max(s.total, 1))}%</span></span></span>}
+          {s.total > 1 && s.loaded >= s.total ? <span>Starting the language model</span> : <span>Loading the language model<span aria-hidden>: <span className="num text-base/none text-ink">{Math.floor((100 * s.loaded) / Math.max(s.total, 1))}%</span></span></span>}
         </>
       )}
       {s.phase === "failed" && <><X className="size-4 text-bad" aria-hidden /><span>The model could not load ({s.reason}). Using keyword matching instead. <button type="button" onClick={retryModel} className="link">Try the model again</button></span></>}
+      </span>
     </p>
   );
 }
@@ -51,6 +56,12 @@ export function useMatcher() {
 /** One message is one product. Says so when a second one was left out. */
 export function AlsoNamed({ result, className }: { result: MatchResult; className?: string }) {
   return result.attrs.also ? <p className={cn("text-soft", className)}>You also named {oneOf(result.attrs.also)}. One message is one product, so send that one on its own.</p> : null;
+}
+
+/** Where the order is not what the message asked for. Shown before anyone joins. */
+export function Differs({ text, poolId, children, className }: { text: string; poolId: string; children?: ReactNode; className?: string }) {
+  const said = difference(text, poolId);
+  return said ? <p className={cn("max-w-[70ch] border-l-[3px] border-warn bg-tint px-4 py-3 text-[0.9375rem]", className)}>{said}{children && <> {children}</>}</p> : null;
 }
 
 const signed = (n: number) => `${n < 0 ? "-" : "+"}${Math.abs(n).toFixed(2)}`;

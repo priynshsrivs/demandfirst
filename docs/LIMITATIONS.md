@@ -5,7 +5,7 @@ Read this before the demo, not after a judge finds it.
 ## Nothing here has met a real customer
 
 - Every buyer, factory, message and order is invented. No student has paid and no factory has bid.
-- The 1,735 messages in the demo come from a script. The 252 in the evaluation were made up for the test, by the same team that built the matcher.
+- The 1,735 messages in the demo come from a script. The 252 in the evaluation were made up for the test, alongside the matcher, so they may share its blind spots.
 - The rival bids are simulated. Each invented factory has a hidden lowest price and answers if it can still take first place above it.
 - The cost sheet behind ₹610 is an example, not a factory's.
 
@@ -13,7 +13,7 @@ Read this before the demo, not after a judge finds it.
 
 - **Its lead over plain keywords is not certain.** 0.93 against 0.90 on 126 messages, and the range of the difference includes zero. [Full results](EVALUATION.md).
 - It misses wishes that never name the product. "Something to keep my chai hot till noon" goes nowhere, although a person would send it to the bottles. It also sent "Hoodie for my dog" to the student hoodies.
-- The rules know 33 kinds of product. For anything else only meaning is left, and that alone is the weaker method.
+- The rules know 34 kinds of product. For anything else only meaning is left, and that alone is the weaker method.
 - A new order starts with nothing but its title, so its first few matches are the least reliable.
 - Hinglish in Latin letters works. Other scripts, such as Devanagari or Tamil, are not read. The app says so and asks for English letters.
 - A refusal such as "not a hoodie" is caught by a simple word rule. Sarcasm and unusual phrasing are not. One message is read as one product.
@@ -30,6 +30,8 @@ Read this before the demo, not after a judge finds it.
 | The limit is below half of the lowest guide price | A believable limit from someone who will never pay |
 
 Neither catches a group of friends who sign up for fun. Only real payments can show how many confirmed buyers pay.
+
+One order is one version. The hoodie order is navy, although 128 of its 500 messages named another colour. A new buyer is told that before joining, but we do not know how many people would accept it. A sign-up also has one size, even for two hoodies.
 
 ## After a bid is accepted
 

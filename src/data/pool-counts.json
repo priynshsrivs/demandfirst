@@ -44,7 +44,59 @@
    "VIT Chennai": 96,
    "VIT-AP": 38,
    "VIT Bhopal": 24
-  }
+  },
+  "asks": [
+   {
+    "kind": "colour",
+    "rows": [
+     [
+      "navy",
+      204
+     ],
+     [
+      "black",
+      62
+     ],
+     [
+      "maroon",
+      38
+     ],
+     [
+      "grey",
+      28
+     ],
+     [
+      "",
+      168
+     ]
+    ]
+   },
+   {
+    "kind": "size",
+    "rows": [
+     [
+      "S",
+      75
+     ],
+     [
+      "M",
+      135
+     ],
+     [
+      "L",
+      184
+     ],
+     [
+      "XL",
+      73
+     ],
+     [
+      "XXL",
+      33
+     ]
+    ]
+   }
+  ]
  },
  {
   "id": "campus-bottles",
@@ -87,7 +139,30 @@
    "VIT Chennai": 104,
    "Bengaluru": 82,
    "Pune": 58
-  }
+  },
+  "asks": [
+   {
+    "kind": "volume",
+    "rows": [
+     [
+      "1 L",
+      216
+     ],
+     [
+      "750 ml",
+      47
+     ],
+     [
+      "750 ml or 1 L",
+      38
+     ],
+     [
+      "",
+      111
+     ]
+    ]
+   }
+  ]
  },
  {
   "id": "bulk-notebooks",
@@ -126,7 +201,47 @@
    "Hyderabad": 169,
    "Bengaluru": 145,
    "VIT Vellore": 108
-  }
+  },
+  "asks": [
+   {
+    "kind": "pages",
+    "rows": [
+     [
+      "200 pages",
+      134
+     ],
+     [
+      "172 pages",
+      64
+     ],
+     [
+      "180 pages",
+      59
+     ],
+     [
+      "240 pages",
+      47
+     ],
+     [
+      "",
+      336
+     ]
+    ]
+   },
+   {
+    "kind": "paper",
+    "rows": [
+     [
+      "A4",
+      427
+     ],
+     [
+      "",
+      213
+     ]
+    ]
+   }
+  ]
  },
  {
   "id": "lab-keyboards",
@@ -160,6 +275,21 @@
    "VIT Vellore": 19,
    "Bengaluru": 8,
    "VIT Chennai": 6
-  }
+  },
+  "asks": [
+   {
+    "kind": "layout",
+    "rows": [
+     [
+      "65% layout",
+      11
+     ],
+     [
+      "",
+      22
+     ]
+    ]
+   }
+  ]
  }
 ]

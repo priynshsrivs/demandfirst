@@ -9,7 +9,7 @@ const Stills = lazy(() => import("./Stills"));
 const SCENES: { title: string; body: ReactNode; still: string }[] = [
   {
     title: "500 students want one hoodie. No factory can tell.",
-    body: "They ask in their own words, in English and Hinglish, from four campuses. Mixed in with everyone else's messages, it reads as noise.",
+    body: "They ask in their own words, in English and Hinglish, from four campuses. Mixed in with everyone else’s messages, it reads as noise.",
     still: "wall",
   },
   {
@@ -68,7 +68,7 @@ export function Story() {
               </div>
               <div className="story-still mt-6 max-w-2xl">
                 {s.still === "xray"
-                  ? <Garment layer="xray" sizes="(min-width: 768px) 420px, 90vw" alt="X-ray of the hoodie. Seams and stitch lines glow, and the fabric is woven from the buyers' own messages." className="h-auto w-full max-w-[26rem]" />
+                  ? <Garment layer="xray" sizes="(min-width: 768px) 420px, 90vw" alt="X-ray of the hoodie. Seams and stitch lines glow, and the fabric is woven from the buyers’ own messages." className="h-auto w-full max-w-[26rem]" />
                   : s.still === "tag" ? <div className="max-w-sm"><PriceTag /></div>
                   : near && !moving && <Suspense fallback={<div className="h-72" />}><Stills name={s.still} /></Suspense>}
               </div>

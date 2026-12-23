@@ -41,7 +41,7 @@ export default function Join() {
   if (code && !error) return <div className="sheet-w min-h-[60vh] pb-16"><PageHead title="Joining the session" /><Loading label="Finding your seat" className="max-w-sm" /></div>;
   return (
     <div className="sheet-w pb-16">
-      <PageHead title="Join a session">Type the code from the host's screen.</PageHead>
+      <PageHead title="Join a session">Type the code from the host’s screen.</PageHead>
       <CodeForm error={error} onCode={(c) => { if (c === code) void enter(c); else void go(`/join/${c}`); }} busy={session.kind === "opening"} />
       <p className="mt-8"><ButtonLink to="/pools" kind="line">Use the demo on this device</ButtonLink></p>
     </div>

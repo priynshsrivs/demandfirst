@@ -55,6 +55,7 @@ export class App {
     await this.page.getByRole("button", { name: "Join this pool" }).click();
     const d = this.dialog(/^Join: /);
     await d.getByLabel(/Most you would pay/).fill(String(limit));
+    await d.getByLabel("Size").selectOption("L");
     await d.getByLabel("Quantity").selectOption(qty);
     await d.getByRole("button", { name: "Continue" }).click();
     await this.confirmPhone();

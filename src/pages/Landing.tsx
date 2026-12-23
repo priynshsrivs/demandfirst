@@ -37,15 +37,15 @@ function Hero() {
       </div>
       <div className="xl:self-center">
         <h2 className="display-4">What ₹610 pays for</h2>
-        <p id="xray-what" className="mt-1.5 text-sm text-soft">Move the lens, or pick a line. In the <span className="whitespace-nowrap">X-ray</span> the cloth is woven from the buyers' own messages.</p>
+        <p id="xray-what" className="mt-1.5 text-sm text-soft">Move the lens, or pick a line. In the <span className="whitespace-nowrap">X-ray</span> the cloth is woven from the buyers’ own messages.</p>
         <ul className="mt-4 border-t border-edge">
           {COSTS.map((c) => {
-            const row = <><span className="min-w-0">{c.name}</span><span className="num text-lg leading-none">₹{c.cost}</span></>;
+            const row = <><span className="min-w-0 text-balance">{c.name}</span><span className="num text-lg leading-none">₹{c.cost}</span></>;
             const look = "grid w-full grid-cols-[minmax(0,1fr)_auto] content-center items-baseline gap-3 border-b border-line py-2 text-left text-[0.9375rem] leading-tight";
             return <li key={c.id}>{c.at.length ? <button type="button" aria-pressed={part === c.id} onClick={() => lens.current?.goTo(c.id)} className={cn(look, "min-h-11 border-l-[3px] border-l-transparent pl-2.5 pr-1 hover:bg-tint", part === c.id && "border-l-accent bg-tint font-medium")}>{row}</button> : <div className={cn(look, "min-h-11 pl-[0.8rem] pr-1 text-soft")}>{row}</div>}</li>;
           })}
         </ul>
-        <p className="mt-2.5 text-[0.8125rem] text-soft">An example cost sheet, not a factory's.</p>
+        <p className="mt-2.5 text-[0.8125rem] text-soft">An example cost sheet, not a factory’s.</p>
         <details className="group mt-3 text-sm">
           <summary className="link inline-block">Read the X-ray as text</summary>
           <div className="mt-2 space-y-2 text-soft">
