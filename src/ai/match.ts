@@ -51,10 +51,10 @@ export const oneOf = (product: string) => (/^(?:trousers|footwear|audio|bedding|
 /** What a message turned down, when it named nothing else and matched nothing: "a hoodie or a t-shirt". */
 export const onlyRefused = (r: MatchResult) => (!r.match && !r.attrs.product && r.attrs.refused.length ? r.attrs.refused.map(oneOf).join(" or ") : null);
 
-function explain(top: PoolScore, attrs: Attributes, pools: Pool[], method: MatchResult["method"]): Reason[] {
+function explain(top: PoolScore, matched: boolean, attrs: Attributes, pools: Pool[], method: MatchResult["method"]): Reason[] {
   const pool = pools.find((p) => p.id === top.poolId)!;
   const r: Reason[] = [];
-  if (method === "model") r.push({ label: "Meaning", detail: `${top.cos.toFixed(2)} similar to the average demand in this pool`, points: WEIGHTS.cos * top.cos });
+  if (method === "model") r.push({ label: "Meaning", detail: `${top.cos.toFixed(2)} similar to the average demand in ${matched ? "this pool" : `the closest pool, ${pool.title}`}`, points: WEIGHTS.cos * top.cos });
   if (top.product === 1) r.push({ label: "Product", detail: `both ask for ${oneOf(attrs.product!)}`, points: WEIGHTS.product });
   else if (top.product === -1) r.push({ label: "Product", detail: attrs.product ? `you asked for ${oneOf(attrs.product)}, this pool makes ${oneOf(pool.product)}` : `you turned down ${oneOf(pool.product)}`, points: -WEIGHTS.product });
   else r.push({ label: "Product", detail: attrs.refused.length ? "you turned one down and named no other, so meaning decides" : "no product word on our list, so meaning decides", points: 0 });
@@ -77,9 +77,9 @@ export async function findPool(text: string, allPools: Pool[], limit?: number | 
   const profiles = await profilesFor(pools);
   const { attrs, vec, ms, method, scores } = await scoreText(text, pools, profiles, limit);
   const threshold = method === "model" ? MATCH_THRESHOLD : 0.5;
-  const top = scores[0] ?? null;
+  const top = scores[0] ?? null, matched = !!top && top.score >= threshold;
   const neighbours = vec ? await nearest(vec, 10).catch(() => []) : [];
-  return { text, method, ms, attrs, threshold, scores, match: top && top.score >= threshold ? top : null, reasons: top ? explain(top, attrs, pools, method) : [], neighbours, at: place(neighbours, top?.poolId ?? null) };
+  return { text, method, ms, attrs, threshold, scores, match: matched ? top : null, reasons: top ? explain(top, matched, attrs, pools, method) : [], neighbours, at: place(neighbours, top?.poolId ?? null) };
 }
 
 /** Among its closest messages. They can sit in several groups, and an average of all would land in the gap between them, so take the group with the most weight. */
