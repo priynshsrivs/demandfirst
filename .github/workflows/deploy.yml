@@ -16,6 +16,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      playwright: ${{ steps.version.outputs.playwright }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +25,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - id: version
+        run: echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - run: npm audit --omit=dev --audit-level=high
       - run: npx prettier --check .
       - run: npm test
@@ -40,17 +44,23 @@ jobs:
   browsers:
     needs: build
     runs-on: ubuntu-latest
+    # Playwright's own image holds the browsers and the system packages they need. Installing
+    # those on every run took up to ten minutes whenever the package mirror was slow.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
+      options: --user 1001
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { project: chrome-1280-light, browser: chromium }
-          - { project: chrome-1920-dark, browser: chromium }
-          - { project: chrome-768-light, browser: chromium }
-          - { project: chrome-360-dark, browser: chromium }
-          - { project: firefox-1280-dark, browser: firefox }
-          - { project: webkit-1280-light, browser: webkit }
-          - { project: webkit-390-light, browser: webkit }
+        project:
+          - chrome-1280-light
+          - chrome-1920-dark
+          - chrome-768-light
+          - chrome-360-dark
+          - firefox-1280-dark
+          - webkit-1280-light
+          - webkit-390-light
     name: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +73,6 @@ jobs:
         with:
           name: site
           path: dist
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test tests/e2e/ --project=${{ matrix.project }}
       - if: failure()
         uses: actions/upload-artifact@v4
