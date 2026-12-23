@@ -1,6 +1,12 @@
 node_modules
 dist
-.env
-.env.local
+*.local
 *.log
 .lighthouse
+.vite
+.env
+.env.*
+/public/ort/
+/test-results/
+/playwright-report/
+*.tsbuildinfo
