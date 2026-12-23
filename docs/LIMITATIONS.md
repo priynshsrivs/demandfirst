@@ -51,6 +51,7 @@ One order is one version. The hoodie order is navy, although 128 of its 500 mess
 - It runs on a free server that pauses after about a week without use. A daily test keeps it awake. If it does pause, the owner has to wake it from the Supabase dashboard.
 - The first live update can take a few seconds while the connection opens. The app checks for changes itself until then.
 - It holds up to 80 people for 24 hours.
+- On one Wi-Fi network 30 phones get in at once, then one every two seconds. The others are told they are in line, and a full session takes under two minutes to fill. One network can bring 200 new phones an hour.
 - What is and is not protected: [SECURITY.md](SECURITY.md).
 
 ## The app

@@ -20,7 +20,7 @@ The rule behind the design: **the browser may ask, only the database decides.** 
 | Press Pay or Join many times at once | Both are safe to repeat. Three payments sent at the same moment make one charge with one reference. |
 | Put a script in a demand or a bid note | Text is length-limited, stripped of control and direction-changing characters, stored as plain text and always drawn as text. The page's policy blocks inline scripts as a second line. |
 | Slip a database command into a request | Values are only ever passed as values. No SQL is built from text. |
-| Flood the server or guess codes | Limits per person: 60 actions and 240 reads a minute, 12 code requests in 10 minutes, 5 guesses per text code, 12 join codes in 5 minutes, 6 new sessions an hour. Limits per network: 60 guests an hour. Overall: 600 guests an hour, 300 sessions, 80 people in each. |
+| Flood the server or guess codes | Limits per person: 60 actions and 240 reads a minute, 12 code requests in 10 minutes, 5 guesses per text code, 12 join codes in 5 minutes, 6 new sessions an hour. Limits per network: 200 guests an hour, and Supabase itself allows 30 sign-ins at once, then one every two seconds. Overall: 600 guests an hour, 300 sessions, 80 people in each. |
 | Listen to another session, or fake an update | The realtime channel is private to its members, and nobody can send on it, members included. It carries only a version number. The data is then read through the checked route. |
 | Damage the main demo | Each session is its own copy. Reset affects that copy and nothing else. |
 
@@ -63,7 +63,7 @@ Read this part first if you are deciding whether to trust it.
 4. **Titles of new orders and notes on bids are visible to the whole session.** They have to be. The app says so and asks people not to enter anything private.
 5. **A join link joins at once.** Whoever has the link can sit in the session. There is no button to remove a person; the session ends by itself after 24 hours.
 6. **Guest accounts use Supabase's own tables in a way it does not document.** A database function writes the row itself. A Supabase update could break it, and then nobody new could join. The cleaner way is their *Anonymous sign-ins* switch, which needs the project owner to turn it on in the dashboard.
-7. **The guest limit can be used up on purpose.** 600 new guests in an hour, from ten or more networks, would stop others joining until the hour ends. The demo on each device keeps working.
+7. **The guest limit can be used up on purpose.** 600 new guests in an hour, from three or more networks, would stop others joining until the hour ends. The demo on each device keeps working.
 8. **The sign-in token is in the browser's local storage.** A script running in the page could read it. The policy is there to make sure none can. The token opens one demo session and nothing else.
 9. **On GitHub Pages the frame protection is a script, not a header.**
 10. **There has been no independent security review.** The tests show that the attacks we thought of fail.

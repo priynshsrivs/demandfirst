@@ -111,7 +111,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
-| `npm test` | 165 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm test` | 166 unit and server tests. The attacks run against a throwaway Postgres in memory. |
 | `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
 | `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
 | `npm run test:live` | Attacks the real server over the internet |
@@ -135,7 +135,7 @@ Before you go on stage:
 
 1. Open the site on the laptop you will use, while it is online, and open the AI page. When it says "Language model ready", the demo no longer needs Wi-Fi.
 2. Run the demo once. It always starts from the same state and leaves your own data alone, so you can run it again straight away.
-3. If you want phones to join, start the shared session shortly before. It needs the internet and lasts 24 hours.
+3. If you want phones to join, start the shared session shortly before. It needs the internet and lasts 24 hours. On one Wi-Fi network 30 phones get in at once and the rest one every two seconds, so ask a full room to use mobile data.
 
 The arrow keys and a presenter's clicker move between steps.
 

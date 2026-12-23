@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { store, useStore } from "@/data/store";
 import { enterSession, resumeSession, useSession } from "@/live/session";
+import { Opening } from "@/parts/live";
 import { Button, ButtonLink } from "@/ui/Button";
-import { Loading, PageHead } from "@/ui/bits";
+import { PageHead } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 import { CodeForm } from "./Live";
 
@@ -14,7 +15,14 @@ export default function Join() {
   const session = useSession(),
     live = useStore((s) => s.live);
   const [error, setError] = useState<string | null>(null);
-  const tried = useRef("");
+  const tried = useRef(""),
+    here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   const enter = useCallback(
     async (c: string) => {
@@ -26,7 +34,8 @@ export default function Join() {
           seat.admin ? "You are the host" : maker ? "You are in, as a manufacturer" : "You are in, as a buyer",
           "Everyone in this session sees what you do. Do not enter anything private.",
         );
-        void go(maker ? "/maker" : "/pools/vit-hoodie", { replace: true });
+        // Waiting in line can take a while. Do not pull away someone who went to look at another page.
+        if (here.current) void go(maker ? "/maker" : "/pools/vit-hoodie", { replace: true });
       } catch (e) {
         setError((e as Error).message);
       }
@@ -65,7 +74,7 @@ export default function Join() {
     return (
       <div className="sheet-w min-h-[60vh] pb-16">
         <PageHead title="Joining the session" />
-        <Loading label="Finding your seat" className="max-w-sm" />
+        <Opening label="Finding your seat" />
       </div>
     );
   return (

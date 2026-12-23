@@ -32,6 +32,9 @@ async function call(fn: string, args: Record<string, unknown> = {}): Promise<Rep
   );
 }
 
+/** Kept until it has been used, so that trying again does not take another of this network's places. */
+let guest: { email: string; password: string } | null = null;
+
 /** A guest account: a random id with a random password that is used once and forgotten. */
 async function signIn() {
   if ((await db.auth.getSession()).data.session) {
@@ -40,9 +43,23 @@ async function signIn() {
     if (error.name === "AuthRetryableFetchError") throw new NoAnswer(SILENT);
     await db.auth.signOut({ scope: "local" });
   }
-  const guest = (await call("new_guest")) as unknown as { email: string; password: string };
-  const { error } = await db.auth.signInWithPassword(guest);
-  if (error) throw new RuleError("Could not start a guest session. Try again.");
+  guest ??= (await call("new_guest")) as unknown as { email: string; password: string };
+  // Supabase lets one network sign in 30 times at once, then once every two seconds. A room
+  // on one Wi-Fi is one network, so wait in line. Each phone picks its own moment to ask again.
+  for (const from = Date.now(); ;) {
+    const { error } = await db.auth.signInWithPassword(guest);
+    if (!error) break;
+    if (error.name === "AuthRetryableFetchError") throw new NoAnswer(SILENT);
+    if (error.status !== 429) {
+      guest = null;
+      throw new RuleError("Could not start a guest session. Try again.");
+    }
+    if (Date.now() - from > 180_000)
+      throw new RuleError("Too many phones are joining from this network. Use mobile data, or try again in a minute.");
+    setSession({ kind: "opening", line: true });
+    await new Promise((r) => setTimeout(r, 1_500 + Math.random() * 3_000));
+  }
+  guest = null;
 }
 
 // ------------------------------------------------------------ staying in step

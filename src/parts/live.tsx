@@ -4,6 +4,7 @@ import { QrCode } from "lucide-react";
 import { useSeat, useStore } from "@/data/store";
 import { useSession } from "@/live/session";
 import { cn } from "@/lib/utils";
+import { Loading } from "@/ui/bits";
 
 const LINK = {
   push: { tone: "bg-good", text: "Changes arrive at once" },
@@ -18,6 +19,21 @@ export function LinkStatus({ className }: { className?: string }) {
       <span aria-hidden className={cn("size-2.5 rounded-full", LINK[s.link].tone)} />
       {LINK[s.link].text}
     </p>
+  );
+}
+
+/** While a session opens. Says so when this phone has to wait in line. */
+export function Opening({ label }: { label: string }) {
+  const s = useSession();
+  return (
+    <Loading
+      label={
+        s.kind === "opening" && s.line
+          ? "You are in line: many phones are joining from this network at once. Keep this page open, it can take two minutes. Mobile data skips the line."
+          : label
+      }
+      className="max-w-sm"
+    />
   );
 }
 

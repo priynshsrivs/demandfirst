@@ -72,9 +72,27 @@ describe("someone who is not signed in, or not in the workspace", () => {
       )
     ).rows[0];
     expect(row).toMatchObject({ role: "authenticated", aud: "authenticated", raw_user_meta_data: {} });
-    await s.db.query("update app.rate_limits set hits = 60 where bucket like 'guest:%'");
+    await s.db.query("update app.rate_limits set hits = 199 where bucket like 'guest:%'");
+    expect((await s.guest()).body.email).toMatch(/@guest\.demandfirst\.invalid$/); // number 200 from this network
     const last = await s.guest();
-    expect([last.status, last.body.message]).toEqual([429, expect.stringMatching(/Too many people/)]);
+    expect([last.status, last.body.message]).toEqual([429, expect.stringMatching(/from this network.*mobile data/)]);
+    await s.db.query("delete from app.rate_limits where bucket like 'guest:%'");
+    await s.db.query("update app.rate_limits set hits = 600 where bucket = 'guests'");
+    const full = await s.guest();
+    expect([full.status, full.body.message]).toEqual([
+      429,
+      "Too many people joined in the last hour. Try again later.",
+    ]);
+    await s.db.query("delete from app.rate_limits");
+  });
+  it("can fill every seat of a session from one network", async () => {
+    const room = await s.open(await s.person());
+    for (let i = 1; i < 80; i++) {
+      expect((await s.guest()).status).toBe(200);
+      const { status, body } = await s.enter(await s.person(), room.body.state.live.codes!.buyer);
+      expect([i, status, body.state?.live.people]).toEqual([i, 200, i + 1]);
+    }
+    refused(await s.enter(await s.person(), room.body.state.live.codes!.buyer), 409, /full/i);
     await s.db.query("delete from app.rate_limits");
   });
   it("cannot register an account of their own, so no email address is ever stored", async () => {

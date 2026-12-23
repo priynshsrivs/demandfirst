@@ -5,14 +5,15 @@ import type { LiveInfo } from "@/data/types";
 
 /** push: told about changes at once. poll: asking every few seconds. lost: no answer from the server. */
 export type Link = "push" | "poll" | "lost";
-export type Session = { kind: "off" } | { kind: "opening" } | { kind: "on"; link: Link };
+/** line: a whole room is joining from one network, and the server lets them in one by one. */
+export type Session = { kind: "off" } | { kind: "opening"; line?: boolean } | { kind: "on"; link: Link };
 
 const KEY = "df-live";
 let now: Session = { kind: "off" };
 const listeners = new Set<() => void>();
 const get = () => now;
 export const setSession = (s: Session) => {
-  if (s.kind === now.kind && (s.kind !== "on" || s.link === (now as { link?: Link }).link)) return;
+  if (JSON.stringify(s) === JSON.stringify(now)) return;
   now = s;
   for (const l of listeners) l();
 };

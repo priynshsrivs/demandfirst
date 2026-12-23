@@ -5,13 +5,13 @@ import { useStore } from "@/data/store";
 import type { LiveInfo } from "@/data/types";
 import { joinLink, spoken } from "@/live/config";
 import { leaveSession, openSession, probe, useSession } from "@/live/session";
-import { LinkStatus, useFlash } from "@/parts/live";
+import { LinkStatus, Opening, useFlash } from "@/parts/live";
 import { Qr } from "@/parts/Qr";
 import { resetDemo } from "@/parts/Shell";
 import { formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Field";
-import { Loading, PageHead, Problem, Section } from "@/ui/bits";
+import { PageHead, Problem, Section } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 
 export function CodeForm({
@@ -299,7 +299,7 @@ export default function Live() {
             <li>It is deleted after 24 hours, with everything in it.</li>
           </ul>
           {session.kind === "opening" ? (
-            <Loading label="Asking the server for a session" className="max-w-sm" />
+            <Opening label="Asking the server for a session" />
           ) : (
             <Button size="lg" onClick={() => void start()}>
               Start a shared session
