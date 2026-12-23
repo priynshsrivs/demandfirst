@@ -26,6 +26,15 @@ describe("someone who is not signed in, or not in the workspace", () => {
   it("cannot call anything without signing in", async () => {
     for (const f of [() => s.open(null), () => s.read(null, ws), () => s.act(null, ws, "award", { poolId: HOODIE }), () => s.enter(null, "AAAA2222")]) await expect(f()).rejects.toThrow(/permission denied/);
   });
+  it("gets a guest account with nothing personal in it, but not endlessly", async () => {
+    const { body } = await s.guest();
+    const row = (await s.db.query<Record<string, unknown>>("select * from auth.users where email = $1 and encrypted_password = extensions.crypt($2, encrypted_password)", [body.email, body.password])).rows[0];
+    expect(row).toMatchObject({ role: "authenticated", aud: "authenticated", raw_user_meta_data: {} });
+    await s.db.query("update app.rate_limits set hits = 60 where bucket like 'guest:%'");
+    const last = await s.guest();
+    expect([last.status, last.body.message]).toEqual([429, expect.stringMatching(/Too many people/)]);
+    await s.db.query("delete from app.rate_limits");
+  });
   it("cannot read or change a workspace they were not invited to", async () => {
     refused(await s.read(outsider, ws), 403, /not part of it/);
     for (const action of ["award", "reset", "submit_quote", "join", "post_demand"]) refused(await s.act(outsider, ws, action, { poolId: HOODIE, price: 500, days: 10 }), 403, /not part of it/);
@@ -210,9 +219,9 @@ describe("everyone", () => {
   });
   it("can call only the functions meant for them", async () => {
     const list = async (role: string) => (await s.db.query<{ f: string }>("select n.nspname || '.' || p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and has_function_privilege($1, p.oid, 'EXECUTE') order by 1", [role])).rows.map((r) => r.f);
-    expect(await list("anon")).toEqual([]);
+    expect(await list("anon")).toEqual(["app.new_guest", "public.new_guest"]);
     expect(await list("authenticated")).toEqual(["app.act", "app.can_listen", "app.enter_workspace", "app.has_seat", "app.open_workspace", "app.read_state", "public.act", "public.enter_workspace", "public.open_workspace", "public.read_state"]);
-    expect(await list("service_role")).toEqual(["app.guest_allowed", "public.guest_allowed"]);
+    expect(await list("service_role")).toEqual([]);
     const loose = (await s.db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'app') and not coalesce(p.proconfig::text like '%search_path=%', false)")).rows;
     expect(loose).toEqual([]);
   });
