@@ -1,0 +1,165 @@
+[
+ {
+  "id": "vit-hoodie",
+  "verified": 500,
+  "otp": 448,
+  "deposit": 52,
+  "unverified": 12,
+  "flagged": {
+   "repeatedPhone": 3,
+   "limitTooLow": 2
+  },
+  "limits": [
+   [
+    800,
+    170
+   ],
+   [
+    780,
+    30
+   ],
+   [
+    750,
+    120
+   ],
+   [
+    720,
+    20
+   ],
+   [
+    700,
+    100
+   ],
+   [
+    680,
+    20
+   ],
+   [
+    650,
+    40
+   ]
+  ],
+  "places": {
+   "VIT Vellore": 342,
+   "VIT Chennai": 96,
+   "VIT-AP": 38,
+   "VIT Bhopal": 24
+  }
+ },
+ {
+  "id": "campus-bottles",
+  "verified": 412,
+  "otp": 364,
+  "deposit": 48,
+  "unverified": 26,
+  "flagged": {
+   "repeatedPhone": 5,
+   "limitTooLow": 3
+  },
+  "limits": [
+   [
+    450,
+    150
+   ],
+   [
+    430,
+    40
+   ],
+   [
+    420,
+    90
+   ],
+   [
+    400,
+    82
+   ],
+   [
+    380,
+    30
+   ],
+   [
+    350,
+    20
+   ]
+  ],
+  "places": {
+   "VIT Vellore": 168,
+   "VIT Chennai": 104,
+   "Bengaluru": 82,
+   "Pune": 58
+  }
+ },
+ {
+  "id": "bulk-notebooks",
+  "verified": 640,
+  "otp": 554,
+  "deposit": 86,
+  "unverified": 41,
+  "flagged": {
+   "repeatedPhone": 6,
+   "limitTooLow": 3
+  },
+  "limits": [
+   [
+    260,
+    230
+   ],
+   [
+    250,
+    170
+   ],
+   [
+    240,
+    130
+   ],
+   [
+    230,
+    70
+   ],
+   [
+    220,
+    40
+   ]
+  ],
+  "places": {
+   "Chennai": 218,
+   "Hyderabad": 169,
+   "Bengaluru": 145,
+   "VIT Vellore": 108
+  }
+ },
+ {
+  "id": "lab-keyboards",
+  "verified": 33,
+  "otp": 29,
+  "deposit": 4,
+  "unverified": 4,
+  "flagged": {
+   "repeatedPhone": 0,
+   "limitTooLow": 0
+  },
+  "limits": [
+   [
+    2400,
+    12
+   ],
+   [
+    2300,
+    5
+   ],
+   [
+    2200,
+    9
+   ],
+   [
+    2000,
+    7
+   ]
+  ],
+  "places": {
+   "VIT Vellore": 19,
+   "Bengaluru": 8,
+   "VIT Chennai": 6
+  }
+ }
+]

@@ -1,0 +1,72 @@
+{
+ "note": "Output of all-MiniLM-L6-v2 and the hybrid score, written by scripts/build-landing.ts.",
+ "threshold": 0.36,
+ "scores": [
+  {
+   "text": "Navy VIT hoodie with embroidered logo, size L, under ₹800",
+   "product": "hoodie",
+   "hoodie": 0.9,
+   "cos": 0.86,
+   "best": {
+    "pool": "vit-hoodie",
+    "score": 0.9
+   },
+   "matched": true
+  },
+  {
+   "text": "garam pullover chahiye college ke naam ke saath, XL",
+   "product": "hoodie",
+   "hoodie": 0.57,
+   "cos": 0.33,
+   "best": {
+    "pool": "vit-hoodie",
+    "score": 0.57
+   },
+   "matched": true
+  },
+  {
+   "text": "something warm to throw on for 8 am classes, with a hood",
+   "product": null,
+   "hoodie": 0.37,
+   "cos": 0.57,
+   "best": {
+    "pool": "vit-hoodie",
+    "score": 0.37
+   },
+   "matched": true
+  },
+  {
+   "text": "VIT t-shirt for the fest, black, size M",
+   "product": "t-shirt",
+   "hoodie": 0.16,
+   "cos": 0.65,
+   "best": {
+    "pool": "vit-hoodie",
+    "score": 0.16
+   },
+   "matched": false
+  },
+  {
+   "text": "Steel flask that keeps water cold, campus logo",
+   "product": "bottle",
+   "hoodie": -0.13,
+   "cos": 0.24,
+   "best": {
+    "pool": "campus-bottles",
+    "score": 0.74
+   },
+   "matched": true
+  },
+  {
+   "text": "Foldable study lamp with USB charging",
+   "product": "lamp",
+   "hoodie": -0.25,
+   "cos": 0.08,
+   "best": {
+    "pool": "lab-keyboards",
+    "score": -0.15
+   },
+   "matched": false
+  }
+ ]
+}

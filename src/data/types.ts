@@ -1,57 +1,50 @@
-import type { Attributes } from "@/lib/attributes";
+import type { PlaceName } from "./places.ts";
+import type { PoolIcon, PriceGuide } from "./catalog.ts";
+import type { Standing } from "./risk.ts";
 
 export type Role = "buyer" | "maker" | "admin";
 export type PoolStatus = "pooling" | "bidding" | "awarded" | "delivered";
-export type Verification = "otp" | "deposit" | "unverified" | "flagged";
-
-export interface Location {
-  name: string; // campus or city
-  city: string;
-  lat: number;
-  lng: number;
-  buyers: number;
-}
-
-export interface Tier {
-  qty: number;
-  price: number;
-}
+export type Via = "otp" | "deposit";
 
 export interface Pool {
   id: string;
   title: string;
   product: string;
   category: string;
+  icon: PoolIcon;
+  unit: string;
+  units: string;
   summary: string;
-  icon: "shirt" | "bottle" | "notebook" | "keyboard" | "package";
-  targetQty: number;
-  buyers: number;
-  units: number;
-  maxPrice: number;
-  deadline: number;
-  createdAt: number;
+  spec: [label: string, value: string][];
+  /** verified units needed before an order can be awarded */
+  target: number;
+  /** the most the pool accepts per unit, platform fee included */
+  ceiling: number;
+  /** null for a pool nobody has costed yet */
+  guide: PriceGuide | null;
+  openedAt: number;
+  closesAt: number;
   status: PoolStatus;
-  tiers: Tier[];
-  locations: Location[];
-  verification: { otp: number; deposit: number; unverified: number; flagged: number };
-  awardedQuoteId: string | null;
-  awardedAt: number | null;
+  /** Verified demand only: units by the most each buyer will pay, fee included, highest first. */
+  limits: [limit: number, units: number][];
+  /** Verified buyers only. */
+  buyers: number;
+  places: Partial<Record<PlaceName, number>>;
+  via: { otp: number; deposit: number };
+  /** Listed but never counted anywhere. */
+  excluded: { unverified: number; flagged: number };
+  award: Award | null;
   paidUnits: number;
   createdByYou?: boolean;
 }
 
-export interface Demand {
-  id: string;
-  poolId: string | null;
-  author: string;
-  text: string;
-  budget: number;
-  quantity: number;
-  city: string;
-  createdAt: number;
-  verification: Verification;
-  attrs: Attributes;
-  mine?: boolean;
+export interface Award {
+  quoteId: string;
+  at: number;
+  /** price per unit before the platform fee */
+  price: number;
+  /** verified units whose limit covers the final price */
+  units: number;
 }
 
 export interface Maker {
@@ -59,55 +52,65 @@ export interface Maker {
   name: string;
   city: string;
   rating: number;
-  completedOrders: number;
-  verified: boolean;
-  plan: "free" | "pro";
-  /** hidden reserve price per pool, used to simulate rival bidders */
-  floors?: Record<string, number>;
+  orders: number;
 }
 
 export interface Quote {
   id: string;
   poolId: string;
   makerId: string;
+  /** per unit, freight to campus included, before the platform fee */
   price: number;
-  deliveryDays: number;
+  days: number;
   note: string;
-  createdAt: number;
+  at: number;
   history: { price: number; at: number }[];
+}
+
+/** A demand you wrote. Other people's wording is never stored in the browser state. */
+export interface Demand {
+  id: string;
+  text: string;
+  limit: number;
+  qty: number;
+  place: PlaceName;
+  at: number;
+  poolId: string | null;
 }
 
 export interface Membership {
   poolId: string;
   demandId: string;
-  units: number;
+  qty: number;
+  limit: number;
+  place: PlaceName;
+  standing: Standing;
   joinedAt: number;
-  verifiedVia: "otp" | "deposit";
-  paid: { at: number; unitPrice: number; commission: number; total: number; ref: string } | null;
+  paid: Receipt | null;
 }
+
+export interface Receipt { at: number; unitPrice: number; qty: number; goods: number; fee: number; total: number; ref: string }
 
 export interface Activity {
   id: string;
   poolId: string | null;
   at: number;
+  kind: "join" | "quote" | "award" | "pay" | "pool" | "flag";
   text: string;
-  kind: "join" | "quote" | "award" | "pay" | "pool" | "system";
 }
 
-export interface DemoState {
+export interface AppState {
   version: number;
   seededAt: number;
   role: Role;
-  you: { name: string; phone: string | null; verifiedVia: "otp" | "deposit" | null; depositPaid: boolean };
-  youMakerId: string;
+  /** Only the last two digits of a phone number are ever kept. */
+  you: { via: Via | null; phoneEnd: string | null };
+  /** the manufacturer you act as */
+  makerId: string;
   pools: Pool[];
-  demands: Demand[];
   makers: Maker[];
   quotes: Quote[];
+  demands: Demand[];
   memberships: Membership[];
   activity: Activity[];
-  history: { month: string; gmv: number; commission: number }[];
 }
-
-export const COMMISSION_RATE = 0.05;
-export const DEPOSIT_AMOUNT = 49;

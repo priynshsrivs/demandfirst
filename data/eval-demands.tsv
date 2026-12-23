@@ -1,0 +1,255 @@
+# Synthetic evaluation set for DemandFirst, written by hand for this project. No real customer wrote these.
+# Columns: label <TAB> style <TAB> text. "none" means no open pool should match.
+# label: hoodie, bottle, notebook, keyboard have an open pool. tshirt, lunchbox, mug, lamp, backpack, cap do not.
+hoodie	plain	Navy hoodie with VIT embroidered on the chest, size M
+hoodie	plain	Black pullover hoodie, VIT logo, XL, up to 800
+hoodie	plain	Hoodie for our 2027 batch with names on the back
+hoodie	plain	Fleece hoodie in dark blue for VIT Chennai, size S
+hoodie	plain	Unisex hoodie with the college crest, L, 750 max
+hoodie	plain	Hooded sweatshirt with VIT printed across the front
+hoodie	plain	Good quality VIT hoodie that won't fade after three washes
+hoodie	plain	Hoodie like the seniors had last year, navy with white letters
+hoodie	plain	is anyone pooling for VIT hoodies? I'm in for one, L
+hoodie	plain	320 gsm hoodie, ribbed cuffs, VIT logo, 800 budget
+hoodie	plain	Zip-up hoodie with VIT logo, grey, M
+hoodie	plain	hoodie w/ VIT on sleeve + dept name, L, 780
+hoodie	plain	A decent winter hoodie with VIT branding, not the thin one from the gate shop
+hoodie	sizes	Two hoodies, navy, sizes M and L, cotton fleece
+hoodie	sizes	Need 3 hoodies: S, M and XXL, all navy with VIT logo
+hoodie	sizes	XXL hoodie please, nobody ever stocks it, VIT branding
+hoodie	sizes	Kids size 12 hoodie with VIT logo for my brother
+hoodie	sizes	hoodie size 40 chest, navy, embroidered
+hoodie	sizes	Oversized fit hoodie, size M but loose, VIT text
+hoodie	sizes	VIT hoodie for my sister at the Chennai campus, size S
+hoodie	typo	navy hoddie vit logo size L
+hoodie	typo	hoodi for batch, blue colour, under 800
+hoodie	typo	need a hoodei with vit on it, medium
+hoodie	typo	vit hodie black xl pls
+hoodie	typo	swetshirt with hood, clg logo, 750 max
+hoodie	typo	embroidred hoodie navy sz M
+hoodie	typo	hoody 4 cse batch navy blu
+hoodie	typo	hooodie for vit bhopal, L size
+hoodie	hinglish	bhai navy hoodie chahiye VIT logo ke saath, size L
+hoodie	hinglish	hoodie chahiye garam wala, 800 ke andar
+hoodie	hinglish	ek achhi si hoodie, VIT likha ho chest pe, M size
+hoodie	hinglish	thand ke liye hoodie with college ka naam
+hoodie	hinglish	hoodie venum, navy color, size XL, 800 kulla
+hoodie	hinglish	batch ke liye hoodie banwani hai, black ya navy
+hoodie	hinglish	topi wala sweatshirt VIT ka, size M
+hoodie	hinglish	mujhe VIT AP wali hoodie chahiye, 700 tak
+hoodie	indirect	Something warm with a hood and our college name for Bhopal winters
+hoodie	indirect	Matching winter tops with hoods for the whole batch
+hoodie	indirect	That thick pullover with a front pocket and VIT on it, in navy
+hoodie	indirect	Fleece top with a hood and drawstrings, campus logo
+hoodie	indirect	Warm hooded jumper for early morning labs, large
+hoodie	indirect	Kangaroo-pocket sweatshirt with our batch year
+hoodie	indirect	Campus merch for winter: hooded, navy, embroidered name
+hoodie	indirect	Cosy hooded fleece, size S, VIT Vellore
+bottle	plain	Steel water bottle, 1 litre, with the campus logo
+bottle	plain	Insulated bottle that keeps water cold till evening, 1L
+bottle	plain	Vacuum flask 750 ml, black, engraved
+bottle	plain	Leak-proof metal bottle for my bag, under 450
+bottle	plain	Stainless steel bottle with my name laser engraved
+bottle	plain	1 litre thermos for hostel, double wall
+bottle	plain	Insulated sipper for the gym, matte black
+bottle	plain	Campus bottle with department name, silver
+bottle	plain	Wide-mouth insulated bottle, 1 L, easy to clean
+bottle	plain	Bottle with a straw lid, steel, insulated
+bottle	plain	Need a bottle, steel, for VIT Chennai, budget 420
+bottle	plain	1L vacuum bottle with engraved roll number
+bottle	plain	Copper bottle? no, steel, insulated, 1 litre
+bottle	plain	A gym shaker is not what I want, I want an insulated steel water bottle
+bottle	sizes	Two steel bottles, 1 L, VIT Vellore
+bottle	sizes	750 ml or 1 litre insulated bottle, any dark colour
+bottle	sizes	One 1L and one 500 ml steel bottle, both insulated
+bottle	typo	steel botle 1 ltr vit logo
+bottle	typo	insulatd water bottel for clg, 400 max
+bottle	typo	watter bottle steel, leak proof
+bottle	typo	thermo flsk 1 litre black
+bottle	typo	stainles steel bottle wth logo
+bottle	typo	insulated bttle 1l under 450
+bottle	hinglish	paani ki bottle chahiye steel wali, 1 litre
+bottle	hinglish	thanda paani rakhne wali bottle, 450 tak
+bottle	hinglish	steel ka bottle with VIT logo, leak na ho
+bottle	hinglish	ek insulated bottle, garam aur thanda dono ke liye
+bottle	hinglish	thanni bottle venum, steel, 1 litre
+bottle	hinglish	bottle chahiye jo bag mein leak na kare
+bottle	indirect	Something to keep my water cold through four hours of lab
+bottle	indirect	Metal flask that survives being dropped down hostel stairs
+bottle	indirect	Reusable alternative to the plastic ones from the canteen, for water, one litre
+bottle	indirect	Double-wall steel flask for hot chai in the morning
+bottle	indirect	I refill at the cooler every hour; want a big insulated one with a tight lid
+bottle	indirect	Hydration for cricket practice: 1 litre, cold for hours, metal
+notebook	plain	A4 ruled notebooks, pack of six
+notebook	plain	Long notebooks for this semester, 200 pages each
+notebook	plain	Single line A4 notebooks with recycled paper
+notebook	plain	Set of 6 ruled notebooks, one per subject
+notebook	plain	College notebooks, A4, 200 pages, under 260
+notebook	plain	Record notebooks for physics and chemistry lab
+notebook	plain	Spiral notebooks A4, ruled, five or six
+notebook	plain	Notebooks with the department name on the cover
+notebook	plain	5 subject notebook set with margins
+notebook	plain	Classmate style long books, 6 pack, 240
+notebook	plain	Lab registers, hard cover, A4, ruled
+notebook	plain	Notebook with VIT cover print, set of 6
+notebook	sizes	172 page long notebooks x 6, single line
+notebook	sizes	12 notebooks for two of us, A4 ruled
+notebook	sizes	Unruled or ruled, just need A4 notebooks for six subjects
+notebook	typo	a4 noteboks ruled 6 pack
+notebook	typo	long notbooks 200 pgs
+notebook	typo	ruled note books for sem, 250 max
+notebook	typo	recyled paper notebook a4
+notebook	typo	notebook set 6 pcs singel line
+notebook	hinglish	A4 copies chahiye, ruled, 6 ka set
+notebook	hinglish	semester ke liye notebooks, 200 page wali
+notebook	hinglish	lambi wali copy, single line, 6 piece
+notebook	hinglish	lab record ke liye register chahiye, A4
+notebook	hinglish	sasti notebooks chahiye bulk mein
+notebook	hinglish	notebook venum 6, A4, lined
+notebook	indirect	Something to write lecture notes in for six courses, A4
+notebook	indirect	Ruled paper bound in sets for the whole semester
+notebook	indirect	Paper for class notes, six subjects, nothing fancy
+notebook	indirect	Cheap A4 writing books for first years, bulk
+notebook	indirect	I go through a 200-page book per subject, need six
+notebook	indirect	Lined books for assignments, recycled if possible
+keyboard	plain	65% mechanical keyboard, hot-swappable
+keyboard	plain	Mechanical keyboard with brown switches for coding
+keyboard	plain	Compact mechanical keyboard for the lab, wired
+keyboard	plain	Tactile switch keyboard under 2400
+keyboard	plain	60 or 65 percent mech keyboard with RGB
+keyboard	plain	Hot swap keyboard, red switches, USB-C
+keyboard	plain	Keychron style 65% board, budget 2400
+keyboard	plain	Low-noise mechanical keyboard so my roommate can sleep
+keyboard	plain	TKL mechanical keyboard, brown or clear switches
+keyboard	plain	Wireless 65% mechanical keyboard
+keyboard	plain	Entry level mechanical keyboard for students, under 2000
+keyboard	sizes	Two compact mechanical keyboards for me and my lab partner
+keyboard	typo	mechanicl keybord 65%
+keyboard	typo	mech kyboard brown switch
+keyboard	typo	hotswapable keyborad under 2500
+keyboard	typo	65 percnt mechnical keyboard
+keyboard	hinglish	coding ke liye mechanical keyboard chahiye
+keyboard	hinglish	chhota keyboard chahiye, mechanical, 2400 tak
+keyboard	hinglish	accha sa mech keyboard, tactile switches
+keyboard	hinglish	keyboard venum, mechanical, compact
+keyboard	indirect	Something better to type on than the mushy lab ones, compact, clicky
+keyboard	indirect	Clicky typing board with swappable switches, no number pad
+keyboard	indirect	Tenkeyless or smaller, proper switches, for programming all night
+keyboard	indirect	Typing setup for coding club: small, tactile, wired
+tshirt	nearmiss	VIT t-shirt, navy, size M
+tshirt	nearmiss	Batch tees with names on the back, cotton
+tshirt	nearmiss	Round neck t-shirt with the college logo, L
+tshirt	nearmiss	Polo t-shirt with VIT embroidered, navy
+tshirt	nearmiss	Riviera fest tee, black, XL
+tshirt	nearmiss	Oversized tee with department print
+tshirt	nearmiss	Full sleeve t-shirt with VIT print, no hood
+tshirt	nearmiss	180 gsm cotton tees, 2 colour print
+tshirt	nearmiss	White t-shirt to get signed on the last day
+tshirt	nearmiss	Dry-fit jersey with my number for the football team
+tshirt	typo	tshrt with vit logo size L
+tshirt	typo	polo tshirt embroidred navy
+tshirt	typo	t shrit for batch, cotton
+tshirt	hinglish	batch ke liye t-shirt chahiye, navy, VIT logo
+tshirt	hinglish	half sleeve wali tshirt, college ka naam
+tshirt	hinglish	cotton tee 300 tak, size M
+tshirt	indirect	Light cotton top with short sleeves and VIT on the chest
+tshirt	indirect	Something to wear for the fest, half sleeves, our club's name
+tshirt	indirect	Collared cotton shirt with the crest, for presentations
+lunchbox	nearmiss	Steel lunchbox with three compartments
+lunchbox	nearmiss	Insulated lunch box that keeps food hot
+lunchbox	nearmiss	Leak-proof tiffin for dal and curry
+lunchbox	nearmiss	Stainless steel tiffin, 2 layers, with a bag
+lunchbox	nearmiss	Office style lunch box, microwave safe
+lunchbox	nearmiss	Lunch container that fits in a backpack, steel
+lunchbox	nearmiss	Bento style lunch box, 2 tier
+lunchbox	nearmiss	Electric lunch box that heats food
+lunchbox	nearmiss	Small steel lunchbox with a spoon
+lunchbox	typo	lunchbx steel leak proof
+lunchbox	typo	insulted lunch box hot food
+lunchbox	hinglish	tiffin chahiye steel ka, 3 dabbe wala
+lunchbox	hinglish	garam khana rakhne ke liye dabba
+lunchbox	hinglish	lunch box venum, leak proof
+lunchbox	indirect	Something to carry hostel mess food to the lab without spilling
+lunchbox	indirect	Compartment box for rice and sabzi, steel
+mug	nearmiss	Ceramic mug with the department logo
+mug	nearmiss	Coffee mug with my photo
+mug	nearmiss	Travel mug for coffee, steel, with lid
+mug	nearmiss	Magic mug that changes colour
+mug	hinglish	chai ke liye mug, VIT logo wala
+mug	nearmiss	Big coffee cup, 400 ml, black
+mug	typo	cofee mug with quotes
+mug	nearmiss	Enamel camping mug with our club name
+mug	nearmiss	Pair of mugs for my roommate and me
+lamp	nearmiss	Study lamp with USB charging
+lamp	nearmiss	Foldable desk lamp for hostel
+lamp	nearmiss	LED table lamp with three brightness levels
+lamp	indirect	Clip-on reading light for the bunk bed
+lamp	hinglish	padhai ke liye lamp chahiye, rechargeable
+lamp	typo	rechargable study lmp
+lamp	indirect	Night light for studying without waking my roommate
+lamp	nearmiss	Desk lamp with a phone stand
+lamp	nearmiss	Lamp for late night study, battery backup
+backpack	nearmiss	Laptop backpack, 30 L, waterproof
+backpack	nearmiss	College bag with VIT logo
+backpack	nearmiss	Backpack with a bottle holder
+backpack	hinglish	bag chahiye laptop ke liye, 15.6 inch
+backpack	typo	bagpack for clg, black
+backpack	nearmiss	Rucksack for treks, 45 L
+backpack	indirect	Something to carry a laptop and three books in the rain
+backpack	nearmiss	Anti-theft backpack with USB port
+cap	nearmiss	Baseball cap with VIT logo
+cap	nearmiss	Black cap, embroidered department name
+cap	nearmiss	Cap for sports day, adjustable
+cap	hinglish	topi chahiye, VIT logo wali
+cap	nearmiss	Bucket hat in navy
+cap	nearmiss	Woollen beanie with the college crest for winter
+cap	typo	sports cap embroidred
+none	nearmiss	Formal navy blazer with the VIT crest
+none	nearmiss	Track pants with VIT down the side
+none	nearmiss	Woollen scarf in college colours
+none	nearmiss	Raincoat with a hood for the monsoon
+none	nearmiss	Denim jacket with patches
+none	nearmiss	Hoodie for my dog, size small
+none	nearmiss	Lab coat with VIT logo, size L
+none	nearmiss	Notebook laptop with 16 GB RAM for coding
+none	nearmiss	Refurbished notebook PC, i5, under 30000
+none	nearmiss	Sketchbook, A3, thick paper for watercolour
+none	nearmiss	Sticky notes and highlighters
+none	nearmiss	Graph paper pads for drawing class
+none	nearmiss	Printed question bank for CAT-1
+none	nearmiss	Casio keyboard for the music club, 61 keys
+none	nearmiss	Piano keyboard stand
+none	nearmiss	Wireless mouse, silent click
+none	nearmiss	Keycaps set, PBT, purple
+none	nearmiss	Silicone cover for my laptop keyboard
+none	nearmiss	Bottle opener keychain
+none	nearmiss	Bottle of sunscreen, SPF 50
+none	nearmiss	Hot water bag for cramps
+none	nearmiss	Water purifier for the hostel floor
+none	nearmiss	Electric kettle, 1.5 litre, steel
+none	nearmiss	Perfume, 50 ml bottle
+none	noise	Second-hand cycle for getting to class
+none	noise	Cricket bat, English willow
+none	noise	Scientific calculator fx-991
+none	noise	Umbrella that survives Vellore rain
+none	noise	Noise-cancelling headphones
+none	noise	Arduino starter kit
+none	noise	Badminton rackets, pair
+none	noise	Mattress for hostel cot, 6x3
+none	noise	Extension board with 6 sockets
+none	noise	Phone stand for the desk
+none	noise	Concert tickets for Saturday
+none	noise	Room freshener
+none	noise	Bulk order of samosas for the club meet
+none	noise	Drone for the aerial club
+none	noise	Hair dryer
+none	noise	Whiteboard, 2x3 feet
+none	noise	Earphones with mic
+none	noise	Succulent plants for the window
+none	noise	Poster printing, A2, glossy
+none	noise	Convocation robe on rent
+none	noise	Running shoes, size 9
+none	noise	Bed sheet, single, cotton
+none	noise	Power bank 20000 mAh
+none	noise	Stickers of our club logo, 500 pieces
+none	noise	Trophies for the hackathon winners

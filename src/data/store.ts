@@ -1,329 +1,128 @@
-// Local mock API. State lives in localStorage and is synced across tabs with
-// BroadcastChannel, so a buyer tab and a manufacturer tab update live side by side.
+// The app's state container. Three interchangeable modes share one API:
+//   local  your own copy, saved in this browser and synced between its tabs
+//   tour   a scripted copy for Demo mode, thrown away afterwards
+//   live   a workspace on the server, shared between devices (see live.ts)
 import { useSyncExternalStore } from "react";
-import { extractAttributes } from "@/lib/attributes";
-import { priceToWin, rankQuotes } from "@/lib/ranking";
-import { createSeedState, PLACES, STATE_VERSION, type PlaceName } from "./seed";
-import { COMMISSION_RATE, type Activity, type Demand, type DemoState, type Pool, type Quote, type Role } from "./types";
+import { formatINR } from "../lib/utils.ts";
+import type { PlaceName } from "./places.ts";
+import * as rules from "./rules.ts";
+import { createSeedState, RIVAL_FLOORS, STATE_VERSION } from "./seed.ts";
+import type { AppState, Demand, Pool, Receipt, Role } from "./types.ts";
+
+export type Mode = "local" | "tour" | "live";
+export interface Notice { kind: "success" | "info" | "error"; title: string; body?: string }
+export interface DemandInput { text: string; limit: number; qty: number; place: PlaceName }
+
+/** Everything a screen can ask for. Each call throws a RuleError with a message fit to show. */
+export interface Backend {
+  sendCode(phone: string): Promise<{ code: string; end: string }>;
+  confirmCode(code: string): Promise<void>;
+  payDeposit(): Promise<void>;
+  postDemand(d: DemandInput): Promise<Demand>;
+  join(poolId: string, demandId: string): Promise<void>;
+  createPool(demandId: string): Promise<Pool>;
+  submitQuote(poolId: string, bid: { price: number; days: number; note?: string }): Promise<void>;
+  award(poolId: string): Promise<void>;
+  pay(poolId: string): Promise<Receipt>;
+  setRole(role: Role): void;
+  reset(): Promise<void>;
+}
 
 const KEY = "df-state";
-const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("demandfirst") : null;
+const hasStorage = typeof localStorage !== "undefined";
+const channel = hasStorage && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("demandfirst") : null;
 
-function load(): DemoState {
+function loadLocal(): AppState {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw) as DemoState;
-      if (s.version === STATE_VERSION) return s;
-    }
-  } catch {
-    /* corrupted or unavailable storage: reseed */
-  }
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as AppState | null;
+    // Seeded times are relative, so a saved copy goes stale once the main pool's clock runs out.
+    if (s?.version === STATE_VERSION && s.pools.some((p) => p.id === "vit-hoodie" && (p.closesAt > Date.now() || p.award))) return s;
+  } catch { /* unreadable or blocked storage: start fresh */ }
   return createSeedState();
 }
 
-let state: DemoState = typeof localStorage !== "undefined" ? load() : createSeedState();
+let mode: Mode = "local";
+let state: AppState = hasStorage ? loadLocal() : createSeedState();
+let live: Backend | null = null;
 const listeners = new Set<() => void>();
-type Notice = { kind: "success" | "info" | "error"; title: string; body?: string };
 const noticeListeners = new Set<(n: Notice) => void>();
+const emit = () => { for (const l of listeners) l(); };
+export const notify = (n: Notice) => { for (const l of noticeListeners) l(n); };
 
-function emit() {
-  for (const l of listeners) l();
-}
-function persist() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    /* quota or private mode: state stays in memory */
+function set(next: AppState) {
+  state = next;
+  if (mode === "local") {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep it in memory */ }
+    channel?.postMessage("changed");
   }
-  channel?.postMessage("changed");
-}
-function set(updater: (s: DemoState) => DemoState) {
-  state = updater(state);
-  persist();
   emit();
 }
-function notice(n: Notice) {
-  for (const l of noticeListeners) l(n);
-}
-
-channel?.addEventListener("message", () => {
-  state = load();
-  emit();
-});
+channel?.addEventListener("message", () => { if (mode === "local") { state = loadLocal(); emit(); } });
 
 export const store = {
   get: () => state,
-  subscribe(l: () => void) {
-    listeners.add(l);
-    return () => void listeners.delete(l);
-  },
-  onNotice(l: (n: Notice) => void) {
-    noticeListeners.add(l);
-    return () => void noticeListeners.delete(l);
-  },
+  mode: () => mode,
+  subscribe(l: () => void) { listeners.add(l); return () => void listeners.delete(l); },
+  onNotice(l: (n: Notice) => void) { noticeListeners.add(l); return () => void noticeListeners.delete(l); },
+  /** Demo mode: show a scripted state without touching anyone's saved copy. */
+  enterTour(s: AppState) { cancelRivals(); mode = "tour"; state = s; emit(); },
+  enterLive(s: AppState, backend: Backend) { cancelRivals(); mode = "live"; live = backend; state = s; emit(); },
+  /** A fresh copy of the workspace has arrived from the server. */
+  receive(s: AppState) { if (mode === "live") { state = s; emit(); } },
+  enterLocal() { cancelRivals(); mode = "local"; live = null; state = hasStorage ? loadLocal() : createSeedState(); emit(); },
 };
 
-// Subscribe to the whole (immutable) state and select during render: the snapshot
-// is always a stable reference, so selectors may freely build new arrays.
-const getSnapshot = () => state;
-export function useStore<T>(selector: (s: DemoState) => T): T {
-  return selector(useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot));
-}
+// Snapshot the whole immutable state and select during render, so selectors may build new arrays.
+const snapshot = () => state;
+export const useStore = <T,>(select: (s: AppState) => T): T => select(useSyncExternalStore(store.subscribe, snapshot, snapshot));
+const modeSnapshot = () => mode;
+export const useMode = () => useSyncExternalStore(store.subscribe, modeSnapshot, modeSnapshot);
 
-const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const act = (poolId: string | null, text: string, kind: Activity["kind"]): Activity => ({ id: uid("a"), poolId, at: Date.now(), text, kind });
-const fmt = (n: number) => `₹${new Intl.NumberFormat("en-IN").format(n)}`;
+// ---------------- the in-browser backend ----------------
+let pending: { code: string; end: string; expires: number; tries: number } | null = null;
 
-// ---------------- selectors ----------------
-export const selectPool = (id: string) => (s: DemoState) => s.pools.find((p) => p.id === id);
-export const poolQuotes = (s: DemoState, poolId: string) => s.quotes.filter((q) => q.poolId === poolId);
-export function bestQuote(s: DemoState, poolId: string) {
-  return rankQuotes(poolQuotes(s, poolId), s.makers)[0] ?? null;
-}
-export function currentTier(p: Pool) {
-  const reached = p.tiers.filter((t) => p.units >= t.qty);
-  const next = p.tiers.find((t) => p.units < t.qty) ?? null;
-  return { current: reached[reached.length - 1] ?? null, next };
-}
-export function verifiedShare(p: Pool) {
-  const v = p.verification;
-  const total = v.otp + v.deposit + v.unverified + v.flagged;
-  return total ? (v.otp + v.deposit) / total : 0;
-}
-export function awardedQuote(s: DemoState, p: Pool) {
-  return p.awardedQuoteId ? s.quotes.find((q) => q.id === p.awardedQuoteId) ?? null : null;
-}
-export function isVerified(s: DemoState) {
-  return s.you.verifiedVia !== null;
-}
-
-// ---------------- actions ----------------
-let pendingOtp: { phone: string; code: string } | null = null;
-const rivalTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-export const actions = {
-  setRole(role: Role) {
-    set((s) => ({ ...s, role }));
+const local: Backend = {
+  /** Simulated SMS. The number is checked, its last two digits kept, and the rest dropped. */
+  async sendCode(phone) {
+    const digits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+    if (!/^[6-9]\d{9}$/.test(digits)) throw new rules.RuleError("Enter a 10-digit Indian mobile number.");
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+    pending = { code, end: digits.slice(-2), expires: Date.now() + 5 * 60_000, tries: 0 };
+    return { code, end: pending.end };
   },
-
-  reset() {
-    for (const t of rivalTimers.values()) clearTimeout(t);
-    rivalTimers.clear();
-    pendingOtp = null;
-    set(() => createSeedState());
+  async confirmCode(code) {
+    if (!pending || Date.now() > pending.expires) throw new rules.RuleError("That code has expired. Ask for a new one.");
+    if (++pending.tries > 5) { pending = null; throw new rules.RuleError("Too many tries. Ask for a new code."); }
+    if (code.trim() !== pending.code) throw new rules.RuleError("That code does not match. Check the message and try again.");
+    const { end } = pending;
+    pending = null;
+    set(rules.verify(state, "otp", end));
   },
-
-  /** Demo SMS: the code is returned so the UI can show it as an on-screen "message". */
-  sendOtp(phone: string) {
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    pendingOtp = { phone, code };
-    return code;
-  },
-
-  verifyOtp(code: string) {
-    if (!pendingOtp || code.trim() !== pendingOtp.code) return false;
-    const phone = pendingOtp.phone;
-    pendingOtp = null;
-    set((s) => ({ ...s, you: { ...s.you, phone, verifiedVia: "otp" } }));
-    return true;
-  },
-
-  payDeposit() {
-    set((s) => ({ ...s, you: { ...s.you, verifiedVia: s.you.verifiedVia ?? "deposit", depositPaid: true } }));
-  },
-
-  postDemand(input: { text: string; budget: number; quantity: number; city: string }): Demand {
-    const d: Demand = {
-      id: uid("d"),
-      poolId: null,
-      author: state.you.name,
-      text: input.text.trim(),
-      budget: input.budget,
-      quantity: input.quantity,
-      city: input.city,
-      createdAt: Date.now(),
-      verification: state.you.verifiedVia ?? "unverified",
-      attrs: extractAttributes(input.text, input.budget),
-      mine: true,
-    };
-    set((s) => ({ ...s, demands: [d, ...s.demands] }));
-    return d;
-  },
-
-  joinPool(poolId: string, demandId: string) {
-    const s = state;
-    if (!s.you.verifiedVia) throw new Error("Verify your phone or place the refundable commitment first.");
-    if (s.memberships.some((m) => m.poolId === poolId)) throw new Error("You are already in this pool.");
-    const d = s.demands.find((x) => x.id === demandId);
-    const pool = s.pools.find((p) => p.id === poolId);
-    if (!d || !pool) throw new Error("Pool or demand not found.");
-    if (pool.status === "awarded" || pool.status === "delivered") throw new Error("This pool has closed.");
-    const via = s.you.verifiedVia;
-    set((st) => ({
-      ...st,
-      demands: st.demands.map((x) => (x.id === demandId ? { ...x, poolId, verification: via } : x)),
-      memberships: [...st.memberships, { poolId, demandId, units: d.quantity, joinedAt: Date.now(), verifiedVia: via, paid: null }],
-      pools: st.pools.map((p) => {
-        if (p.id !== poolId) return p;
-        const place = (d.city in PLACES ? d.city : "VIT Vellore") as PlaceName;
-        const has = p.locations.some((l) => l.name === place);
-        const units = p.units + d.quantity;
-        const crossed = p.status === "pooling" && units >= p.targetQty;
-        return {
-          ...p,
-          buyers: p.buyers + 1,
-          units,
-          status: crossed ? "bidding" : p.status,
-          locations: has ? p.locations.map((l) => (l.name === place ? { ...l, buyers: l.buyers + 1 } : l)) : [...p.locations, { name: place, ...PLACES[place], buyers: 1 }],
-          verification: { ...p.verification, [via]: p.verification[via] + 1 },
-        };
-      }),
-      activity: [act(poolId, `${st.you.name.replace(" (you)", "")} joined with ${d.quantity} unit${d.quantity > 1 ? "s" : ""} from ${d.city}`, "join"), ...st.activity],
-    }));
-  },
-
-  createPool(demandId: string): Pool {
-    const d = state.demands.find((x) => x.id === demandId);
-    if (!d) throw new Error("Demand not found.");
-    const product = d.attrs.product ?? "custom product";
-    const firstClause = d.text.split(/[,.;]/)[0].trim();
-    const title = firstClause.length <= 56 ? firstClause : `${firstClause.slice(0, 56).replace(/\s+\S*$/, "")}…`;
-    const place = (d.city in PLACES ? d.city : "VIT Vellore") as PlaceName;
-    const p: Pool = {
-      id: uid("pool"),
-      title: title.charAt(0).toUpperCase() + title.slice(1),
-      product,
-      category: d.attrs.category,
-      summary: `New pool started from your demand. AI extracted: ${[d.attrs.product, ...d.attrs.colours, ...d.attrs.materials, ...d.attrs.customisation].filter(Boolean).join(", ") || "no structured attributes yet"}.`,
-      icon: "package",
-      targetQty: 100,
-      buyers: 0,
-      units: 0,
-      maxPrice: d.budget,
-      deadline: Date.now() + 14 * 86_400_000,
-      createdAt: Date.now(),
-      status: "pooling",
-      tiers: [
-        { qty: 50, price: Math.round(d.budget * 0.97) },
-        { qty: 100, price: Math.round(d.budget * 0.9) },
-        { qty: 250, price: Math.round(d.budget * 0.84) },
-      ],
-      locations: [{ name: place, ...PLACES[place], buyers: 0 }],
-      verification: { otp: 0, deposit: 0, unverified: 0, flagged: 0 },
-      awardedQuoteId: null,
-      awardedAt: null,
-      paidUnits: 0,
-      createdByYou: true,
-    };
-    set((s) => ({ ...s, pools: [p, ...s.pools], activity: [act(p.id, `New pool opened: ${p.title}`, "pool"), ...s.activity] }));
-    actions.joinPool(p.id, demandId);
-    return p;
-  },
-
-  /** Reverse auction: a manufacturer can only ever lower an existing bid. */
-  submitQuote(poolId: string, price: number, deliveryDays: number, note: string) {
-    const s = state;
-    const pool = s.pools.find((p) => p.id === poolId);
-    if (!pool) throw new Error("Pool not found.");
-    if (pool.status === "awarded" || pool.status === "delivered") throw new Error("Bidding has closed for this pool.");
-    if (!Number.isFinite(price) || price <= 0) throw new Error("Enter a valid price.");
-    if (price > pool.maxPrice) throw new Error(`Price must be at or below the buyers' ceiling of ${fmt(pool.maxPrice)}.`);
-    if (!Number.isInteger(deliveryDays) || deliveryDays < 3 || deliveryDays > 60) throw new Error("Delivery must be 3 to 60 days.");
-    const existing = s.quotes.find((q) => q.poolId === poolId && q.makerId === s.youMakerId);
-    if (existing && price >= existing.price) throw new Error(`Reverse auction: bid below your current ${fmt(existing.price)}.`);
-    const now = Date.now();
-    const q: Quote = existing
-      ? { ...existing, price, deliveryDays, note: note || existing.note, history: [...existing.history, { price, at: now }] }
-      : { id: uid("q"), poolId, makerId: s.youMakerId, price, deliveryDays, note, createdAt: now, history: [{ price, at: now }] };
-    const you = s.makers.find((m) => m.id === s.youMakerId)!;
-    set((st) => ({
-      ...st,
-      quotes: existing ? st.quotes.map((x) => (x.id === q.id ? q : x)) : [...st.quotes, q],
-      activity: [act(poolId, existing ? `${you.name} bid down to ${fmt(price)}` : `${you.name} quoted ${fmt(price)}`, "quote"), ...st.activity],
-    }));
-    scheduleRival(poolId);
-    return rankQuotes(poolQuotes(state, poolId), state.makers).find((r) => r.quote.id === q.id)!;
-  },
-
-  awardPool(poolId: string) {
-    const pool = state.pools.find((p) => p.id === poolId);
-    if (!pool) throw new Error("Pool not found.");
-    const top = bestQuote(state, poolId);
-    if (!top) throw new Error("No quotes to award yet.");
-    if (pool.units < pool.targetQty) throw new Error("Target quantity not reached yet.");
-    const t = rivalTimers.get(poolId);
-    if (t) clearTimeout(t);
-    set((s) => ({
-      ...s,
-      pools: s.pools.map((p) => (p.id === poolId ? { ...p, status: "awarded", awardedQuoteId: top.quote.id, awardedAt: Date.now() } : p)),
-      activity: [act(poolId, `Auction closed. Awarded to ${top.maker.name} at ${fmt(top.quote.price)} per unit`, "award"), ...s.activity],
-    }));
-    return top;
-  },
-
-  pay(poolId: string) {
-    const m = state.memberships.find((x) => x.poolId === poolId);
-    const pool = state.pools.find((p) => p.id === poolId);
-    if (!m || !pool) throw new Error("Membership not found.");
-    const q = awardedQuote(state, pool);
-    if (!q) throw new Error("No accepted quote yet. You pay nothing until a quote is accepted.");
-    if (m.paid) return m.paid;
-    const unitPrice = q.price;
-    const commission = Math.round(unitPrice * COMMISSION_RATE * m.units * 100) / 100;
-    const total = unitPrice * m.units + commission;
-    const paid = { at: Date.now(), unitPrice, commission, total, ref: `DF-${Math.random().toString(36).slice(2, 8).toUpperCase()}` };
-    set((s) => ({
-      ...s,
-      memberships: s.memberships.map((x) => (x.poolId === poolId ? { ...x, paid } : x)),
-      pools: s.pools.map((p) => (p.id === poolId ? { ...p, paidUnits: p.paidUnits + m.units } : p)),
-      activity: [act(poolId, `Payment received: ${fmt(total)} (incl. ${fmt(commission)} platform fee)`, "pay"), ...s.activity],
-    }));
-    return paid;
-  },
+  async payDeposit() { set(rules.verify(state, "deposit", null)); },
+  async postDemand(d) { const r = rules.postDemand(state, d); set(r.state); return r.demand; },
+  async join(poolId, demandId) { set(rules.join(state, poolId, demandId)); },
+  async createPool(demandId) { const r = rules.createPool(state, demandId); set(r.state); return r.pool; },
+  async submitQuote(poolId, bid) { set(rules.submitQuote(state, poolId, state.makerId, bid)); scheduleRival(poolId); },
+  async award(poolId) { cancelRivals(); set(rules.award(state, poolId)); },
+  async pay(poolId) { const r = rules.pay(state, poolId); set(r.state); return r.receipt; },
+  setRole(role) { set({ ...state, role }); },
+  async reset() { cancelRivals(); pending = null; set(createSeedState()); },
 };
 
-/** Simulated rival: if you take #1, the best-placed rival with headroom counters once, a few seconds later. */
+const rivals = new Map<string, ReturnType<typeof setTimeout>>();
+function cancelRivals() { for (const t of rivals.values()) clearTimeout(t); rivals.clear(); }
+/** If you take the lead, one simulated competitor may answer a few seconds later. */
 function scheduleRival(poolId: string) {
-  const prev = rivalTimers.get(poolId);
-  if (prev) clearTimeout(prev);
-  rivalTimers.set(
-    poolId,
-    setTimeout(() => {
-      rivalTimers.delete(poolId);
-      const s = state;
-      const pool = s.pools.find((p) => p.id === poolId);
-      if (!pool || pool.status === "awarded" || pool.status === "delivered") return;
-      const ranked = rankQuotes(poolQuotes(s, poolId), s.makers);
-      if (ranked[0]?.maker.id !== s.youMakerId) return;
-      // Each rival works out the highest price that would retake #1 (given its own
-      // rating and delivery time) and counters only if that is above its hidden floor.
-      const all = poolQuotes(s, poolId);
-      const rival = ranked
-        .slice(1)
-        .map((r) => {
-          const floor = r.maker.floors?.[poolId];
-          if (floor === undefined || r.quote.price <= floor) return null;
-          const { price: _p, ...rest } = r.quote;
-          void _p;
-          const win = priceToWin(rest, all.filter((q) => q.id !== r.quote.id), s.makers, r.quote.price - 1);
-          return win !== null && win >= floor ? { r, newPrice: win } : null;
-        })
-        .filter((x): x is { r: (typeof ranked)[number]; newPrice: number } => x !== null)
-        .sort((a, b) => b.newPrice - a.newPrice)[0];
-      if (!rival) return;
-      const newPrice = rival.newPrice;
-      set((st) => ({
-        ...st,
-        quotes: st.quotes.map((q) => (q.id === rival.r.quote.id ? { ...q, price: newPrice, history: [...q.history, { price: newPrice, at: Date.now() }] } : q)),
-        activity: [act(poolId, `${rival.r.maker.name} bid down to ${fmt(newPrice)}`, "quote"), ...st.activity],
-      }));
-      const after = rankQuotes(poolQuotes(state, poolId), state.makers);
-      notice({
-        kind: "info",
-        title: `${rival.r.maker.name} countered at ${fmt(newPrice)}`,
-        body: after[0].maker.id === s.youMakerId ? "You are still ranked #1 on overall score." : `You are now ranked #${after.find((r) => r.maker.id === s.youMakerId)?.rank}. Bid lower or offer faster delivery.`,
-      });
-    }, 4000),
-  );
+  clearTimeout(rivals.get(poolId));
+  if (mode === "tour") return;
+  rivals.set(poolId, setTimeout(() => {
+    rivals.delete(poolId);
+    const r = rules.rivalAnswer(state, poolId, RIVAL_FLOORS);
+    if (!r) return;
+    set(r.state);
+    const rank = rules.rankedOf(r.state, poolId).find((x) => x.maker.id === state.makerId)?.rank;
+    notify({ kind: "info", title: `${r.maker} answered with ${formatINR(r.price)}`, body: rank === 1 ? "You still rank first." : `You now rank #${rank}. Bid lower or deliver sooner.` });
+  }, 3500));
 }
+
+export const api: Backend = new Proxy(local, { get: (_, k: keyof Backend) => (mode === "live" && live ? live : local)[k] });

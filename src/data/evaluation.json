@@ -1,0 +1,233 @@
+{
+ "note": "Synthetic, hand-labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
+ "generatedBy": "scripts/evaluate.ts",
+ "total": 252,
+ "tune": 126,
+ "test": 126,
+ "testWithPool": 68,
+ "tuning": {
+  "weights": {
+   "cos": 0.65,
+   "attr": 0.05,
+   "product": 0.3
+  },
+  "match": 0.36,
+  "cluster": 0.17
+ },
+ "methods": {
+  "keyword": {
+   "routing": {
+    "precision": 0.9661016949152542,
+    "recall": 0.8382352941176471,
+    "f1": 0.8976377952755905,
+    "tp": 57,
+    "fp": 2,
+    "fn": 11,
+    "f1ci": [
+     0.8376068376068376,
+     0.95
+    ]
+   },
+   "clustering": {
+    "precision": 0.9097888675623801,
+    "recall": 0.716012084592145,
+    "f1": 0.801352493660186,
+    "ari": 0.7854676402605468
+   },
+   "byStyle": {
+    "plain": {
+     "n": 25,
+     "correct": 24
+    },
+    "sizes": {
+     "n": 7,
+     "correct": 7
+    },
+    "typo": {
+     "n": 17,
+     "correct": 17
+    },
+    "hinglish": {
+     "n": 16,
+     "correct": 15
+    },
+    "indirect": {
+     "n": 15,
+     "correct": 6
+    },
+    "nearmiss": {
+     "n": 34,
+     "correct": 32
+    },
+    "noise": {
+     "n": 12,
+     "correct": 12
+    }
+   }
+  },
+  "embedding": {
+   "routing": {
+    "precision": 0.7948717948717948,
+    "recall": 0.9117647058823529,
+    "f1": 0.8493150684931507,
+    "tp": 62,
+    "fp": 16,
+    "fn": 6,
+    "f1ci": [
+     0.7826086956521738,
+     0.9079754601226995
+    ]
+   },
+   "clustering": {
+    "precision": 0.4727272727272727,
+    "recall": 0.5891238670694864,
+    "f1": 0.5245460659045057,
+    "ari": 0.4756341341093868
+   },
+   "byStyle": {
+    "plain": {
+     "n": 25,
+     "correct": 25
+    },
+    "sizes": {
+     "n": 7,
+     "correct": 7
+    },
+    "typo": {
+     "n": 17,
+     "correct": 14
+    },
+    "hinglish": {
+     "n": 16,
+     "correct": 13
+    },
+    "indirect": {
+     "n": 15,
+     "correct": 12
+    },
+    "nearmiss": {
+     "n": 34,
+     "correct": 21
+    },
+    "noise": {
+     "n": 12,
+     "correct": 12
+    }
+   }
+  },
+  "hybrid": {
+   "routing": {
+    "precision": 0.9402985074626866,
+    "recall": 0.9264705882352942,
+    "f1": 0.9333333333333335,
+    "tp": 63,
+    "fp": 4,
+    "fn": 5,
+    "f1ci": [
+     0.8828828828828829,
+     0.9752066115702479
+    ]
+   },
+   "clustering": {
+    "precision": 0.8689248895434463,
+    "recall": 0.8912386706948641,
+    "f1": 0.8799403430275913,
+    "ari": 0.8687687337387344
+   },
+   "byStyle": {
+    "plain": {
+     "n": 25,
+     "correct": 25
+    },
+    "sizes": {
+     "n": 7,
+     "correct": 7
+    },
+    "typo": {
+     "n": 17,
+     "correct": 16
+    },
+    "hinglish": {
+     "n": 16,
+     "correct": 15
+    },
+    "indirect": {
+     "n": 15,
+     "correct": 11
+    },
+    "nearmiss": {
+     "n": 34,
+     "correct": 31
+    },
+    "noise": {
+     "n": 12,
+     "correct": 12
+    }
+   }
+  }
+ },
+ "hybridMinusKeyword": [
+  -0.005388414907947836,
+  0.08513311866802786
+ ],
+ "hybridMinusEmbedding": [
+  0.027831749199180633,
+  0.1440972222222221
+ ],
+ "hybridErrors": [
+  {
+   "text": "bottle chahiye jo bag mein leak na kare",
+   "style": "hinglish",
+   "expected": "campus-bottles",
+   "got": null
+  },
+  {
+   "text": "Reusable alternative to the plastic ones from the canteen, for water, one litre",
+   "style": "indirect",
+   "expected": "campus-bottles",
+   "got": null
+  },
+  {
+   "text": "I refill at the cooler every hour; want a big insulated one with a tight lid",
+   "style": "indirect",
+   "expected": "campus-bottles",
+   "got": null
+  },
+  {
+   "text": "Ruled paper bound in sets for the whole semester",
+   "style": "indirect",
+   "expected": "bulk-notebooks",
+   "got": null
+  },
+  {
+   "text": "Lined books for assignments, recycled if possible",
+   "style": "indirect",
+   "expected": "bulk-notebooks",
+   "got": null
+  },
+  {
+   "text": "bagpack for clg, black",
+   "style": "typo",
+   "expected": null,
+   "got": "vit-hoodie"
+  },
+  {
+   "text": "Hoodie for my dog, size small",
+   "style": "nearmiss",
+   "expected": null,
+   "got": "vit-hoodie"
+  },
+  {
+   "text": "Refurbished notebook PC, i5, under 30000",
+   "style": "nearmiss",
+   "expected": null,
+   "got": "bulk-notebooks"
+  },
+  {
+   "text": "Electric kettle, 1.5 litre, steel",
+   "style": "nearmiss",
+   "expected": null,
+   "got": "campus-bottles"
+  }
+ ]
+}
