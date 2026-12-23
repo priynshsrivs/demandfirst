@@ -1,0 +1,14 @@
+{
+  "note": "Written by scripts/evaluate.ts --tune from the tuning half only. Do not edit by hand.",
+  "weights": {
+    "cos": 0.65,
+    "attr": 0.05,
+    "product": 0.3
+  },
+  "match": 0.36,
+  "cluster": 0.17,
+  "embeddingOnly": {
+    "match": 0.48,
+    "cluster": 0.35
+  }
+}
