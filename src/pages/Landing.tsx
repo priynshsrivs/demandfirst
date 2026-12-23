@@ -1,222 +1,154 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, BadgeCheck, Boxes, Check, Gavel, IndianRupee, MessageSquarePlus, Minus, Sparkles, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Countdown, Leaderboard, PoolIcon, PoolProgress, StatusBadge, TierLadder } from "@/components/pool-bits";
-import { bestQuote, useStore } from "@/data/store";
-import { useTour } from "@/demo/tour";
-import { formatINR, formatNum } from "@/lib/utils";
+import { useCallback, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Check, Minus, Play } from "lucide-react";
+import { useTour } from "@/demo/context";
+import evaluation from "@/data/evaluation.json";
+import scoreData from "@/data/landing-scores.json";
+import { RIVALS } from "@/data/rivals";
+import story from "@/data/story.json";
+import { COSTS } from "@/landing/art";
+import { Story } from "@/landing/Story";
+import { XrayHoodie, type LensHandle } from "@/landing/XrayHoodie";
+import { F1Chart } from "@/parts/F1Chart";
+import { cn } from "@/lib/utils";
+import { Button, ButtonLink } from "@/ui/Button";
 
-const STEPS = [
-  { icon: MessageSquarePlus, title: "Post what you want", body: "Describe it in your own words with a price ceiling and quantity. Verify once by OTP or a ₹49 refundable commitment." },
-  { icon: Sparkles, title: "AI pools similar demand", body: "Text embeddings and cosine similarity group scattered requests into one order, with extracted size, colour, material and price ceiling." },
-  { icon: Gavel, title: "Manufacturers bid down", body: "Verified factories compete in a reverse auction. You pay only when a quote is accepted, with a 5% fee shown upfront." },
-];
+const POOL_NAME: Record<string, string> = { "vit-hoodie": "VIT hoodie pool", "campus-bottles": "Campus bottle pool", "bulk-notebooks": "Notebook pool", "lab-keyboards": "Keyboard pool" };
 
-type Cell = boolean | string;
-const COMPARE: { feature: string; us: Cell; alibaba: Cell; indiamart: Cell; pdd: Cell; kick: Cell }[] = [
-  { feature: "Who starts the deal", us: "Consumers", alibaba: "Business buyer", indiamart: "Business buyer", pdd: "Seller's listing", kick: "Creator" },
-  { feature: "Pools many small buyers into one order", us: true, alibaba: false, indiamart: false, pdd: "Group of 2–5", kick: true },
-  { feature: "AI clustering of free-text demand", us: true, alibaba: false, indiamart: false, pdd: false, kick: false },
-  { feature: "Manufacturers compete on price", us: "Reverse auction", alibaba: "RFQ quotes", indiamart: "Lead calls", pdd: false, kick: false },
-  { feature: "Works for a 400-unit campus order", us: true, alibaba: "MOQ-bound", indiamart: "Manual", pdd: false, kick: "Needs a creator" },
-  { feature: "Pay only after a quote is accepted", us: true, alibaba: false, indiamart: false, pdd: false, kick: "Pledge upfront" },
-  { feature: "Fake-demand filtering", us: "OTP / deposit", alibaba: "Trade assurance", indiamart: false, pdd: false, kick: false },
-];
-
-function CellView({ v }: { v: Cell }) {
-  if (v === true) return <Check className="mx-auto size-4 text-success" aria-label="Yes" />;
-  if (v === false) return <Minus className="mx-auto size-4 text-muted-foreground/60" aria-label="No" />;
-  return <span className="text-xs">{v}</span>;
+function Hero() {
+  const [part, setPart] = useState("sewing");
+  const lens = useRef<LensHandle>(null);
+  const { start } = useTour();
+  const onPart = useCallback((id: string) => setPart(id), []);
+  return (
+    <section aria-labelledby="hero-h" data-tour="hero" className="sheet-w grid gap-x-10 gap-y-10 pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:pt-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)_15.5rem] xl:gap-x-10">
+      <div className="lg:self-end xl:self-center">
+        <h1 id="hero-h" className="display-1 text-[clamp(2.75rem,1.4rem+4.4vw,4.7rem)]"><span className="text-soft">Don’t manufacture and hope people buy.</span> Find buyers, then manufacture.</h1>
+        <p className="mt-6 max-w-[46ch] text-lg text-soft">People say what they want in their own words. DemandFirst finds everyone who wants the same thing, and lets manufacturers bid to make it.</p>
+        <div className="mt-7 flex flex-wrap gap-3 max-sm:*:flex-1 max-sm:*:px-3">
+          <ButtonLink to="/buyer" size="lg">Write a demand<ArrowRight aria-hidden /></ButtonLink>
+          <Button kind="line" size="lg" onClick={() => start("full")}><Play aria-hidden />Run the demo</Button>
+        </div>
+      </div>
+      <div className="lg:row-span-2 lg:self-center xl:-mx-9 xl:row-span-1">
+        <XrayHoodie part={part} onPart={onPart} handle={lens} />
+      </div>
+      <div className="xl:self-center">
+        <h2 className="display-4">What ₹610 pays for</h2>
+        <p id="xray-what" className="mt-1.5 text-sm text-soft">Move the lens, or pick a line. In the X-ray the cloth is woven from the buyers' own messages.</p>
+        <ul className="mt-4 border-t border-edge">
+          {COSTS.map((c) => {
+            const row = <><span className="min-w-0">{c.name}</span><span className="num text-lg leading-none">₹{c.cost}</span></>;
+            const look = "flex w-full items-center justify-between gap-3 border-b border-line py-2 text-left text-[0.9375rem] leading-tight";
+            return <li key={c.id}>{c.at.length ? <button type="button" aria-pressed={part === c.id} onClick={() => lens.current?.goTo(c.id)} className={cn(look, "min-h-11 border-l-[3px] border-l-transparent pl-2.5 pr-1 hover:bg-tint", part === c.id && "border-l-accent bg-tint font-medium")}>{row}</button> : <div className={cn(look, "min-h-11 pl-[0.8rem] pr-1 text-soft")}>{row}</div>}</li>;
+          })}
+        </ul>
+        <p className="mt-2.5 text-[0.8125rem] text-soft">An example cost sheet, not a factory's.</p>
+        <details className="group mt-3 text-sm">
+          <summary className="link inline-block">Read the X-ray as text</summary>
+          <div className="mt-2 space-y-2 text-soft">
+            <p>A front view of a pullover hoodie. Overlock seams glow at the shoulders, armholes and sides, a double lockstitch runs around the kangaroo pocket, and satin stitches fill the letters VIT. Ribbed bands close the cuffs and hem. The fleece is covered in lines from the 500 demands behind the order, such as:</p>
+            <ul className="space-y-1">{[3, 9, 14, 21].map((i) => <li key={i}>“{story.texts[i][1]}”</li>)}</ul>
+          </div>
+        </details>
+      </div>
+    </section>
+  );
 }
 
-const REVENUE = [
-  { name: "Transaction commission", price: "3–5%", body: "On every accepted quote, shown to the buyer at checkout. 5% on the hoodie pool." },
-  { name: "Manufacturer Pro plan", price: "₹999–2,999 / mo", body: "Early access to verified pools, bid analytics, and priority placement in ties." },
-  { name: "Institutional dashboard", price: "Annual licence", body: "Colleges, RWAs and companies run their own demand pools with verification and reports." },
-  { name: "Analytics and referrals", price: "Per report · per shipment", body: "Demand-trend reports for brands and logistics referral fees on every delivered batch." },
-];
+function Words() {
+  return (
+    <section aria-labelledby="words-h" className="border-t border-edge">
+      <div className="sheet-w grid gap-x-12 gap-y-8 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:py-24">
+        <div>
+          <h2 id="words-h" className="display-2">Different words, same order. Similar words, different order.</h2>
+          <p className="mt-5 max-w-[44ch] text-soft">Meaning alone would put a VIT t-shirt in the hoodie pool: it scores 0.65 of 1. So the score also checks which product is being asked for. A message joins a pool at {scoreData.threshold} or more.</p>
+          <p className="mt-3 max-w-[44ch] text-sm text-soft">These are real outputs of all-MiniLM-L6-v2 and our scoring rule, saved by a script in the repository.</p>
+        </div>
+        <table className="sheet-table">
+          <caption className="sr-only">Six messages and their real scores against the hoodie pool</caption>
+          <thead><tr><th scope="col">Someone writes</th><th scope="col" className="r max-sm:hidden">Meaning</th><th scope="col" className="r">Hoodie score</th><th scope="col" className="max-sm:hidden sm:pl-4">Goes to</th></tr></thead>
+          <tbody>
+            {scoreData.scores.map((s) => {
+              const here = s.matched && s.best.pool === "vit-hoodie";
+              const icon = s.matched ? <Check className={cn("size-4", here ? "text-good" : "text-soft")} aria-hidden /> : <Minus className="size-4 text-soft" aria-hidden />;
+              return (
+                <tr key={s.text}>
+                  <td className="max-w-[34ch] sm:text-base">{s.text}<span className="mt-1 flex items-center gap-1.5 text-sm text-soft sm:hidden">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
+                  <td className="r num text-lg text-soft max-sm:hidden">{s.cos.toFixed(2)}</td>
+                  <td className={cn("r num text-xl", here ? "font-bold text-accent" : "text-soft")}>{s.hoodie.toFixed(2)}</td>
+                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4"><span className="flex items-center gap-2">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Tested() {
+  const h = evaluation.methods.hybrid.routing;
+  return (
+    <section aria-labelledby="tested-h" className="border-t border-edge bg-surface">
+      <div className="sheet-w grid gap-x-12 gap-y-8 py-16 lg:grid-cols-2 lg:py-24">
+        <div>
+          <h2 id="tested-h" className="display-2">We tested it against plain keyword search.</h2>
+          <p className="mt-5 max-w-[50ch] text-soft">We wrote {evaluation.total} labelled messages: typos, Hinglish, vague wishes, near-misses and noise. Half set the weights. These scores come from the other half, which the system had never seen.</p>
+          <p className="mt-3 max-w-[50ch] text-soft">Using both scores highest, with {h.tp} of {evaluation.testWithPool} messages sent to the right pool and {h.fp} sent to a wrong one. The ranges overlap, so on this small set we cannot promise it always beats keywords.</p>
+          <Link to="/ai" className="link mt-5 inline-flex items-center gap-1.5 font-medium">See every result, and the mistakes<ArrowRight className="size-4" aria-hidden /></Link>
+        </div>
+        <figure><F1Chart /><figcaption className="mt-2 text-sm text-soft">F1 score: 1 means every message in the right place. Bars show the 95% range. Synthetic data, written by us.</figcaption></figure>
+      </div>
+    </section>
+  );
+}
+
+function Compare() {
+  return (
+    <section aria-labelledby="cmp-h" className="border-t border-edge">
+      <div className="sheet-w py-16 lg:py-24">
+        <h2 id="cmp-h" className="display-2 max-w-[22ch]">Reverse commerce is not new. Reading scattered demand is our part.</h2>
+        <table className="sheet-table mt-9 max-md:block">
+          <caption className="sr-only">How similar services bring buyers and makers together</caption>
+          <thead className="max-md:sr-only"><tr><th scope="col">Service</th><th scope="col">Who starts</th><th scope="col">How buyers come together</th><th scope="col">How the price is set</th></tr></thead>
+          <tbody className="max-md:block">
+            {RIVALS.map((r) => (
+              <tr key={r.name} className={cn("max-md:block max-md:border-b max-md:border-line max-md:py-4 max-md:last:border-0", !r.source && "font-medium")}>
+                <th scope="row" className={cn("md:w-48 max-md:block max-md:border-0! text-base! font-semibold! md:py-4!", !r.source && "text-accent!")}>{r.name}{r.source && <a href={r.source.url} className="link block text-[0.8125rem] font-normal">{r.source.label}</a>}</th>
+                {([["Who starts", r.starts], ["Buyers", r.together], ["Price", r.price]] as const).map(([k, v]) => <td key={k} className="md:py-4! max-md:grid max-md:grid-cols-[5.5rem_1fr] max-md:gap-3 max-md:border-0! max-md:py-1!"><span className="text-sm text-soft md:hidden">{k}</span>{v}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function TryIt() {
+  const go = useNavigate();
+  const [text, setText] = useState("");
+  return (
+    <section aria-labelledby="try-h" className="border-t border-edge bg-accent text-on-accent">
+      <form className="sheet-w grid gap-x-12 gap-y-7 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:py-24" onSubmit={(e) => { e.preventDefault(); void go("/ai", { state: { text: text.trim() } }); }}>
+        <div>
+          <h2 id="try-h" className="display-2">Now try to fool it.</h2>
+          <p className="mt-4 max-w-[42ch]">Misspell it, mix languages, ask for something odd. You will see where it goes, why, and what would have changed the answer.</p>
+        </div>
+        <div>
+          <label htmlFor="try-t" className="mb-2 block font-medium">What do you want made?</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input id="try-t" value={text} onChange={(e) => setText(e.target.value)} maxLength={160} placeholder="warm hodie for 8 am labs, L, 750 tak" className="min-h-13 min-w-0 flex-1 rounded-sm border border-on-accent bg-surface px-4 text-lg text-ink focus-visible:outline-on-accent" />
+            <button type="submit" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-sm bg-ink px-6 font-medium text-bg hover:underline focus-visible:outline-on-accent">See where it goes<ArrowRight className="size-5" aria-hidden /></button>
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
 
 export default function Landing() {
-  const pool = useStore((s) => s.pools.find((p) => p.id === "vit-hoodie"));
-  const best = useStore((s) => bestQuote(s, "vit-hoodie"));
-  const { start } = useTour();
-  const drop = pool && best ? Math.round((1 - best.quote.price / pool.maxPrice) * 100) : 24;
-  return (
-    <>
-      {/* HERO */}
-      <section className="relative overflow-hidden border-b">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_0%,color-mix(in_oklch,var(--primary)_14%,transparent),transparent)]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.1fr_1fr]">
-          <div data-tour="hero" className="animate-fade-up">
-            <Badge variant="soft" className="mb-5"><Sparkles aria-hidden />AI demand clustering · reverse commerce</Badge>
-            <h1 className="text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
-              Don't manufacture and hope people buy.{" "}
-              <span className="text-primary">Find buyers, then manufacture.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-              DemandFirst turns hundreds of scattered "I want this" messages into one verified bulk order, then lets manufacturers bid to make it.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link to="/buyer">Post a demand<ArrowRight aria-hidden /></Link></Button>
-              <Button asChild size="lg" variant="outline"><Link to="/maker">I'm a manufacturer</Link></Button>
-              <Button size="lg" variant="ghost" onClick={start}>Watch the 3-minute demo</Button>
-            </div>
-            <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
-              <div><dt className="text-xs text-muted-foreground">Buyers in hero pool</dt><dd className="mt-1 text-2xl font-bold tabular">{formatNum(pool?.buyers ?? 500)}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Best bid vs ceiling</dt><dd className="mt-1 text-2xl font-bold tabular text-success">−{drop}%</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Platform fee</dt><dd className="mt-1 text-2xl font-bold tabular">5%</dd></div>
-            </dl>
-          </div>
-
-          {/* live hero pool */}
-          {pool && (
-            <Card className="animate-fade-up p-5 shadow-xl [animation-delay:120ms] sm:p-6">
-              <div className="flex items-start gap-3">
-                <PoolIcon icon={pool.icon} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-muted-foreground">Live demo pool</p>
-                  <h2 className="text-lg font-semibold leading-tight">{pool.title}</h2>
-                </div>
-                <StatusBadge status={pool.status} />
-              </div>
-              <div className="mt-5"><PoolProgress pool={pool} /></div>
-              <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1"><Users className="size-3.5" aria-hidden />{formatNum(pool.buyers)} buyers · ceiling {formatINR(pool.maxPrice)}</span>
-                {pool.status === "delivered" || pool.status === "awarded" ? <span>Quote accepted</span> : <Countdown deadline={pool.deadline} />}
-              </div>
-              <div className="mt-5"><TierLadder pool={pool} /></div>
-              <div className="mt-5 border-t pt-4">
-                <Leaderboard poolId={pool.id} compact />
-              </div>
-              <Button asChild variant="secondary" className="mt-4 w-full"><Link to="/pools/vit-hoodie">Open the pool<ArrowRight aria-hidden /></Link></Button>
-            </Card>
-          )}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section aria-labelledby="how" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">How it works</p>
-        <h2 id="how" className="mt-1 text-3xl font-bold">Three steps from wish to factory floor</h2>
-        <ol className="mt-10 grid gap-6 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="relative rounded-xl border bg-card p-6">
-              <span className="absolute right-5 top-4 font-display text-5xl font-bold text-muted/80 dark:text-muted" aria-hidden>{i + 1}</span>
-              <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground"><s.icon className="size-5" aria-hidden /></div>
-              <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* WHY GROUPED teaser */}
-      <section className="border-y bg-muted/40">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Our novelty</p>
-            <h2 className="mt-1 text-3xl font-bold">Reverse commerce exists. Clustering messy consumer demand doesn't.</h2>
-            <p className="mt-4 text-muted-foreground">
-              "navy VIT hoodie, L, under 800", "hoody with vit chennai logo" and "warm sweatshirt with hood and campus logo" are the same order. We embed each request, group by cosine similarity, extract structured attributes, and show buyers and manufacturers exactly why requests were grouped.
-            </p>
-            <ul className="mt-6 space-y-2 text-sm">
-              {["Sentence embeddings (all-MiniLM-L6-v2) with an offline fallback", "Attribute extraction: product, size, colour, material, price ceiling", "Hybrid score: 70% semantics, 20% attributes, 10% product match", "Explainable: every match lists its reasons and score"].map((t) => (
-                <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{t}</li>
-              ))}
-            </ul>
-          </div>
-          <Card className="p-5">
-            <p className="text-xs font-medium text-muted-foreground">Why these were grouped · illustrative scores</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {[
-                ["Need a navy hoodie with VIT logo embroidered, size L, under 800", "0.91"],
-                ["hoody with vit chennai logo, budget 750, size S", "0.84"],
-                ["Warm sweatshirt with hood and campus logo for Bhopal winters", "0.78"],
-              ].map(([t, s]) => (
-                <li key={t} className="flex items-start justify-between gap-3 rounded-lg border p-3">
-                  <span>"{t}"</span><Badge variant="soft" className="tabular">{s}</Badge>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {["product: hoodie", "campus logo", "embroidered", "navy", "≤ ₹800"].map((t) => <Badge key={t} variant="outline">{t}</Badge>)}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">Sizes S–XXL and colour stay as variants inside one pool, so they never fragment the order.</p>
-          </Card>
-        </div>
-      </section>
-
-      {/* COMPETITORS */}
-      <section aria-labelledby="compare" className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Landscape</p>
-        <h2 id="compare" className="mt-1 text-3xl font-bold">Where DemandFirst fits</h2>
-        <div className="mt-8 overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[720px] text-sm">
-            <caption className="sr-only">Feature comparison with Alibaba RFQ, IndiaMART, Pinduoduo and Kickstarter</caption>
-            <thead>
-              <tr className="border-b bg-muted/50 text-xs">
-                <th scope="col" className="p-3 text-left font-medium text-muted-foreground">Capability</th>
-                <th scope="col" className="p-3 text-center font-semibold text-primary">DemandFirst</th>
-                <th scope="col" className="p-3 text-center font-medium">Alibaba RFQ</th>
-                <th scope="col" className="p-3 text-center font-medium">IndiaMART</th>
-                <th scope="col" className="p-3 text-center font-medium">Pinduoduo</th>
-                <th scope="col" className="p-3 text-center font-medium">Kickstarter</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE.map((r) => (
-                <tr key={r.feature} className="border-b last:border-0">
-                  <th scope="row" className="p-3 text-left font-medium">{r.feature}</th>
-                  <td className="bg-accent-soft/40 p-3 text-center font-medium"><CellView v={r.us} /></td>
-                  <td className="p-3 text-center"><CellView v={r.alibaba} /></td>
-                  <td className="p-3 text-center"><CellView v={r.indiamart} /></td>
-                  <td className="p-3 text-center"><CellView v={r.pdd} /></td>
-                  <td className="p-3 text-center"><CellView v={r.kick} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* REVENUE */}
-      <section aria-labelledby="revenue" className="border-t bg-muted/40">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Revenue model</p>
-          <h2 id="revenue" className="mt-1 text-3xl font-bold">We earn when a batch actually gets made</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {REVENUE.map((r) => (
-              <Card key={r.name} className="p-5">
-                <IndianRupee className="size-5 text-primary" aria-hidden />
-                <h3 className="mt-3 font-semibold">{r.name}</h3>
-                <p className="mt-1 font-display text-xl font-bold">{r.price}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{r.body}</p>
-              </Card>
-            ))}
-          </div>
-          <p className="mt-6 text-sm text-muted-foreground">
-            Hoodie pool: 500 × ₹610 = {formatINR(305000)} GMV → {formatINR(15250)} commission from a single campus order. <Link to="/pitch" className="font-medium text-primary underline-offset-4 hover:underline">See the full business case</Link>
-          </p>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-2xl bg-primary px-6 py-12 text-primary-foreground sm:px-12">
-          <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
-            <div>
-              <h2 className="text-3xl font-bold">Have 400 people who want the same thing?</h2>
-              <p className="mt-2 max-w-xl opacity-90">Start a pool in under a minute. Manufacturers come to you.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild size="lg" variant="outline" className="border-transparent bg-white text-[#3730a3] hover:bg-white/90"><Link to="/buyer"><Boxes aria-hidden />Start a pool</Link></Button>
-              <Button asChild size="lg" variant="ghost" className="text-primary-foreground hover:bg-white/10"><Link to="/maker"><BadgeCheck aria-hidden />Bid as a manufacturer</Link></Button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
+  return <><Hero /><Story /><Words /><Tested /><Compare /><TryIt /></>;
 }

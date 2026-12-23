@@ -1,282 +1,142 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { toast } from "sonner";
-import { AlertTriangle, BadgeCheck, Brain, Gavel, Loader2, RotateCcw, ShieldAlert, Sparkles, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState, PageHeader, StatusBadge } from "@/components/pool-bits";
-import { actions, awardedQuote, bestQuote, useStore, verifiedShare } from "@/data/store";
-import { COMMISSION_RATE, type DemoState } from "@/data/types";
-import { useDemoCommand } from "@/demo/bus";
-import { prettyToken } from "@/lib/clustering";
-import { getProviderPreference, PROVIDER_LABEL, setProviderPreference, type ProviderPref } from "@/lib/embeddings";
-import { runClusteringLab, type LabResult } from "@/lib/match";
-import { cn, formatINR, formatNum, timeAgo } from "@/lib/utils";
+import { Check, Loader2, RotateCcw } from "lucide-react";
+import { runLab, preloadModel, type LabResult } from "@/ai/engine";
+import { CLUSTER_THRESHOLD } from "@/ai/scoring";
+import { allIn, feeOn, isOpen, orderValue, paise, unitsAt, unitsOf } from "@/data/pricing";
+import { winningQuote } from "@/data/ranking";
+import { rankedOf } from "@/data/rules";
+import { api, useStore } from "@/data/store";
+import type { Pool } from "@/data/types";
+import { corpusTexts } from "@/parts/DemandMap";
+import { ModelStatus } from "@/parts/match";
+import { resetDemo } from "@/parts/Shell";
+import { useNow } from "@/lib/useNow";
+import { formatINR, formatNum, timeAgo } from "@/lib/utils";
+import { Button, ButtonLink } from "@/ui/Button";
+import { Dialog } from "@/ui/Dialog";
+import { Figure, PageHead, Problem, Section } from "@/ui/bits";
+import { toast } from "@/ui/toast";
 
-function economics(s: DemoState) {
-  const won = s.pools.filter((p) => p.awardedQuoteId).map((p) => ({ p, q: awardedQuote(s, p)! }));
-  const live = won.filter(({ p }) => p.status === "awarded");
-  const gmvLive = live.reduce((a, { p, q }) => a + p.units * q.price, 0);
-  const historyGmv = s.history.reduce((a, h) => a + h.gmv, 0);
-  const historyComm = s.history.reduce((a, h) => a + h.commission, 0);
-  const collected = s.memberships.reduce((a, m) => a + (m.paid?.commission ?? 0), 0);
-  return { won, live, gmvLive, commLive: gmvLive * COMMISSION_RATE, gmvTotal: historyGmv + gmvLive, commTotal: historyComm + gmvLive * COMMISSION_RATE, collected };
+function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
+  const ranked = useStore((s) => rankedOf(s, pool.id));
+  const win = useStore((s) => winningQuote(pool, s.quotes.filter((q) => q.poolId === pool.id), s.makers))!;
+  const [busy, setBusy] = useState(false);
+  const units = unitsAt(pool, win.quote.price);
+  const accept = async () => {
+    setBusy(true);
+    try { await api.award(pool.id); toast.success(`Accepted at ${formatINR(win.quote.price)}`, `${win.maker.name} makes ${formatNum(units)} ${pool.units}.`); }
+    catch (e) { toast.error("Could not accept", (e as Error).message); }
+    onClose();
+  };
+  return (
+    <Dialog title={`Accept ${formatINR(win.quote.price)} from ${win.maker.name}?`} intro={pool.title} onClose={onClose}>
+      <table className="sheet-table">
+        <caption className="sr-only">Every bid, and whether it keeps enough buyers</caption>
+        <thead><tr><th scope="col">Bid</th><th scope="col" className="r">Buyers stay</th><th scope="col">Result</th></tr></thead>
+        <tbody>{ranked.map((r) => { const kept = unitsAt(pool, r.quote.price), it = r.quote.id === win.quote.id; return <tr key={r.quote.id} className={it ? "font-medium" : ""}><td><span className="num text-lg">{formatINR(r.quote.price)}</span> <span className="block text-sm font-normal text-soft">{r.maker.name}</span></td><td className="r num text-lg">{formatNum(kept)}</td><td>{it ? <span className="flex items-center gap-1.5 text-good"><Check className="size-4" aria-hidden />Wins</span> : kept < pool.target ? <span className="text-soft">Too few, needs {formatNum(pool.target)}</span> : <span className="text-soft">Ranked #{r.rank}</span>}</td></tr>; })}</tbody>
+      </table>
+      <p className="mt-4 text-[0.9375rem] text-soft">{formatNum(units)} buyers will each owe {formatINR(allIn(win.quote.price))}. Our fee is {formatINR(paise(feeOn(win.quote.price) * units))}. This closes the pool and cannot be undone, except by resetting the demo.</p>
+      <div className="mt-5 flex flex-wrap gap-2.5"><Button size="lg" disabled={busy} onClick={() => void accept()}>Accept {formatINR(win.quote.price)}</Button><Button size="lg" kind="quiet" onClick={onClose}>Not yet</Button></div>
+    </Dialog>
+  );
 }
 
-export default function Admin() {
-  const s = useStore((x) => x);
-  const e = economics(s);
-  const open = s.pools.filter((p) => p.status === "pooling" || p.status === "bidding");
-  const ver = open.reduce((a, p) => ({ otp: a.otp + p.verification.otp, deposit: a.deposit + p.verification.deposit, unverified: a.unverified + p.verification.unverified, flagged: a.flagged + p.verification.flagged }), { otp: 0, deposit: 0, unverified: 0, flagged: 0 });
-  const verTotal = ver.otp + ver.deposit + ver.unverified + ver.flagged || 1;
-  const cities = new Map<string, number>();
-  for (const p of open) for (const l of p.locations) cities.set(l.name, (cities.get(l.name) ?? 0) + l.buyers);
-  const cityRows = [...cities.entries()].sort((a, b) => b[1] - a[1]);
-  const months = [...s.history, { month: "Dec", gmv: e.gmvLive, commission: e.commLive }];
-  const maxComm = Math.max(...months.map((m) => m.commission), 1);
-
-  const award = (id: string) => {
-    try {
-      const top = actions.awardPool(id);
-      toast.success(`Awarded to ${top.maker.name} at ${formatINR(top.quote.price)}`, { description: "Buyers are notified to check out. Nothing was charged before this point." });
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  };
-  useDemoCommand("admin:award", () => {
-    const p = s.pools.find((x) => x.id === "vit-hoodie");
-    if (p && !p.awardedQuoteId) award("vit-hoodie");
-  });
-
+function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
+  const win = useStore((s) => winningQuote(pool, s.quotes.filter((q) => q.poolId === pool.id), s.makers));
+  const bids = useStore((s) => s.quotes.filter((q) => q.poolId === pool.id).length);
+  const maker = useStore((s) => (pool.award ? s.makers.find((m) => m.id === s.quotes.find((q) => q.id === pool.award!.quoteId)?.makerId)?.name : null));
+  const units = unitsOf(pool);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <PageHeader
-        eyebrow="Admin · Institution dashboard"
-        title="Platform overview"
-        body="Pool health, verification and the commission DemandFirst earns. Institutions such as VIT get this view for their own campus pools."
-        actions={<Button variant="outline" onClick={() => { actions.reset(); toast.success("Demo reset"); }}><RotateCcw aria-hidden />Reset demo</Button>}
-      />
+    <tr className="max-sm:grid max-sm:grid-cols-2 max-sm:border-b max-sm:border-line max-sm:py-4 max-sm:*:border-0! max-sm:*:py-0.5!">
+      <td className="max-sm:col-span-2"><Link to={`/pools/${pool.id}`} className="font-medium hover:underline">{pool.title}</Link><span className="block text-sm text-soft">{bids} {bids === 1 ? "bid" : "bids"}</span></td>
+      <td className="r max-sm:text-left!"><span className="num text-lg">{formatNum(units)}</span><span className="block text-sm text-soft">of {formatNum(pool.target)}</span></td>
+      <td className="r"><span className="num text-lg">{pool.award ? formatINR(pool.award.price) : win ? formatINR(win.quote.price) : "None"}</span><span className="block text-sm text-soft">{pool.award ? maker : win ? win.maker.name : ""}</span></td>
+      <td className="r sm:w-56 max-sm:col-span-2 max-sm:pt-3! max-sm:text-left!">
+        {pool.award ? <span className="inline-flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden />Accepted</span>
+          : !isOpen(pool) ? <span className="text-sm text-soft">Closed without an order</span>
+            : units < pool.target ? <span className="text-sm text-soft">{formatNum(pool.target - units)} more verified buyers needed</span>
+              : win ? <Button size="sm" onClick={onAccept} aria-label={`Accept ${formatINR(win.quote.price)} for ${pool.title}`}>Accept {formatINR(win.quote.price)}</Button>
+                : <span className="text-sm text-soft">No bid keeps {formatNum(pool.target)} buyers yet</span>}
+      </td>
+    </tr>
+  );
+}
 
-      <dl data-tour="kpis" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi label="Open pools" value={formatNum(open.length)} sub={`${formatNum(open.reduce((a, p) => a + p.buyers, 0))} buyers pooled`} />
-        <Kpi label="Verified demand" value={`${(((ver.otp + ver.deposit) / verTotal) * 100).toFixed(1)}%`} sub={`${formatNum(ver.flagged)} flagged, held from bids`} />
-        <Kpi label="GMV awarded (lifetime)" value={formatINR(e.gmvTotal)} sub={e.gmvLive ? `${formatINR(e.gmvLive)} this month` : "No award this month yet"} />
-        <Kpi label="Commission earned" value={formatINR(e.commTotal)} sub={e.live.length ? e.live.map(({ p, q }) => `${p.units} × ${formatINR(q.price)} × 5% = ${formatINR(p.units * q.price * COMMISSION_RATE)}`).join(" · ") : "5% of each accepted quote"} accent />
-      </dl>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card data-tour="admin-pools">
-          <CardHeader><CardTitle>Pools</CardTitle><CardDescription>Close an auction to award the top-ranked quote. Buyers are charged only after this.</CardDescription></CardHeader>
-          <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th scope="col" className="py-2 pr-3 font-medium">Pool</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Status</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Units / target</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Verified</th>
-                  <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">Best quote</th>
-                  <th scope="col" className="py-2 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.pools.map((p) => {
-                  const best = bestQuote(s, p.id);
-                  const won = awardedQuote(s, p);
-                  const canAward = !p.awardedQuoteId && best && p.units >= p.targetQty;
-                  return (
-                    <tr key={p.id} className="border-b last:border-0">
-                      <td className="py-3 pr-3"><Link to={`/pools/${p.id}`} className="font-medium hover:underline">{p.title}</Link></td>
-                      <td className="py-3 pr-3"><StatusBadge status={p.status} /></td>
-                      <td className="whitespace-nowrap py-3 pr-3 text-right tabular">{formatNum(p.units)} / {formatNum(p.targetQty)}</td>
-                      <td className={cn("py-3 pr-3 text-right tabular", verifiedShare(p) < 0.9 && "text-warning")}>{(verifiedShare(p) * 100).toFixed(0)}%</td>
-                      <td className="py-3 pr-3 text-right tabular">{won ? formatINR(won.price) : best ? formatINR(best.quote.price) : "—"}</td>
-                      <td className="py-3 text-right">
-                        {p.awardedQuoteId ? (
-                          <span className="text-xs text-muted-foreground">{p.status === "delivered" ? "Delivered" : `${formatNum(p.paidUnits)} units paid`}</span>
-                        ) : (
-                          <Button size="sm" variant={canAward ? "default" : "outline"} disabled={!canAward} onClick={() => award(p.id)} title={canAward ? undefined : !best ? "No quotes yet" : "Target not reached"}>
-                            <Gavel aria-hidden />Close & award
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Commission by month</CardTitle><CardDescription>Jul–Nov is simulated pilot history; December is live from this demo.</CardDescription></CardHeader>
-          <CardContent>
-            <ol className="flex h-44 items-end gap-3" aria-label="Commission by month">
-              {months.map((m) => (
-                <li key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] tabular text-muted-foreground">{m.commission ? `₹${(m.commission / 1000).toFixed(1)}k` : "₹0"}</span>
-                  <div className={cn("w-full rounded-t-md transition-all duration-700", m.month === "Dec" ? "bg-primary" : "bg-primary/35")} style={{ height: `${Math.max(2, (m.commission / maxComm) * 100)}%` }} />
-                  <span className="text-xs text-muted-foreground">{m.month}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-xs text-muted-foreground">Collected so far from checkouts in this demo: <span className="font-medium text-foreground tabular">{formatINR(e.collected)}</span></p>
-          </CardContent>
-        </Card>
+function Lab() {
+  const [threshold, setThreshold] = useState(CLUSTER_THRESHOLD);
+  const [state, setState] = useState<{ busy?: boolean; result?: LabResult; texts?: string[]; error?: string }>({});
+  const run = async () => {
+    setState((s) => ({ ...s, busy: true, error: undefined }));
+    try {
+      if (!(await preloadModel())) throw new Error("The language model could not load, so there is nothing to group with.");
+      const [result, texts] = await Promise.all([runLab(threshold), corpusTexts()]);
+      setState({ result, texts });
+    } catch (e) { setState({ error: (e as Error).message }); }
+  };
+  const r = state.result, big = r?.clusters.filter((c) => c.ids.length > 4) ?? [];
+  return (
+    <div>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <label className="block w-full max-w-xs text-sm font-medium">Threshold <span className="num text-lg">{threshold.toFixed(2)}</span>
+          <input type="range" min={0.05} max={0.45} step={0.01} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className="mt-1 block h-8 w-full" />
+        </label>
+        <Button onClick={() => void run()} disabled={state.busy}>{state.busy ? <><Loader2 className="animate-spin" aria-hidden />Grouping</> : "Group all 1,735 messages"}</Button>
       </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><ShieldAlert className="size-4 text-primary" aria-hidden />Verification</CardTitle><CardDescription>Open pools only</CardDescription></CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              { k: "Phone OTP", v: ver.otp, icon: BadgeCheck, c: "bg-success" },
-              { k: "₹49 refundable commitment", v: ver.deposit, icon: Wallet, c: "bg-primary" },
-              { k: "Unverified (not counted)", v: ver.unverified, icon: AlertTriangle, c: "bg-warning" },
-              { k: "Flagged as likely fake", v: ver.flagged, icon: ShieldAlert, c: "bg-destructive" },
-            ].map((r) => (
-              <div key={r.k}>
-                <div className="flex justify-between text-sm"><span className="inline-flex items-center gap-1.5"><r.icon className="size-3.5 text-muted-foreground" aria-hidden />{r.k}</span><span className="tabular">{formatNum(r.v)}</span></div>
-                <div className="mt-1 h-1.5 rounded-full bg-muted"><div className={cn("h-full rounded-full", r.c)} style={{ width: `${(r.v / verTotal) * 100}%` }} /></div>
-              </div>
-            ))}
-            <p className="pt-1 text-xs text-muted-foreground">Flags: repeated phone numbers, bursts of sign-ups from one device, budgets far below every quote. Flagged and unverified demand is excluded from what manufacturers see.</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Demand by campus and city</CardTitle><CardDescription><Link to="/map" className="text-primary hover:underline">Open the map</Link></CardDescription></CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {cityRows.map(([name, n]) => (
-                <li key={name} className="text-sm">
-                  <div className="flex justify-between"><span>{name}</span><span className="tabular text-muted-foreground">{formatNum(n)}</span></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary/70" style={{ width: `${(n / cityRows[0][1]) * 100}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Recent activity</CardTitle></CardHeader>
-          <CardContent>
-            <ol className="space-y-3">
-              {s.activity.slice(0, 7).map((a) => (
-                <li key={a.id} className="text-sm">
-                  <p>{a.text}</p>
-                  <p className="text-xs text-muted-foreground">{timeAgo(a.at)}</p>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      </div>
-
-      <ClusteringLab />
+      <p className="mt-1 max-w-[60ch] text-sm text-soft">Lower merges more. Higher splits more. {CLUSTER_THRESHOLD.toFixed(2)} was chosen on the tuning half of the test set.</p>
+      {state.error && <div className="mt-5"><Problem title="Could not group the messages" onRetry={() => void run()}>{state.error}</Problem></div>}
+      {r && (
+        <div className="enter mt-6">
+          <p role="status">{formatNum(r.total)} messages became <strong>{formatNum(r.clusters.length)} groups</strong> in {formatNum(Math.round(r.ms))} ms on this device, at {r.threshold.toFixed(2)}.</p>
+          <table className="sheet-table mt-3">
+            <caption className="sr-only">Groups found, largest first</caption>
+            <thead><tr><th scope="col" className="r w-20">Messages</th><th scope="col" className="w-32 pl-4!">Product read</th><th scope="col">An example from the group</th></tr></thead>
+            <tbody>{big.slice(0, 10).map((c) => <tr key={c.ids[0]}><td className="r num text-lg">{formatNum(c.ids.length)}</td><td className="pl-4!">{c.product ?? "mixed"}</td><td className="text-soft">{state.texts?.[c.example]}</td></tr>)}</tbody>
+          </table>
+          {r.clusters.length > Math.min(10, big.length) && <p className="mt-2 text-sm text-soft">And {formatNum(r.clusters.length - Math.min(10, big.length))} smaller groups.</p>}
+        </div>
+      )}
+      <ModelStatus className="mt-5" />
     </div>
   );
 }
 
-function Kpi({ label, value, sub, accent }: { label: string; value: string; sub: string; accent?: boolean }) {
+export default function Admin() {
+  const pools = useStore((s) => s.pools);
+  const activity = useStore((s) => s.activity.slice(0, 8));
+  const now = useNow(30_000);
+  const [awarding, setAwarding] = useState<string | null>(null);
+  const live = pools.filter((p) => p.status !== "delivered"), done = live.filter((p) => p.award);
+  const open = live.filter((p) => isOpen(p));
+  const sum = (f: (p: Pool) => number, of = live) => of.reduce((t, p) => t + f(p), 0);
+  const pool = pools.find((p) => p.id === awarding && !p.award);
   return (
-    <Card className={cn("p-4", accent && "border-primary/40 bg-accent-soft/40")}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-1 font-display text-2xl font-bold tabular", accent && "text-primary")}>{value}</dd>
-      <dd className="mt-1 text-xs text-muted-foreground">{sub}</dd>
-    </Card>
-  );
-}
-
-function ClusteringLab() {
-  const s = useStore((x) => x);
-  const [pref, setPref] = useState<ProviderPref>(getProviderPreference());
-  const [threshold, setThreshold] = useState(0.42);
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<LabResult | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  const run = async (t = threshold) => {
-    setBusy(true);
-    setErr(null);
-    try {
-      setRes(await runClusteringLab(s, t));
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const changePref = (p: ProviderPref) => {
-    setPref(p);
-    setProviderPreference(p);
-    setRes(null);
-  };
-  const groups = res?.clusters.filter((c) => c.members.length > 1) ?? [];
-  const singles = res?.clusters.filter((c) => c.members.length === 1) ?? [];
-
-  return (
-    <section aria-labelledby="lab" className="mt-10">
-      <Card>
-        <CardHeader className="gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <CardTitle id="lab" className="flex items-center gap-2"><Brain className="size-5 text-primary" aria-hidden />AI clustering lab</CardTitle>
-            <CardDescription className="mt-1 max-w-2xl">Re-clusters all {s.demands.length} raw demand texts from scratch, ignoring their current pools: embeddings, average-linkage on a hybrid score, then attribute extraction for each cluster.</CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div role="group" aria-label="Embedding provider" className="flex rounded-lg bg-muted p-1 text-xs">
-              {(["auto", "offline"] as const).map((p) => (
-                <button key={p} aria-pressed={pref === p} onClick={() => changePref(p)} className={cn("rounded-md px-2.5 py-1 font-medium text-muted-foreground cursor-pointer", pref === p && "bg-card text-foreground shadow-sm")}>
-                  {p === "auto" ? "Real model" : "Offline fallback"}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              Threshold
-              <input type="range" min={0.25} max={0.7} step={0.01} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} onPointerUp={() => res && run()} onKeyUp={() => res && run()} className="w-28 accent-[var(--primary)]" aria-valuetext={threshold.toFixed(2)} />
-              <span className="w-8 tabular text-foreground">{threshold.toFixed(2)}</span>
-            </label>
-            <Button onClick={() => run()} disabled={busy}>{busy ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}{res ? "Re-run" : "Run clustering"}</Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {err && <p role="alert" className="mb-3 text-sm text-destructive">{err}</p>}
-          {busy && !res && <p className="text-sm text-muted-foreground" aria-live="polite">Embedding {s.demands.length} demands{pref === "auto" ? " (the first run downloads all-MiniLM-L6-v2, about 23 MB)" : ""}…</p>}
-          {!res && !busy && <EmptyState icon={Brain} title="Run the lab to see clusters form" body="Try lowering the threshold to watch unrelated demand merge, or raising it to watch pools split." />}
-          {res && (
-            <div aria-live="polite">
-              <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="soft">{PROVIDER_LABEL[res.provider]}</Badge>
-                <span className="tabular">{Math.round(res.ms)} ms · {groups.length} clusters · {singles.length} unclustered · threshold {res.threshold.toFixed(2)}</span>
-                {res.note && <span className="text-warning">{res.note}</span>}
-              </p>
-              <div className="grid gap-4 md:grid-cols-2">
-                {groups.map((c, i) => (
-                  <div key={i} className="rounded-lg border p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-semibold capitalize">{c.product ?? "Mixed"} · {c.members.length} demands</h3>
-                      <Badge variant="outline" className="tabular">cohesion {c.cohesion.toFixed(2)}</Badge>
-                    </div>
-                    {c.shared.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{c.shared.map((t) => <Badge key={t} variant="soft">{prettyToken(t)}</Badge>)}</div>}
-                    <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                      {c.members.map((m) => <li key={m.id} className="truncate" title={m.text}>"{m.text}"</li>)}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              {singles.length > 0 && (
-                <div className="mt-4 rounded-lg border border-dashed p-4">
-                  <h3 className="text-sm font-semibold">Emerging demand (not yet clustered)</h3>
-                  <ul className="mt-2 flex flex-wrap gap-2 text-sm">
-                    {singles.map((c) => <li key={c.members[0].id} className="rounded-md bg-muted px-2 py-1">"{c.members[0].text}"</li>)}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </section>
+    <div className="sheet-w pb-16">
+      <PageHead title="Run the platform" actions={<><ButtonLink to="/pitch" kind="line">See the business case</ButtonLink><Button kind="line" onClick={() => void resetDemo()}><RotateCcw aria-hidden />Reset demo</Button></>}>Accept bids, see what is not counted and why, and regroup every message with the model.</PageHead>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-7 border-t border-edge py-7 lg:grid-cols-4">
+        <Figure size="lg" value={formatNum(sum(unitsOf, open))}>verified units in {open.length} open pools</Figure>
+        <Figure size="lg" value={formatNum(sum((p) => p.excluded.unverified + p.excluded.flagged))}>sign-ups listed but not counted</Figure>
+        <Figure size="lg" value={formatINR(sum((p) => orderValue(p.award!, p.award!.units), done))}>accepted orders, paid to manufacturers</Figure>
+        <Figure size="lg" value={formatINR(paise(sum((p) => feeOn(p.award!.price) * p.award!.units, done)))}>our 5% fee on those orders</Figure>
+      </dl>
+      <Section title="Accept a bid" tour="award" note="The rule picks the bid: best rank among those that keep at least the target number of buyers. A person confirms it.">
+        <table className="sheet-table max-sm:block"><caption className="sr-only">Pools and the bid that would win</caption>
+          <thead className="max-sm:sr-only"><tr><th scope="col">Pool</th><th scope="col" className="r">Verified</th><th scope="col" className="r">Winning bid</th><th scope="col" className="r">Decision</th></tr></thead>
+          <tbody className="max-sm:block">{live.map((p) => <Decision key={p.id} pool={p} onAccept={() => setAwarding(p.id)} />)}</tbody>
+        </table>
+      </Section>
+      <Section title="Not counted" note="These sign-ups appear in no target, bid, map or fee. Both rules are simple and can be fooled; the limits are written up in the repository.">
+        <table className="sheet-table max-w-2xl"><caption className="sr-only">Sign-ups left out, by pool</caption>
+          <thead><tr><th scope="col">Pool</th><th scope="col" className="r">Phone not confirmed</th><th scope="col" className="r">Flagged</th></tr></thead>
+          <tbody>{live.map((p) => <tr key={p.id}><td>{p.title}</td><td className="r num text-lg">{p.excluded.unverified}</td><td className="r num text-lg">{p.excluded.flagged}</td></tr>)}</tbody>
+        </table>
+        <p className="mt-3 max-w-[62ch] text-sm text-soft">Flagged means the same phone signed up twice, or the price limit was below half of the guide price.</p>
+      </Section>
+      <Section title="Regroup the messages" tour="lab" note="Forget the pools and start again from raw text. The groups should come out the same.">
+        <Lab />
+      </Section>
+      <Section title="Activity"><ul className="max-w-3xl">{activity.map((a) => <li key={a.id} className="flex justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"><span>{a.text}</span><span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span></li>)}</ul></Section>
+      {pool && <AwardDialog pool={pool} onClose={() => setAwarding(null)} />}
+    </div>
   );
 }

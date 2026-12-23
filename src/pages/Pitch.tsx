@@ -1,138 +1,80 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Building2, Clock, Factory, LineChart, Package, Sparkles, Truck, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { formatINR } from "@/lib/utils";
+import { useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { DEFAULTS, economics, type Assumptions } from "@/data/economics";
+import { COSTS } from "@/landing/art";
+import { cn, formatINR, formatNum } from "@/lib/utils";
+import { Button, ButtonLink } from "@/ui/Button";
+import { Input } from "@/ui/Field";
+import { PageHead, Section } from "@/ui/bits";
 
-const REVENUE = [
-  { icon: Sparkles, name: "Transaction commission", price: "3–5% of GMV", body: "Charged on every accepted quote and shown to the buyer at checkout. 5% on consumer pools, 3% on large institutional orders.", primary: true },
-  { icon: Factory, name: "Manufacturer plans", price: "₹999–2,999 / month", body: "Starter ₹999: 10 quotes a month. Pro ₹1,999: early pool access and bid analytics. Scale ₹2,999: API, multiple plants, priority in ties." },
-  { icon: Building2, name: "Institutional dashboard", price: "₹50k–2L / year", body: "Colleges, hostels, RWAs and companies run their own verified pools with SSO, approvals and spend reports." },
-  { icon: LineChart, name: "Analytics reports", price: "₹15k+ per report", body: "Anonymised demand trends by campus, category and price point for brands and manufacturers planning production." },
-  { icon: Truck, name: "Logistics referrals", price: "₹8–15 per parcel", body: "Referral fees from shipping partners on every delivered batch, routed by the demand map." },
+const FIELDS: [keyof Assumptions, string, string, number][] = [
+  ["units", "Buyers in the order", "", 100_000], ["price", "Winning bid, ₹ each", "", 100_000], ["fee", "Our fee, %", "Added to the bid", 30], ["gateway", "Payment provider, %", "Razorpay lists 2%, plus GST", 10],
+  ["refunds", "Orders refunded, %", "Our guess", 100], ["reserve", "Set aside for disputes, %", "Our guess", 20], ["messages", "Text messages, ₹ per buyer", "Our guess: 3 at ₹0.20", 100],
 ];
+const FREIGHT = COSTS.find((c) => c.id === "freight")!.cost;
 
-const ROADMAP = [
-  { when: "Now", what: "Working MVP: AI clustering, verified pools, reverse auction, transparent checkout, institutional dashboard." },
-  { when: "Month 1–2", what: "VIT pilot across 4 campuses with 10 Tiruppur and Erode apparel makers. Real OTP (MSG91) and UPI escrow (Razorpay Route)." },
-  { when: "Month 3–6", what: "Supabase backend with realtime bids, manufacturer KYC (GST, Udyam), institutional dashboard sold to 5 colleges." },
-  { when: "Month 6–12", what: "Expand to stationery, drinkware and electronics accessories; RWAs and corporate gifting; logistics partner APIs." },
-  { when: "Year 2", what: "Demand-forecast reports for brands; ONDC integration so pools reach manufacturers already selling on the network." },
-];
-
-export default function Pitch() {
-  const units = 500, price = 610, ceiling = 800;
+function Calculator() {
+  const [raw, setRaw] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, String(v)])));
+  const bad = (k: string, max: number) => { const n = Number(raw[k]); return raw[k].trim() === "" || !Number.isFinite(n) || n < 0 || n > max; };
+  const a = Object.fromEntries(FIELDS.map(([k, , , max]) => [k, bad(k, max) ? DEFAULTS[k] : Number(raw[k])])) as unknown as Assumptions;
+  const e = economics(a), rupee = (n: number) => formatINR(Math.round(n));
+  const rows: [string, number, string][] = [
+    ["Fee buyers pay us", e.fee, `${a.fee}% of ${rupee(e.goods)}`],
+    ["GST inside that fee", -e.gst, "18%, treated as included in the fee"],
+    ["Payment provider", -e.gateway, `${a.gateway}% of all ${rupee(e.collected)} collected`],
+    ["Disputes and remakes", -e.reserve, `${a.reserve}% of the goods`],
+    ["Refunded orders", -e.refunds, "We lose the fee, and the provider keeps its charge"],
+    ["Text messages", -e.messages, "Codes and updates"],
+  ];
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-      <header className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">The business</p>
-        <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Find buyers, then manufacture.</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">DemandFirst is reverse e-commerce with an AI layer that turns scattered consumer wishes into verified bulk orders manufacturers compete for.</p>
-      </header>
-
-      <Section n="01" title="The problem">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Point icon={Users} title="Buyers are fragmented" body="500 students want a batch hoodie, but they're in 4 campuses, 30 WhatsApp groups and nobody's spreadsheet. Each alone pays retail or goes without." />
-          <Point icon={Factory} title="Factories guess demand" body="Small manufacturers produce speculatively, discount unsold stock and never see the 400-unit orders sitting in group chats." />
-          <Point icon={Package} title="Existing tools don't fit" body="RFQ marketplaces assume one business buyer. Group-buying apps start from a seller's listing. Crowdfunding needs a creator and upfront money." />
-        </div>
-      </Section>
-
-      <Section n="02" title="The solution">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Point icon={Sparkles} title="Cluster" body="Each demand is embedded, matched by cosine similarity and attribute extraction, and merged into a pool with an explanation of why." />
-          <Point icon={Users} title="Verify" body="OTP or a ₹49 refundable commitment filters fake demand, so manufacturers bid on buyers, not likes." />
-          <Point icon={Factory} title="Auction" body="Verified manufacturers bid down. Ranking blends price, rating and delivery. Buyers pay only after a quote is accepted." />
-        </div>
-      </Section>
-
-      <Section n="03" title="Why now">
-        <ul className="grid gap-3 text-sm md:grid-cols-2">
-          {[
-            ["Sentence embeddings are cheap", "A 23 MB model clusters demand in the browser. Two years ago this needed a GPU server."],
-            ["UPI makes commitments frictionless", "A ₹49 refundable hold is one tap, which makes verified demand practical at consumer scale."],
-            ["MSMEs are going digital", "Apparel, stationery and steelware clusters in Tiruppur, Sivakasi and Rajkot already quote over WhatsApp and GST-registered marketplaces."],
-            ["Custom over generic", "Campus, club and company merchandise is bought in batches, exactly the shape of demand that pooling serves."],
-          ].map(([t, b]) => (
-            <li key={t} className="rounded-xl border bg-card p-4"><p className="font-semibold">{t}</p><p className="mt-1 text-muted-foreground">{b}</p></li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section n="04" title="Revenue model" id="revenue">
-        <div data-tour="revenue" className="grid gap-4 sm:grid-cols-2">
-          {REVENUE.map((r) => (
-            <Card key={r.name} className={r.primary ? "border-primary/40 bg-accent-soft/40 p-5 sm:col-span-2" : "p-5"}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 font-semibold"><r.icon className="size-4 text-primary" aria-hidden />{r.name}</div>
-                <span className="font-display text-lg font-bold text-primary">{r.price}</span>
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">{r.body}</p>
-            </Card>
-          ))}
-        </div>
-        <Card className="mt-4 p-5">
-          <h3 className="font-semibold">Unit economics: the VIT hoodie pool</h3>
-          <dl className="mt-3 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-            <div><dt className="text-muted-foreground">Buyers</dt><dd className="font-display text-xl font-bold tabular">{units}</dd></div>
-            <div><dt className="text-muted-foreground">Winning quote</dt><dd className="font-display text-xl font-bold tabular">{formatINR(price)}</dd></div>
-            <div><dt className="text-muted-foreground">GMV</dt><dd className="font-display text-xl font-bold tabular">{formatINR(units * price)}</dd></div>
-            <div><dt className="text-muted-foreground">Our 5%</dt><dd className="font-display text-xl font-bold tabular text-primary">{formatINR(units * price * 0.05)}</dd></div>
-          </dl>
-          <p className="mt-3 text-sm text-muted-foreground">Each buyer pays {formatINR(price * 1.05)} including the fee, {formatINR(ceiling - price * 1.05)} below their {formatINR(ceiling)} ceiling. The manufacturer gets a pre-sold, verified 500-unit order with zero marketing spend.</p>
-        </Card>
-      </Section>
-
-      <Section n="05" title="Market">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Point icon={Users} title="Beachhead: campuses" body="India has over 4 crore higher-education students (AISHE). Merch, stationery and hostel essentials are bought in batches every semester." />
-          <Point icon={Building2} title="Next: institutions" body="Hostels, RWAs, coaching centres and companies buying uniforms, gifting and supplies in repeat cycles." />
-          <Point icon={LineChart} title="Bottom-up sizing" body="If 10% of students make 2 pooled purchases a year at ₹500, that's about ₹430 crore GMV and ₹21 crore commission at 5%. Our estimate, not a cited figure." />
-        </div>
-      </Section>
-
-      <Section n="06" title="Roadmap">
-        <ol className="relative space-y-4 border-l pl-6">
-          {ROADMAP.map((r) => (
-            <li key={r.when} className="relative">
-              <span className="absolute -left-[31px] top-1 grid size-4 place-items-center rounded-full border-2 border-primary bg-background" aria-hidden />
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-primary"><Clock className="size-3.5" aria-hidden />{r.when}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{r.what}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <div className="mt-16 rounded-2xl border bg-card p-8 text-center">
-        <h2 className="text-2xl font-bold">See it work</h2>
-        <p className="mt-2 text-muted-foreground">Post a demand and watch it cluster, or run the guided 3-minute demo from the header.</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <Button asChild><Link to="/buyer">Post a demand<ArrowRight aria-hidden /></Link></Button>
-          <Button asChild variant="outline"><Link to="/pools/vit-hoodie">Open the hoodie pool</Link></Button>
-        </div>
+    <div className="grid gap-x-12 gap-y-9 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div>
+        <div className="grid grid-cols-2 gap-4">{FIELDS.map(([k, label, hint, max]) => <Input key={k} label={label} hint={hint || undefined} error={bad(k, max) ? `0 to ${formatNum(max)}` : null} value={raw[k]} onChange={(x) => setRaw({ ...raw, [k]: x.target.value })} inputMode="decimal" inputClass="num text-lg" />)}</div>
+        <Button kind="quiet" size="sm" className="mt-3 -ml-3" onClick={() => setRaw(Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, String(v)])))}><RotateCcw aria-hidden />Back to our numbers</Button>
+      </div>
+      <div aria-live="polite">
+        <table className="sheet-table">
+          <caption className="sr-only">What one order leaves for DemandFirst</caption>
+          <tbody>
+            {rows.map(([k, v, why]) => <tr key={k}><th scope="row" className="">{k}<span className="block text-sm text-soft">{why}</span></th><td className="r num whitespace-nowrap text-xl">{v < 0 ? "-" : ""}{rupee(Math.abs(v))}</td></tr>)}
+            <tr><th scope="row" className="border-0! pt-4! text-base! font-semibold!">Left from this order</th><td className={cn("r num whitespace-nowrap pt-3! text-4xl font-bold leading-none", e.left < 0 ? "text-bad" : "text-accent")}>{e.left < 0 ? "-" : ""}{rupee(Math.abs(e.left))}</td></tr>
+          </tbody>
+        </table>
+        <p className="mt-3 max-w-[60ch]">That is {(e.share * 100).toFixed(1)}% of the goods, before salaries, support and marketing. {e.breakEven !== null && <>The fee breaks even at {e.breakEven.toFixed(1)}%.</>}</p>
       </div>
     </div>
   );
 }
 
-function Section({ n, title, children, id }: { n: string; title: string; children: React.ReactNode; id?: string }) {
+export default function Pitch() {
   return (
-    <section id={id} aria-labelledby={`s-${n}`} className="mt-16">
-      <div className="mb-6 flex items-baseline gap-3">
-        <span className="font-display text-sm font-bold text-primary tabular">{n}</span>
-        <h2 id={`s-${n}`} className="text-2xl font-bold">{title}</h2>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Point({ icon: I, title, body }: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }) {
-  return (
-    <Card className="p-5">
-      <I className="size-5 text-primary" aria-hidden />
-      <h3 className="mt-3 font-semibold">{title}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-    </Card>
+    <div className="sheet-w pb-16">
+      <PageHead title="We earn 5%, and only when an order happens" actions={<ButtonLink to="/pools/vit-hoodie" kind="line">See the hoodie order</ButtonLink>}>One revenue line. No listing fee, no subscription, no adverts. If no bid is accepted, nobody pays anything.</PageHead>
+      <Section title="One order, worked out" tour="money" note="The hoodie order with every cost we know of. Change any number. Tax treatment is our reading and needs an accountant.">
+        <Calculator />
+        <p className="mt-8 max-w-[72ch] border-l-[3px] border-edge pl-4 text-[0.9375rem]"><strong>Delivery is inside the bid.</strong> In our example sheet it is ₹{FREIGHT} of the ₹610, or {formatINR(FREIGHT * 500)} for 500 hoodies sent in bulk to campuses. The manufacturer pays it, so it is not missing from this table.</p>
+      </Section>
+      <Section title="What we make of that">
+        <div className="max-w-[68ch] space-y-3"><p>The margin is thin. Payment charges fall on the whole order while our fee is only 5% of it, so they take the largest bite.</p><p>Two things help: larger orders spread the fixed work, and a lower payment rate goes straight to the bottom line. Put 1% in the payment box to see how much.</p></div>
+      </Section>
+      <Section title="Who it is for first" note="Campuses, because buyers are close together and already order in batches.">
+        <ol className="max-w-3xl">
+          {[["Buyers", "Batches, clubs and hostels. Today one volunteer collects money and carries the risk of ordering too many."], ["Manufacturers", "Small and mid-size units. They get an order with a real quantity and a price ceiling, pay us nothing, and can walk away until they bid."], ["After campuses", "Offices, housing societies and sports leagues have the same shape: many people nearby who want one thing."]].map(([k, v]) => <li key={k} className="grid gap-x-6 gap-y-1 border-b border-line py-4 first:pt-0 last:border-0 sm:grid-cols-[9rem_1fr]"><h3 className="display-4">{k}</h3><p>{v}</p></li>)}
+        </ol>
+      </Section>
+      <Section title="How big could it be" note="One official figure and three guesses.">
+        <table className="sheet-table max-w-3xl"><caption className="sr-only">Market estimate</caption>
+          <tbody>
+            {([["Students in Indian higher education", "4.33 crore", <>Government survey, <a className="link" href="https://pib.gov.in/PressReleasePage.aspx?PRID=1999713">AISHE 2021-22</a></>], ["Share who join a group order in a year", "10%", "Our guess"], ["Orders each, per year", "2", "Our guess"], ["Average order", "₹500", "Our guess"], ["Orders in a year", "₹433 crore", "Multiplied out"], ["Our 5%", "₹21.7 crore", "Before every cost in the table above"]] as const).map(([k, v, s], i) => <tr key={k}><th scope="row" className={cn("", i > 3 ? "font-semibold!" : "")}>{k}<span className="block text-sm font-normal text-soft">{s}</span></th><td className={cn("r num whitespace-nowrap text-xl", i > 3 && "font-bold")}>{v}</td></tr>)}
+          </tbody>
+        </table>
+      </Section>
+      <Section title="Later, not in any number here">
+        <ul className="max-w-3xl space-y-2">{["Samples checked before the full batch is paid for", "Payments held by a licensed payment partner until delivery", "Repeat orders: the same batch, next year"].map((t) => <li key={t} className="border-b border-line pb-2 last:border-0">{t}</li>)}</ul>
+      </Section>
+      <Section title="What is not solved yet">
+        <ul className="max-w-3xl space-y-3">{["No real manufacturer or buyer has used this. Every person, factory and order in the demo is made up.", "Quality disputes. A reserve pays for some remakes, but we have no inspection process.", "Buyers who confirm and then do not pay. Limits and commitments reduce it; the order size a factory sees should be cut to match real payment rates once we have them.", "Payments are simulated. Collecting money for others in India needs a licensed payment aggregator, so we would use one."].map((t) => <li key={t} className="border-b border-line pb-3 last:border-0">{t}</li>)}</ul>
+      </Section>
+    </div>
   );
 }

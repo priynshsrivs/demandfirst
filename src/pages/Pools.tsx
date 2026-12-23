@@ -1,65 +1,27 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Search, SearchX } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { EmptyState, PageHeader, PoolCard } from "@/components/pool-bits";
+import { useState } from "react";
+import { isOpen } from "@/data/pricing";
 import { useStore } from "@/data/store";
-import { cn } from "@/lib/utils";
+import type { Pool } from "@/data/types";
+import { PoolRow } from "@/parts/pool-bits";
+import { ButtonLink } from "@/ui/Button";
+import { Choice } from "@/ui/Field";
+import { Empty, PageHead } from "@/ui/bits";
 
-const FILTERS = [
-  { id: "open", label: "Open" },
-  { id: "bidding", label: "Bidding" },
-  { id: "closed", label: "Closed" },
-  { id: "all", label: "All" },
-] as const;
+type Filter = "all" | "bidding" | "pooling" | "done";
+const KEEP: Record<Filter, (p: Pool) => boolean> = { all: () => true, bidding: (p) => p.status === "bidding" && isOpen(p), pooling: (p) => p.status === "pooling" && isOpen(p), done: (p) => !isOpen(p) };
 
 export default function Pools() {
   const pools = useStore((s) => s.pools);
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("open");
-  const [cat, setCat] = useState("All");
-  const cats = ["All", ...new Set(pools.map((p) => p.category))];
-
-  const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return pools.filter((p) => {
-      if (filter === "open" && (p.status === "awarded" || p.status === "delivered")) return false;
-      if (filter === "bidding" && p.status !== "bidding") return false;
-      if (filter === "closed" && !(p.status === "awarded" || p.status === "delivered")) return false;
-      if (cat !== "All" && p.category !== cat) return false;
-      return !term || `${p.title} ${p.summary} ${p.product} ${p.locations.map((l) => l.name).join(" ")}`.toLowerCase().includes(term);
-    });
-  }, [pools, q, filter, cat]);
-
+  const [filter, setFilter] = useState<Filter>("all");
+  const shown = pools.filter(KEEP[filter]);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <PageHeader eyebrow="Marketplace" title="Demand pools" body="Every pool is a cluster of verified buyers who want the same thing. Join one, or post a demand and let AI place you." actions={<Button asChild><Link to="/buyer"><Plus aria-hidden />Post a demand</Link></Button>} />
-
-      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative md:w-80">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hoodies, bottles, Chennai…" className="pl-9" aria-label="Search pools" type="search" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="Status" className="flex rounded-lg bg-muted p-1">
-            {FILTERS.map((f) => (
-              <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className={cn("rounded-md px-3 py-1 text-sm font-medium text-muted-foreground cursor-pointer", filter === f.id && "bg-card text-foreground shadow-sm")}>{f.label}</button>
-            ))}
-          </div>
-          <div role="group" aria-label="Category" className="flex flex-wrap gap-1">
-            {cats.map((c) => (
-              <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={cn("rounded-full border px-3 py-1 text-xs cursor-pointer", cat === c ? "border-primary bg-accent-soft text-accent-soft-foreground" : "text-muted-foreground hover:text-foreground")}>{c}</button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {shown.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((p) => <PoolCard key={p.id} pool={p} />)}</div>
-      ) : (
-        <EmptyState icon={SearchX} title="No pools match" body="Nobody has pooled this yet. Post it as a demand and you'll start the first pool." action={<Button asChild><Link to="/buyer">Post a demand</Link></Button>} />
-      )}
+    <div className="sheet-w pb-16">
+      <PageHead title="Pools" actions={<ButtonLink to="/buyer">Write a demand</ButtonLink>}>
+        A pool is everyone who asked for the same thing. Counts include verified buyers only, and factories bid once a pool reaches its target.
+      </PageHead>
+      <Choice legend="Show pools" hideLegend value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "bidding", label: "Bidding" }, { value: "pooling", label: "Gathering" }, { value: "done", label: "Finished" }]} />
+      {shown.length ? <ul className="mt-6 border-b border-edge">{shown.map((p) => <PoolRow key={p.id} pool={p} />)}</ul>
+        : <div className="mt-6"><Empty title="No pools here right now" action={<ButtonLink to="/buyer" kind="line">Write a demand</ButtonLink>}>Write what you want. If nobody is asking for it yet, you can start the pool.</Empty></div>}
     </div>
   );
 }

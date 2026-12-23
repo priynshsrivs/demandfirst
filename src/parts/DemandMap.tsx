@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+import mapPoints from "@/data/map-points.json";
+import profiles from "@/ai/profiles.json";
+import { cn } from "@/lib/utils";
+
+const XY = mapPoints.xy as [number, number][];
+/** Rows are stored pool by pool, in the order of profiles.json, then the unpooled ones. */
+const RANGES = (() => { let at = 0; return profiles.map((p) => ({ id: p.poolId, from: at, to: (at += p.size) })); })();
+export const poolOfRow = (i: number) => RANGES.find((r) => i >= r.from && i < r.to)?.id ?? null;
+
+const LABELS: { id: string | null; text: string; x: number; y: number }[] = [
+  { id: "vit-hoodie", text: "Hoodies", x: 118, y: 268 },
+  { id: "campus-bottles", text: "Bottles", x: 835, y: 118 },
+  { id: "bulk-notebooks", text: "Notebooks", x: 800, y: 968 },
+  { id: "lab-keyboards", text: "Keyboards", x: 440, y: 445 },
+  { id: null, text: "Lamps", x: 672, y: 458 },
+  { id: null, text: "Lunchboxes", x: 502, y: 382 },
+  { id: null, text: "Totes", x: 356, y: 690 },
+];
+
+let corpus: Promise<string[]> | null = null;
+/** Corpus wording, loaded only when someone wants to read it. */
+export const corpusTexts = () => (corpus ??= import("@/data/corpus.json").then((m) => (m.default.rows as unknown as [number, string][]).map((r) => r[1])));
+
+export interface Landing { key: string; at: [number, number]; neighbours: number[]; poolId: string | null }
+
+/** Every demand in the corpus, placed by meaning. A new demand travels to its spot. */
+export function DemandMap({ landing, className }: { landing?: Landing | null; className?: string }) {
+  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const [hover, setHover] = useState<{ i: number; text: string } | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const [pos, setPos] = useState<[number, number]>([40, 40]);
+  const lit = landing?.poolId ?? null;
+
+  // draw the dots; again when the size, theme or highlighted pool changes
+  useEffect(() => {
+    const el = box.current!, c = canvas.current!;
+    const draw = () => {
+      const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+      if (!w) return;
+      c.width = w * dpr; c.height = h * dpr;
+      const g = c.getContext("2d")!, css = getComputedStyle(document.documentElement), r = Math.max(1.5, w / 330);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const dots = (colour: string, alpha: number, keep: (i: number) => boolean) => {
+        g.fillStyle = css.getPropertyValue(colour); g.globalAlpha = alpha; g.beginPath();
+        XY.forEach(([x, y], i) => { if (keep(i)) { const px = (x / 1000) * w, py = (y / 1000) * h; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } });
+        g.fill();
+      };
+      dots("--soft", 0.6, (i) => poolOfRow(i) !== lit || lit === null);
+      if (lit) dots("--accent", 0.95, (i) => poolOfRow(i) === lit);
+    };
+    draw();
+    const size = new ResizeObserver(draw); size.observe(el);
+    const theme = new MutationObserver(draw); theme.observe(document.documentElement, { attributeFilter: ["class"] });
+    return () => { size.disconnect(); theme.disconnect(); };
+  }, [lit]);
+
+  useEffect(() => {
+    if (!landing) return;
+    setArrived(false);
+    const go = requestAnimationFrame(() => requestAnimationFrame(() => setPos(landing.at)));
+    const t = setTimeout(() => setArrived(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250);
+    return () => { cancelAnimationFrame(go); clearTimeout(t); };
+  }, [landing?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const look = async (e: React.PointerEvent) => {
+    const b = box.current!.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 1000, y = ((e.clientY - b.top) / b.height) * 1000;
+    let best = -1, d = 26 ** 2;
+    XY.forEach((p, i) => { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < d) { d = q; best = i; } });
+    if (best < 0) { setHover(null); return; }
+    if (best !== hover?.i) { const t = await corpusTexts(); setHover({ i: best, text: t[best] }); }
+  };
+
+  return (
+    <figure className={className}>
+      <div ref={box} onPointerMove={look} onPointerLeave={() => setHover(null)} className="relative aspect-[10/9] w-full select-none overflow-clip" role="img" aria-label={`Map of ${XY.length.toLocaleString("en-IN")} demands placed by meaning. Hoodies, bottles and notebooks form three large separate groups, keyboards a small one.${landing ? ` Your demand lands ${lit ? `among the ${LABELS.find((l) => l.id === lit)?.text.toLowerCase()}` : "outside every pool"}.` : ""}`}>
+        <canvas ref={canvas} className="absolute inset-0 size-full" />
+        {LABELS.map((l) => (
+          <span key={l.text} aria-hidden className={cn("absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-bg px-1 text-sm leading-none", l.id ? "font-semibold" : "text-soft", l.id && l.id === lit && "text-accent")} style={{ left: `${l.x / 10}%`, top: `${l.y / 10}%` }}>{l.text}</span>
+        ))}
+        {landing && (
+          <>
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden className={cn("absolute inset-0 size-full transition-opacity duration-500", arrived ? "opacity-100" : "opacity-0")}>
+              {landing.neighbours.map((i) => <line key={i} x1={landing.at[0]} y1={landing.at[1]} x2={XY[i][0]} y2={XY[i][1]} stroke="var(--ink)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />)}
+            </svg>
+            <div aria-hidden className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(0.45,0,0.15,1)]" style={{ transform: `translate(${pos[0] / 10}%, ${pos[1] / 10}%)` }}>
+              <span className="absolute -left-2.5 -top-2.5 size-5 rounded-full border-[3px] border-bg bg-ink" />
+              <span className={cn("absolute top-4 whitespace-nowrap bg-ink px-2 py-1 text-[0.8125rem] font-medium leading-none text-bg", pos[0] > 620 ? "right-full -mr-3" : "-left-2.5")}>Your demand</span>
+            </div>
+          </>
+        )}
+        {hover && (
+          <div aria-hidden className="pointer-events-none absolute z-10 max-w-[16rem] border border-edge bg-surface px-2.5 py-1.5 text-[0.8125rem] leading-snug shadow-lift" style={{ left: `${Math.min(XY[hover.i][0] / 10, 62)}%`, top: `calc(${XY[hover.i][1] / 10}% + 12px)` }}>{hover.text}</div>
+        )}
+      </div>
+      <figcaption className="mt-3 text-sm text-soft">Each dot is one synthetic demand. The model describes every text with 384 numbers; this is a flat approximation (t-SNE), so trust the groups, not the exact distances. Matching uses all 384.</figcaption>
+    </figure>
+  );
+}

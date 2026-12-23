@@ -1,75 +1,66 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
-import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
-import { PageHeader } from "@/components/pool-bits";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ArrowRight } from "lucide-react";
+import { preloadModel } from "@/ai/engine";
+import type { PlaceName } from "@/data/places";
+import { unitsOf } from "@/data/pricing";
 import { useStore } from "@/data/store";
+import { useTourView } from "@/demo/context";
+import { DemandMap } from "@/parts/DemandMap";
+import { ModelStatus, Nearest, useMatcher } from "@/parts/match";
+import { PlaceMap } from "@/parts/PlaceMap";
 import { formatNum } from "@/lib/utils";
+import { Button } from "@/ui/Button";
+import { Input, Select } from "@/ui/Field";
+import { PageHead, Problem, Section } from "@/ui/bits";
+import { PlaceBars } from "./PoolDetail";
+
+const TRY = ["warm hodie for 8 am labs, L", "thermos chahiye, thanda paani", "keyboard for my coding table", "bean bag for the common room"];
 
 export default function MapPage() {
-  const pools = useStore((s) => s.pools.filter((p) => p.status !== "delivered"));
-  const [poolId, setPoolId] = useState("all");
+  const pools = useStore((s) => s.pools);
+  const [text, setText] = useState(""), [shown, setShown] = useState("");
+  const [pick, setPick] = useState("all");
+  const { phase, run } = useMatcher();
+  const view = useTourView();
+  useEffect(() => { void preloadModel(); }, []);
+  const drop = (t: string) => { if (t.trim().length < 3) return; setText(t); setShown(t); void run(t.trim()); };
+  const script = view?.demand;
+  useEffect(() => { if (script) drop(script.text); }, [script]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const points = useMemo(() => {
-    const m = new Map<string, { name: string; city: string; lat: number; lng: number; buyers: number; pools: { id: string; title: string; n: number }[] }>();
-    for (const p of pools) {
-      if (poolId !== "all" && p.id !== poolId) continue;
-      for (const l of p.locations) {
-        const cur = m.get(l.name) ?? { name: l.name, city: l.city, lat: l.lat, lng: l.lng, buyers: 0, pools: [] };
-        cur.buyers += l.buyers;
-        cur.pools.push({ id: p.id, title: p.title, n: l.buyers });
-        m.set(l.name, cur);
-      }
-    }
-    return [...m.values()].sort((a, b) => b.buyers - a.buyers);
-  }, [pools, poolId]);
-  const max = points[0]?.buyers ?? 1;
-  const total = points.reduce((a, p) => a + p.buyers, 0);
-
+  const r = phase.kind === "done" ? phase.result : null;
+  const landing = useMemo(() => (r ? { key: r.text, at: r.at, neighbours: r.neighbours.map((n) => n.i), poolId: r.match?.poolId ?? null } : null), [r]);
+  const live = pools.filter((p) => p.status !== "delivered"), chosen = pick === "all" ? live : live.filter((p) => p.id === pick);
+  const places = useMemo(() => {
+    const t: Partial<Record<PlaceName, number>> = {};
+    for (const p of chosen) for (const [k, n] of Object.entries(p.places) as [PlaceName, number][]) t[k] = (t[k] ?? 0) + n;
+    return t;
+  }, [pools, pick]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <PageHeader eyebrow="Hyperlocal" title="Where demand is pooling" body="Circle size is the number of verified buyers at each campus or city. Manufacturers use it to plan shipping; we use it to decide where to launch next." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Card className="isolate overflow-hidden" data-tour="map">
-          <div className="h-[460px] w-full sm:h-[560px]">
-            <MapContainer center={[16.5, 78.5]} zoom={5} scrollWheelZoom={false} className="h-full w-full" attributionControl>
-              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              {points.map((p) => (
-                <CircleMarker key={p.name} center={[p.lat, p.lng]} radius={8 + 28 * Math.sqrt(p.buyers / max)} pathOptions={{ color: "#4f46e5", fillColor: "#6366f1", fillOpacity: 0.35, weight: 2 }}>
-                  <Tooltip direction="top">
-                    <strong>{p.name}</strong> · {formatNum(p.buyers)} buyers
-                    <br />
-                    {p.pools.map((x) => `${x.title}: ${x.n}`).join(" · ")}
-                  </Tooltip>
-                </CircleMarker>
-              ))}
-            </MapContainer>
-          </div>
-        </Card>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="mp" className="text-sm font-medium">Pool</label>
-            <Select id="mp" value={poolId} onChange={(e) => setPoolId(e.target.value)}>
-              <option value="all">All open pools</option>
-              {pools.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </Select>
-          </div>
-          <Card className="p-4">
-            <p className="text-xs text-muted-foreground">{formatNum(total)} buyers across {points.length} locations</p>
-            <ol className="mt-3 space-y-3">
-              {points.map((p, i) => (
-                <li key={p.name} className="text-sm">
-                  <div className="flex justify-between gap-2"><span><span className="mr-2 tabular text-muted-foreground">{i + 1}</span>{p.name}</span><span className="font-medium tabular">{formatNum(p.buyers)}</span></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary/70" style={{ width: `${(p.buyers / max) * 100}%` }} /></div>
-                  <p className="mt-1 text-xs text-muted-foreground">{p.pools.map((x, j) => <span key={x.id}>{j > 0 && " · "}<Link to={`/pools/${x.id}`} className="hover:underline">{x.title.split(",")[0]}</Link></span>)}</p>
-                </li>
-              ))}
-            </ol>
-          </Card>
+    <div className="sheet-w pb-16">
+      <PageHead title="1,735 messages, placed by meaning">Nobody sorted these into groups. The model read each message, and the ones that mean the same thing landed together. Add yours and watch where it goes.</PageHead>
+      <div className="grid gap-x-12 gap-y-8 pb-14 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div>
+          <form onSubmit={(e: FormEvent) => { e.preventDefault(); drop(text); }} className="space-y-3">
+            <Input label="Your message" value={text} onChange={(e) => setText(e.target.value)} maxLength={160} placeholder="something warm with a hood" />
+            <Button type="submit" className="w-full" disabled={phase.kind === "busy" || text.trim().length < 3}>{phase.kind === "busy" ? "Reading it" : <>Put it on the map<ArrowRight aria-hidden /></>}</Button>
+          </form>
+          <ul className="mt-4 border-t border-line">{TRY.map((t) => <li key={t}><button type="button" onClick={() => drop(t)} className="min-h-10 w-full border-b border-line py-2 text-left text-[0.9375rem] hover:bg-tint">{t}</button></li>)}</ul>
+          <ModelStatus className="mt-4" />
+          {phase.kind === "error" && <div className="mt-5"><Problem title="Matching stopped" onRetry={() => drop(shown)}>{phase.message}</Problem></div>}
+          {r && (
+            <div className="enter mt-7 border-t border-edge pt-5" role="status">
+              <p className="font-semibold">{r.match ? `It joins ${pools.find((p) => p.id === r.match!.poolId)?.title}, score ${r.match.score.toFixed(2)}` : `No pool fits. Best score ${r.scores[0]?.score.toFixed(2)}, needs ${r.threshold.toFixed(2)}`}</p>
+              <h2 className="mt-4 font-sans text-sm font-normal text-soft">Closest messages, by similarity</h2>
+              <Nearest result={r} />
+            </div>
+          )}
         </div>
+        <div data-tour="map"><DemandMap landing={landing} className="mx-auto max-w-3xl" /></div>
       </div>
+      <Section title="And by place" note={<>Verified buyers only, so a factory can plan delivery by campus.
+        <Select label="Pool" value={pick} onChange={(e) => setPick(e.target.value)} className="mt-4 text-ink"><option value="all">All open and awarded pools</option>{live.map((p) => <option key={p.id} value={p.id}>{p.title}, {formatNum(unitsOf(p))}</option>)}</Select></>}>
+        <div className="grid items-start gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"><PlaceMap places={places} unit="buyers" /><PlaceBars places={places} unit="buyers" /></div>
+      </Section>
     </div>
   );
 }

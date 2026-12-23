@@ -1,17 +1,11 @@
-import { Link } from "react-router-dom";
-import { Compass } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/ui/Button";
+import { PageHead } from "@/ui/bits";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-3 px-4 text-center">
-      <Compass className="size-8 text-muted-foreground" aria-hidden />
-      <h1 className="text-2xl font-bold">Page not found</h1>
-      <p className="text-sm text-muted-foreground">This page does not exist, or the pool was removed when the demo was reset.</p>
-      <div className="flex gap-2">
-        <Button asChild variant="outline"><Link to="/pools">Browse pools</Link></Button>
-        <Button asChild><Link to="/">Go home</Link></Button>
-      </div>
+    <div className="sheet-w pb-24">
+      <PageHead title="Nothing is made here">This address does not lead to a page. The link may be old, or typed wrongly.</PageHead>
+      <div className="flex flex-wrap gap-2.5"><ButtonLink to="/">Go to the start</ButtonLink><ButtonLink to="/pools" kind="line">See the pools</ButtonLink></div>
     </div>
   );
 }
