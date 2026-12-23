@@ -21,7 +21,7 @@ function Calculator() {
   const rows: [string, number, string][] = [
     ["Fee buyers pay us", e.fee, `${a.fee}% of ${rupee(e.goods)}`],
     ["GST inside that fee", -e.gst, "18%, treated as included in the fee"],
-    ["Payment provider", -e.gateway, `${a.gateway}% of all ${rupee(e.collected)} collected`],
+    ["Payment provider", -e.gateway, `${a.gateway}% of all ${rupee(e.collected)} collected. We assume the GST on this charge is claimed back`],
     ["Disputes and remakes", -e.reserve, `${a.reserve}% of the goods`],
     ["Refunded orders", -e.refunds, "We lose the fee, and the provider keeps its charge"],
     ["Text messages", -e.messages, "Codes and updates"],

@@ -1,0 +1,72 @@
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
+
+/** Collects everything a visitor's console would show, and fails the test if there is anything. */
+export function watch(page: Page, into: string[], name = "") {
+  const own = "Service Worker registration blocked by Playwright"; // the test runner's notice, not the site's
+  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && m.text() !== own) into.push(`${name}${m.type()}: ${m.text()}`); });
+  page.on("pageerror", (e) => into.push(`${name}crash: ${e.message}`));
+  page.on("response", (r) => { if (r.status() >= 400) into.push(`${name}${r.status()} ${r.url()}`); });
+}
+
+export const test = base.extend<{ problems: string[]; app: App }>({
+  problems: [async ({ page }, use) => { const found: string[] = []; watch(page, found); await use(found); expect(found, "messages in the browser console").toEqual([]); }, { auto: true }],
+  app: async ({ page }, use) => { await use(new App(page)); },
+});
+export { expect };
+
+export class App {
+  constructor(readonly page: Page) {}
+  /** Open a screen by its address, as a visitor with no saved state unless told otherwise. */
+  async open(path: string) {
+    await this.page.goto(`#${path}`);
+    await this.page.getByRole("heading", { level: 1 }).first().waitFor();
+  }
+  get narrow() { return this.page.viewportSize()!.width < 1024; }
+  /** Use the menu a person would use at this screen size. */
+  async nav(name: "Pools" | "Buyer" | "Manufacturer" | "Admin") {
+    const bar = this.narrow ? this.page.getByRole("navigation", { name: "Roles, quick switch" }) : this.page.getByRole("banner");
+    await bar.getByRole("link", { name, exact: true }).click();
+  }
+  dialog(name: string | RegExp) { return this.page.getByRole("dialog", { name }); }
+  toast(text: string | RegExp) { return this.page.locator(".toast", { hasText: text }); }
+  section(name: string) { return this.page.getByRole("region", { name, exact: true }); }
+
+  /** Write a demand and wait for the answer. */
+  async demand(text: string, limit: number | string) {
+    const p = this.page;
+    await p.getByLabel("Your demand").fill(text);
+    await p.getByLabel("Most you would pay, each").fill(String(limit));
+    await p.getByRole("button", { name: "Find who else wants it" }).click();
+    await expect(p.locator('[data-tour="match"]')).toBeVisible({ timeout: 25_000 });
+  }
+  /** Type the code from the simulated text message. */
+  async confirmPhone() {
+    const d = this.dialog("Confirm it is really you");
+    await d.getByRole("button", { name: "Use a demo number" }).click();
+    await d.getByRole("button", { name: "Send code" }).click();
+    await d.getByLabel("6-digit code").fill(await this.code(d));
+    await d.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(d).toBeHidden();
+  }
+  async code(d: Locator) { return (await d.getByRole("status").innerText()).match(/\b\d{6}\b/)![0]; }
+  /** Join the hoodie pool from its own page as a confirmed buyer. */
+  async joinHoodie(limit = 800, qty = "1") {
+    await this.open("/pools/vit-hoodie");
+    await this.page.getByRole("button", { name: "Join this pool" }).click();
+    const d = this.dialog(/^Join: /);
+    await d.getByLabel(/Most you would pay/).fill(String(limit));
+    await d.getByLabel("Quantity").selectOption(qty);
+    await d.getByRole("button", { name: "Continue" }).click();
+    await this.confirmPhone();
+  }
+  async award() {
+    await this.open("/admin");
+    await this.page.getByRole("button", { name: /^Accept ₹\d+ for VIT custom batch hoodie/ }).click();
+    await this.dialog(/^Accept ₹/).getByRole("button", { name: /^Accept ₹/ }).click();
+  }
+  bids(pool = "VIT custom batch hoodie") { return this.page.getByRole("table", { name: `Bids for ${pool}, best ranked first` }).locator("tbody tr"); }
+}
+/** The place where the page itself scrolls, never sideways. */
+export const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** Wait until nothing is moving, so contrast and position are the final ones. */
+export const settled = async (page: Page) => { await page.evaluate(async () => { await document.fonts.ready; for (let i = 0; i < 40; i++) { const busy = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity); if (!busy.length) return; await Promise.race([Promise.allSettled(busy.map((a) => a.finished)), new Promise((r) => setTimeout(r, 250))]); } }); };

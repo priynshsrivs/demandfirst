@@ -8,12 +8,14 @@ interface Wrap { label: string; hint?: ReactNode; error?: string | null; classNa
 /** Label, control, hint and error, wired together for assistive technology. */
 function Shell({ label, hint, error, className, children }: Wrap & { children: (a: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
   const id = useId();
-  const note = error ? `${id}-e` : hint ? `${id}-h` : undefined;
+  const help = !!hint && (!error || typeof hint !== "string"); // a hint you can press stays, because it may fix the error
+  const note = [error && `${id}-e`, help && `${id}-h`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": note })}
-      {error ? <p id={note} className="mt-1.5 text-sm text-bad">{error}</p> : hint ? <p id={note} className="mt-1.5 text-sm text-soft">{hint}</p> : null}
+      {error && <p id={`${id}-e`} className="mt-1.5 text-sm text-bad">{error}</p>}
+      {help && <p id={`${id}-h`} className="mt-1.5 text-sm text-soft">{hint}</p>}
     </div>
   );
 }

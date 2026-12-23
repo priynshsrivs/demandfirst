@@ -18,15 +18,16 @@ const partAt = (x: number, y: number) => {
 export interface LensHandle { goTo(part: string): void }
 
 export function XrayHoodie({ onPart, handle, part }: { part: string; onPart: (id: string) => void; handle: React.RefObject<LensHandle | null> }) {
-  const stage = useRef<HTMLDivElement>(null), lens = useRef<HTMLButtonElement>(null), inner = useRef<HTMLSpanElement>(null);
+  const stage = useRef<HTMLDivElement>(null), lens = useRef<HTMLDivElement>(null), inner = useRef<HTMLSpanElement>(null);
   const s = useRef({ x: START[0], y: START[1], tx: START[0], ty: START[1], raf: 0, part: "sewing", touched: false, drag: false });
   const [said, say] = useState("");
   const line = COSTS.find((c) => c.id === part)!;
 
   const paint = useCallback(() => {
     const p = s.current, l = p.x - LW / 2, t = p.y - LH / 2;
-    lens.current!.style.transform = `translate3d(${(l / LW) * 100}%, ${(t / LH) * 100}%, 0)`;
-    inner.current!.style.transform = `translate3d(${(-l / W) * 100}%, ${(-t / H) * 100}%, 0)`;
+    if (!lens.current || !inner.current) return; // the page can change between two frames
+    lens.current.style.transform = `translate3d(${(l / LW) * 100}%, ${(t / LH) * 100}%, 0)`;
+    inner.current.style.transform = `translate3d(${(-l / W) * 100}%, ${(-t / H) * 100}%, 0)`;
   }, []);
   const step = useCallback(() => {
     const p = s.current;
@@ -100,26 +101,26 @@ export function XrayHoodie({ onPart, handle, part }: { part: string; onPart: (id
       <span aria-hidden className="num absolute left-[3.4%] top-[58.5%] -translate-x-1/2 -translate-y-1/2 text-[0.9375rem] text-soft">66 cm</span>
       <span aria-hidden className="num absolute left-1/2 top-[95.7%] -translate-x-1/2 -translate-y-1/2 text-[0.9375rem] text-soft">58 cm</span>
 
-      <button
-        ref={lens}
-        type="button"
-        aria-label="X-ray lens. Use the arrow keys to move it over the hoodie."
-        aria-describedby="xray-what"
-        onKeyDown={onKey}
-        onPointerDown={(e) => { if (e.pointerType !== "mouse") { s.current.drag = true; s.current.touched = true; e.currentTarget.setPointerCapture(e.pointerId); } }}
-        onPointerUp={() => { s.current.drag = false; }}
-        onPointerCancel={() => { s.current.drag = false; }}
-        className="lens group"
-      >
-        <span className="lens-glass"><span ref={inner} className="lens-in">
-          <Garment layer="xray" eager sizes="(min-width: 1280px) 520px, (min-width: 768px) 46vw, 92vw" alt="" className="size-full" />
-          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="absolute inset-0 size-full" fill="none">
-            {COSTS.flatMap((c) => c.at.map(([x, y]) => <g key={`${x}-${y}`} className={cn("transition-opacity", c.id === part ? "opacity-100" : "opacity-45")}><circle cx={x} cy={y} r={15} stroke="var(--plate-hot)" strokeWidth={2.5} /><circle cx={x} cy={y} r={4.5} fill="var(--plate-hot)" /></g>))}
-          </svg>
-        </span></span>
-        <span className="absolute -top-px left-0 flex -translate-y-full items-center gap-1.5 bg-plate px-2 py-1.5 text-[0.8125rem] font-medium leading-none text-plate-ink"><Move className="size-3.5" aria-hidden />X-ray</span>
-        <span className="absolute -bottom-px left-0 right-0 flex translate-y-full items-baseline justify-between gap-2 bg-plate px-2.5 py-1.5 text-left text-[0.8125rem] leading-tight text-plate-ink"><span className="max-sm:hidden">{line.name}</span><span className="sm:hidden">{line.short}</span><span className="num text-base">₹{line.cost}</span></span>
-      </button>
+      <div ref={lens} className="lens">
+        <button
+          type="button"
+          aria-label="X-ray lens. Use the arrow keys to move it over the hoodie."
+          aria-describedby="xray-what"
+          onKeyDown={onKey}
+          onPointerDown={(e) => { if (e.pointerType !== "mouse") { s.current.drag = true; s.current.touched = true; e.currentTarget.setPointerCapture(e.pointerId); } }}
+          onPointerUp={() => { s.current.drag = false; }}
+          onPointerCancel={() => { s.current.drag = false; }}
+        >
+          <span className="lens-glass"><span ref={inner} className="lens-in">
+            <Garment layer="xray" eager sizes="(min-width: 1280px) 520px, (min-width: 768px) 46vw, 92vw" alt="" className="size-full" />
+            <svg viewBox={`0 0 ${W} ${H}`} aria-hidden className="absolute inset-0 size-full" fill="none">
+              {COSTS.flatMap((c) => c.at.map(([x, y]) => <g key={`${x}-${y}`} className={cn("transition-opacity", c.id === part ? "opacity-100" : "opacity-45")}><circle cx={x} cy={y} r={15} stroke="var(--plate-hot)" strokeWidth={2.5} /><circle cx={x} cy={y} r={4.5} fill="var(--plate-hot)" /></g>))}
+            </svg>
+          </span></span>
+          <span className="absolute -top-px left-0 flex -translate-y-full items-center gap-1.5 bg-plate px-2 py-1.5 text-[0.8125rem] font-medium leading-none text-plate-ink"><Move className="size-3.5" aria-hidden />X-ray</span>
+        </button>
+        <span className="pointer-events-none absolute -bottom-px left-0 right-0 flex translate-y-full items-baseline justify-between gap-2 bg-plate px-2.5 py-1.5 text-left text-[0.8125rem] leading-tight text-plate-ink"><span className="max-sm:hidden">{line.name}</span><span className="sm:hidden">{line.short}</span><span className="num text-base">₹{line.cost}</span></span>
+      </div>
       <span role="status" className="sr-only">{said}</span>
     </div>
   );

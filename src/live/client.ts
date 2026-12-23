@@ -128,14 +128,14 @@ const backend: Backend = {
   sendCode: async (phone) => (await act("send_code", { phone })).result as { code: string; end: string },
   confirmCode: async (code) => { await act("confirm_code", { code }); },
   payDeposit: async () => { await act("pay_deposit"); },
-  postDemand: async (d) => { const { state, result } = await act("post_demand", { ...d, requestId: crypto.randomUUID() }); return state.demands.find((x) => x.id === result!.demandId)!; },
+  postDemand: async ({ text, limit, qty, place }) => { const { state, result } = await act("post_demand", { text, limit, qty, place, requestId: crypto.randomUUID() }); return state.demands.find((x) => x.id === result!.demandId)!; },
   join: async (poolId, demandId) => { await act("join", { poolId, demandId }); },
   createPool: async (demandId) => {
     const text = store.shared()?.demands.find((d) => d.id === demandId)?.text ?? "";
     const { state, result } = await act("create_pool", { demandId, product: detectProduct(text) ?? "other" });
     return state.pools.find((p) => p.id === result!.poolId)!;
   },
-  submitQuote: async (poolId, bid) => { await act("submit_quote", { poolId, ...bid }); rivalSoon(poolId); },
+  submitQuote: async (poolId, { price, days, note = "" }) => { await act("submit_quote", { poolId, price, days, note }); rivalSoon(poolId); },
   award: async (poolId) => { await act("award", { poolId }); },
   pay: async (poolId) => (await act("pay", { poolId })).result as unknown as Receipt,
   setRole: (role) => { const s = store.shared(); if (s) store.receive({ ...s, role }); },

@@ -80,7 +80,8 @@ describe("a buyer", () => {
     expect(pool({ body: ok(await s.read(asha, ws)) as Answer["body"] }).award).toBeNull();
   });
   it("cannot claim a role in the request", async () => {
-    refused(await s.act(asha, ws, "award", { poolId: HOODIE, role: "admin", is_admin: true }), 403, /Only the host/);
+    refused(await s.act(asha, ws, "award", { poolId: HOODIE, role: "admin", is_admin: true }), 422, /may not/);
+    refused(await s.act(asha, ws, "award", { poolId: HOODIE }), 403, /Only the host/);
   });
   it("counts once per pool, even when requests race or repeat", async () => {
     ok(await confirm(asha, "9876543210"));
@@ -114,7 +115,9 @@ describe("a buyer", () => {
     ok(await s.act(asha, ws, "join", { poolId: HOODIE, demandId: await demand(asha, { qty: 2 }) }));
     refused(await s.act(asha, ws, "pay", { poolId: HOODIE }), 409, /nothing is due/);
     ok(await s.act(host, ws, "award", { poolId: HOODIE }));
-    const paid = ok(await s.act(asha, ws, "pay", { poolId: HOODIE, total: 1, unitPrice: 1, fee: 0, qty: 1 })).result!;
+    for (const trick of [{ total: 1 }, { price: 1 }, { unitPrice: 1, fee: 0 }, { qty: 1 }]) refused(await s.act(asha, ws, "pay", { poolId: HOODIE, ...trick }), 422, /may not/);
+    expect(pool({ body: ok(await s.read(asha, ws)) as Answer["body"] }).paidUnits).toBe(0);
+    const paid = ok(await s.act(asha, ws, "pay", { poolId: HOODIE })).result!;
     expect(paid).toMatchObject({ unitPrice: 610, qty: 2, goods: 1220, fee: 61, total: 1281 });
     expect(ok(await s.act(asha, ws, "pay", { poolId: HOODIE })).result).toEqual(paid); // repeating it does not pay twice
     expect(pool({ body: ok(await s.read(asha, ws)) as Answer["body"] }).paidUnits).toBe(2);
@@ -154,7 +157,8 @@ describe("a manufacturer", () => {
   });
   it("cannot accept their own bid, or bid as another manufacturer", async () => {
     refused(await s.act(mill, ws, "award", { poolId: HOODIE }), 403, /Only the host/);
-    const r = ok(await bid(500, 10, HOODIE, { makerId: "m-tiruppur" }));
+    refused(await bid(500, 10, HOODIE, { makerId: "m-tiruppur" }), 422, /may not/);
+    const r = ok(await bid(500, 10));
     expect(r.state.quotes.find((q) => q.price === 500)!.makerId).toMatch(/^m-guest/);
     expect(r.state.quotes.find((q) => q.id === "q-tiruppur")!.price).toBe(610);
   });
@@ -179,7 +183,8 @@ describe("the host", () => {
   it("can only accept a bid that enough buyers would still pay for", async () => {
     refused(await s.act(host, ws, "award", { poolId: "campus-bottles" }), 409, /412 verified bottles\. It needs 600/);
     refused(await s.act(host, ws, "award", { poolId: "lab-keyboards" }), 409, /no bids/);
-    const r = ok(await s.act(host, ws, "award", { poolId: HOODIE, price: 1, quoteId: "q-ludhiana" }));
+    refused(await s.act(host, ws, "award", { poolId: HOODIE, price: 1, quoteId: "q-ludhiana" }), 422, /may not/);
+    const r = ok(await s.act(host, ws, "award", { poolId: HOODIE }));
     expect(pool({ body: r }).award).toMatchObject({ quoteId: "q-tiruppur", price: 610, units: 500 });
     const again = ok(await s.act(host, ws, "award", { poolId: HOODIE }));
     expect(pool({ body: again }).award).toEqual(pool({ body: r }).award);

@@ -17,7 +17,7 @@ export default function Pools() {
   return (
     <div className="sheet-w pb-16">
       <PageHead title="Pools" actions={<ButtonLink to="/buyer">Write a demand</ButtonLink>}>
-        A pool is everyone who asked for the same thing. Counts include verified buyers only, and factories bid once a pool reaches its target.
+        A pool is everyone who asked for the same thing. Counts include verified buyers only. Factories can bid at any time, and a bid can be accepted once the target is reached.
       </PageHead>
       <Choice legend="Show pools" hideLegend value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "bidding", label: "Bidding" }, { value: "pooling", label: "Gathering" }, { value: "done", label: "Finished" }]} />
       {shown.length ? <ul className="mt-6 border-b border-edge">{shown.map((p) => <PoolRow key={p.id} pool={p} />)}</ul>

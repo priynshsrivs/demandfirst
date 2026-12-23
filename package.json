@@ -8,8 +8,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "screenshots": "node scripts/screenshots.mjs",
-    "test:live": "node supabase/tests/live.ts"
+    "test:live": "node supabase/tests/live.ts",
+    "test:e2e": "playwright test tests/e2e/",
+    "test:devices": "playwright test --project=two-devices"
   },
   "license": "ISC",
   "type": "module",

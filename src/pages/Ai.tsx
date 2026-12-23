@@ -12,7 +12,7 @@ import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Field";
 import { Loading, PageHead, Problem, Section } from "@/ui/bits";
 
-const TRY = ["warm hodie for 8 am labs, L, 750 tak", "something to keep my chai hot till noon", "VIT t-shirt for the fest", "exam pads with clip"];
+const TRY = ["warm hodie for 8 am labs, L, 750 tak", "something warm with a hood", "VIT t-shirt for the fest", "something to keep my chai hot till noon"];
 const STYLES = [["plain", "Plain requests"], ["sizes", "Sizes and quantities"], ["typo", "Typos"], ["hinglish", "Hinglish"], ["indirect", "Vague wishes"], ["nearmiss", "Near misses"], ["noise", "Noise"]] as const;
 const POOL: Record<string, string> = { "vit-hoodie": "hoodie pool", "campus-bottles": "bottle pool", "bulk-notebooks": "notebook pool", "lab-keyboards": "keyboard pool" };
 const two = (n: number) => n.toFixed(2);
@@ -32,6 +32,7 @@ function Try() {
         <Button type="submit" disabled={phase.kind === "busy" || text.trim().length < 3}>See where it goes<ArrowRight aria-hidden /></Button>
       </form>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">{TRY.map((t) => <button key={t} type="button" onClick={() => ask(t)} className="link min-h-8 text-left">{t}</button>)}</p>
+      <p className="mt-2 text-sm text-soft">A person would send the chai one to the bottles. Our matcher does not, and we left it in.</p>
       <ModelStatus className="mt-3" />
       {phase.kind === "busy" && <Loading label="Reading it" className="mt-7 max-w-md" />}
       {phase.kind === "error" && <div className="mt-6"><Problem title="Matching stopped" onRetry={() => ask(text)}>{phase.message}</Problem></div>}

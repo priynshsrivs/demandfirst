@@ -9,6 +9,7 @@ import { useTour, useTourActive } from "@/demo/context";
 import { api, store, useMode } from "@/data/store";
 import type { Role } from "@/data/types";
 import { useTheme } from "@/lib/theme";
+import { useScrollMemory } from "@/lib/useScrollMemory";
 import { resumeSession, useSession } from "@/live/session";
 import { LiveBadge } from "./live";
 import { cn } from "@/lib/utils";
@@ -62,11 +63,12 @@ export function Shell() {
   const first = useRef(true);
   const role = ROLES.find((r) => pathname.startsWith(r.to));
 
+  const demoRuns = () => !!sessionStorage.getItem("df-tour"); // it does its own scrolling
+  useScrollMemory(demoRuns);
   useEffect(() => {
     setMenu(false);
     if (first.current) { first.current = false; return; }
-    if (sessionStorage.getItem("df-tour")) return; // the guided demo does its own scrolling
-    window.scrollTo(0, 0);
+    if (demoRuns()) return;
     document.getElementById("main")?.focus({ preventScroll: true }); // a new page starts at its top for keyboards and screen readers too
   }, [pathname]);
   useEffect(() => { if (role && store.get().role !== role.role) api.setRole(role.role); }, [role]);

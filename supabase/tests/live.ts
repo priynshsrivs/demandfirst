@@ -118,13 +118,14 @@ await buyer.act(ws, "confirm_code", { code: code.body.result!.code });
 const joins = await Promise.all([1, 2, 3].map(() => buyer.act(ws, "join", { poolId: HOODIE, demandId })));
 const after = hoodie((await host.rpc("read_state", { ws })).body);
 check("joining three times at once counts one person", joins.every((j) => j.status === 200) && after.buyers === 501, `${after.buyers} buyers`);
-refused("paying before a bid is accepted", await buyer.act(ws, "pay", { poolId: HOODIE, price: 1, total: 1 }), 409);
+refused("paying before a bid is accepted", await buyer.act(ws, "pay", { poolId: HOODIE }), 409);
 const award = await host.act(ws, "award", { poolId: HOODIE });
 check("the host accepts the best bid", hoodie(award.body).award?.price === 601, hoodie(award.body).award);
 refused("a bid after the award", await maker.act(ws, "submit_quote", { poolId: HOODIE, price: 500, days: 10 }), 409, /closed/);
-const paid = await Promise.all([1, 2, 3].map(() => buyer.act(ws, "pay", { poolId: HOODIE, price: 1, fee: 0, total: 1 })));
+refused("paying a price I choose", await buyer.act(ws, "pay", { poolId: HOODIE, price: 1, fee: 0, total: 1 }), 422, /may not/);
+const paid = await Promise.all([1, 2, 3].map(() => buyer.act(ws, "pay", { poolId: HOODIE })));
 const receipts = paid.map((p) => p.body.result as { total: number; ref: string });
-check("asking to pay ₹1 still costs 2 × ₹631.05, once", receipts.every((r) => r.total === 1262.1 && r.ref === receipts[0].ref), receipts[0]);
+check("paying three times at once costs 2 × ₹631.05, once", receipts.every((r) => r.total === 1262.1 && r.ref === receipts[0].ref), receipts[0]);
 const reset = await host.act(ws, "reset");
 check("a reset brings back 500 buyers and three bids", hoodie(reset.body).buyers === 500 && reset.body.state.quotes.filter((q) => q.poolId === HOODIE).length === 3);
 

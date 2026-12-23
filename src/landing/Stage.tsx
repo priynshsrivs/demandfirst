@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import marksData from "@/data/hoodie-marks.json";
 import mapPoints from "@/data/map-points.json";
 import storyData from "@/data/story.json";
@@ -32,7 +32,10 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
   const counter = useRef<HTMLDivElement>(null), count = useRef<HTMLSpanElement>(null), goal = useRef<HTMLSpanElement>(null);
   const ladder = useRef<HTMLDivElement>(null), bidLine = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // A layout effect, so the cleanup runs in the same step that empties the refs.
+  // With useEffect one more frame could fire in between and find nothing to draw on.
+  useLayoutEffect(() => {
+    let gone = false;
     const el = stage.current!, cv = canvas.current!, g = cv.getContext("2d")!;
     const A = new Float32Array(N * 2), B = new Float32Array(N * 2), C = new Float32Array(BUYERS * 2), D = new Float32Array(BUYERS * 2);
     const len = new Float32Array(N), wait = new Float32Array(N), sway = new Float32Array(N), shown = new Uint8Array(N);
@@ -175,7 +178,7 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
       raf = cur === to ? 0 : requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-    const relayout = () => { measure(); layout(); draw(Math.max(0, cur)); kick(); };
+    const relayout = () => { if (gone) return; measure(); layout(); draw(Math.max(0, cur)); kick(); };
     let near = false;
     const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) kick(); }, { rootMargin: "20% 0px" });
     const onScroll = () => { if (near) kick(); };
@@ -185,7 +188,7 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
     const mo = new MutationObserver(() => { paints(); draw(Math.max(0, cur)); }); mo.observe(document.documentElement, { attributeFilter: ["class"] });
     io.observe(track.current!.parentElement!);
     addEventListener("scroll", onScroll, { passive: true });
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); io.disconnect(); removeEventListener("scroll", onScroll); };
+    return () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); io.disconnect(); removeEventListener("scroll", onScroll); };
   }, [track]);
 
   return (

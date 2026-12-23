@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { ArrowLeft, ArrowRight, RotateCcw, X } from "lucide-react";
 import { preloadModel } from "@/ai/engine";
 import { createSeedState } from "@/data/seed";
@@ -18,21 +18,32 @@ const write = (r: Run | null) => { try { if (r) sessionStorage.setItem(KEY, JSON
 export function TourProvider({ children }: { children: ReactNode }) {
   const [run, setRun] = useState<Run | null>(null);
   const go = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key, state } = useLocation(), how = useNavigationType();
   const next = useRef<HTMLButtonElement>(null);
 
-  const show = useCallback((r: Run) => {
+  const show = useCallback((r: Run, entry: "push" | "replace" | "keep" = "push") => {
     const step = stepsFor(r.length)[r.index];
     write(r); toast.clear();
     store.enterTour(step.state(createSeedState(r.started)));
     setRun(r);
-    void go(step.route);
+    if (entry !== "keep") void go(step.route, { replace: entry === "replace", state: { tour: r } });
   }, [go]);
   const stop = useCallback(() => { write(null); setRun(null); store.leaveTour(); }, []);
 
   // A refresh in the middle of the demo lands on the same step. Read after the first
   // paint, because the prerendered page knows nothing about it.
-  useEffect(() => { const r = read(); if (r) { void preloadModel(); void preloadPages(); show(r); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const r = read(); if (r) { void preloadModel(); void preloadPages(); show(r, "replace"); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Otherwise Back would also restore an old scroll position on top of the step's own.
+  const running = run !== null;
+  useEffect(() => { history.scrollRestoration = running ? "manual" : "auto"; }, [running]);
+
+  // The browser's own Back and Forward buttons walk through the steps, and leave the demo at either end.
+  useEffect(() => {
+    if (!run || how !== "POP") return;
+    const to = (state as { tour?: Run } | null)?.tour;
+    if (!to) stop(); else if (to.index !== run.index || to.length !== run.length) show(to, "keep");
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const steps = stepsFor(run?.length ?? "full"), step = run ? steps[run.index] : null;
   const tour = useMemo<Tour>(() => ({
@@ -86,7 +97,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-2">
               <span className="num mr-1 whitespace-nowrap text-base text-plate-soft"><span className="sr-only">Step </span>{run.index + 1} of {steps.length}</span>
               {run.index === 0
-                ? <Button kind="quiet" size="sm" className="on-plate" onClick={() => show({ length: run.length === "full" ? "short" : "full", index: 0, started: run.started })}>{run.length === "full" ? "60-second version" : "Full version, 3 min"}</Button>
+                ? <Button kind="quiet" size="sm" className="on-plate" onClick={() => show({ length: run.length === "full" ? "short" : "full", index: 0, started: run.started }, "replace")}>{run.length === "full" ? "60-second version" : "Full version, 3 min"}</Button>
                 : <Button kind="quiet" size="icon" className="on-plate" aria-label="Previous step" onClick={() => tour.go(run.index - 1)}><ArrowLeft aria-hidden /></Button>}
               {last
                 ? <><Button kind="quiet" size="sm" className="on-plate" onClick={() => show({ length: run.length, index: 0, started: Date.now() })}><RotateCcw aria-hidden />Again</Button><button ref={next} type="button" onClick={stop} className="on-plate-solid">Explore it yourself</button></>

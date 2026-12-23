@@ -53,6 +53,10 @@
 @layer base {
   *, ::before, ::after { border-color: var(--line); }
   html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+  /* Whatever Tab moves to has to clear the bar at the bottom: the role switch on phones, or the demo controls. */
+  @media (max-width: 63.99rem) { html { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); } }
+  html:has(.tour) { scroll-padding-bottom: 13rem; }
+  @media (min-width: 48rem) { html:has(.tour) { scroll-padding-bottom: 9rem; } }
   html:has(dialog.sheet[open]) { overflow: hidden; scrollbar-gutter: stable; }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; line-height: 1; text-wrap: balance; }
@@ -117,11 +121,12 @@
 @media (forced-colors: active) { .tape > i, .bar > i { background: Highlight; forced-color-adjust: none; } }
 
 /* ---------- X-ray lens (positions are shares of the 1000 × 1250 artwork) ---------- */
-.lens { position: absolute; left: 0; top: 0; width: 44%; height: 37.6%; padding: 0; touch-action: none; transform: translate3d(102.727%, 76.809%, 0); will-change: transform; outline: 1.5px solid var(--plate); outline-offset: 0; }
-.lens:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.lens { position: absolute; left: 0; top: 0; width: 44%; height: 37.6%; transform: translate3d(102.727%, 76.809%, 0); will-change: transform; }
+.lens > button { position: absolute; inset: 0; padding: 0; touch-action: none; outline: 1.5px solid var(--plate); outline-offset: 0; }
+.dark .lens > button { outline-color: var(--plate-line); }
+.lens > button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .lens-glass { position: absolute; inset: 0; overflow: hidden; background: var(--plate); }
 .lens-in { position: absolute; left: 0; top: 0; width: 227.273%; height: 265.957%; transform: translate3d(-45.2%, -28.88%, 0); will-change: transform; }
-.dark .lens { outline-color: var(--plate-line); }
 
 /* ---------- scroll story ---------- */
 /* Before the app starts: hide the prerendered landing page when another screen was asked for (public/boot.js). */
@@ -146,11 +151,9 @@
     .js .story-copy { top: 33vh; padding-block: 0 22vh; }
   }
 }
-.art-box { position: absolute; inset: 0; margin: auto; aspect-ratio: 4 / 5; height: 95%; max-width: 96%; }
-.map-box { position: absolute; inset: 0; margin: auto; aspect-ratio: 1; height: min(94%, 100cqw); max-width: 98%; }
 .story-stage { container-type: size; }
-.map-box { height: min(94cqh, 97cqw); }
-.art-box { height: min(95cqh, 118cqw); }
+.art-box { position: absolute; inset: 0; margin: auto; aspect-ratio: 4 / 5; height: min(95cqh, 118cqw); max-width: 96%; }
+.map-box { position: absolute; inset: 0; margin: auto; aspect-ratio: 1; height: min(94cqh, 97cqw); max-width: 98%; }
 .ladder-box { position: absolute; left: max(4.2rem, 12%); right: 3%; top: 7%; bottom: 13%; }
 .price-tag { position: absolute; inset: 0; margin: auto; width: min(94%, 24rem); height: fit-content; }
 @media (min-width: 64rem) { .price-tag { left: auto; right: 1%; width: 21.5rem; } }

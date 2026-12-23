@@ -101,7 +101,7 @@ export default function PoolDetail() {
       </div>
 
       <Section title="Bids" tour="bids" note="Ranked 65% on price, 20% on rating, 15% on delivery time. The best ranked bid that still keeps enough buyers wins.">
-        {bids.length ? <BidTable pool={pool} mine={makerId} /> : <Empty title="No bids yet">{pool.guide ? "Manufacturers can bid at any time. A bid can be accepted once the target is reached." : "This pool is new. It needs more buyers before manufacturers can price it."}</Empty>}
+        {bids.length ? <BidTable pool={pool} mine={makerId} /> : <Empty title="No bids yet">Manufacturers can bid at any time. A bid can be accepted once the target is reached.</Empty>}
       </Section>
       <Section title="Who stays at each price" tour="book" note="Every buyer sets the most they would pay. A lower bid keeps more of them.">
         <DepthBook pool={pool} bids={sample ? [] : bids} names={names} />
