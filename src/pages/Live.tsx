@@ -134,7 +134,7 @@ function Running({ live }: { live: LiveInfo }) {
           </div>
         </div>
       ) : <div className="flex flex-wrap gap-2.5 py-8"><ButtonLink to={seat.maker ? "/maker" : "/pools/vit-hoodie"} size="lg">{seat.maker ? "Place a bid" : "Open the hoodie order"}</ButtonLink></div>}
-      <Section title="Try to break it" note="These requests skip this page and go straight to the server, the way an attacker would send them."><Attacks admin={seat.admin} /></Section>
+      <Section title="Try to break it" note="These requests skip this page and go straight to the server, the way an attacker would send them. The replies are the server's own words."><Attacks admin={seat.admin} /></Section>
     </div>
   );
 }

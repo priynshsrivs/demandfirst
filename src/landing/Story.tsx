@@ -41,8 +41,9 @@ const SCENES: { title: string; body: ReactNode; still: string }[] = [
 
 /**
  * One scene, six steps. The words are ordinary text that scrolls normally; only
- * the picture beside them is driven by scroll position. With reduced motion or
- * without JavaScript, each step has its own still picture instead.
+ * the picture beside them is driven by scroll position. With reduced motion each
+ * step has its own still picture instead. Without JavaScript the words, the X-ray
+ * and the price tag remain.
  */
 export function Story() {
   const track = useRef<HTMLOListElement>(null), root = useRef<HTMLElement>(null);

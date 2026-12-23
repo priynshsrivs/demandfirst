@@ -53,11 +53,13 @@ test("every mistake in the form gets its own message", async ({ app, page }) => 
   await expect(page.getByText("Write what you want in a few words.")).toBeVisible();
   await expect(page.getByText("Enter whole rupees, ₹10 or more.")).toBeVisible();
   await expect(page.getByLabel("Your demand")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Your demand")).toBeFocused(); // the first mistake is where typing goes next
   await page.getByLabel("Your demand").fill("hoodie below 750");
   await page.getByRole("button", { name: "Use ₹750 from your text" }).click();
   await expect(page.getByLabel("Most you would pay, each")).toHaveValue("750");
   await page.getByLabel("Most you would pay, each").fill("9");
   await send.click();
+  await expect(page.getByLabel("Most you would pay, each")).toBeFocused();
   await expect(page.getByText("Enter whole rupees, ₹10 or more.")).toBeVisible();
   await page.getByLabel("Most you would pay, each").fill("999999");
   await send.click();

@@ -77,6 +77,8 @@ test("a refresh, going back, and the browser's own buttons", async ({ app, page 
   await showing(page, "full", 3);
   await page.goForward();
   await showing(page, "full", 4);
+  await page.waitForTimeout(700); // long enough for the map step's answer, which must not turn up here
+  await expect(page.locator('[data-tour="match"]')).toHaveCount(0);
   await demo(page).getByRole("button", { name: "End the demo" }).click();
   await expect(demo(page)).toHaveCount(0);
   await expect(app.section("Your pools")).toContainText("You have not joined a pool yet");

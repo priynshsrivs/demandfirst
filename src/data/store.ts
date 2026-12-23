@@ -54,11 +54,12 @@ function set(next: AppState) {
   state = next;
   if (mode === "local") {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep it in memory */ }
-    channel?.postMessage("changed");
+    channel?.postMessage(state);
   }
   emit();
 }
-channel?.addEventListener("message", () => { if (mode === "local") { state = loadLocal(); emit(); } });
+// The copy travels in the message itself: another tab may hear it before the browser has shared the storage.
+channel?.addEventListener("message", ({ data }: MessageEvent<AppState>) => { if (mode === "local" && data?.version === STATE_VERSION) { state = data; emit(); } });
 
 function home() {
   mode = shared ? "live" : "local";

@@ -41,7 +41,7 @@ export function Toaster() {
   // Two live regions that always exist, so screen readers announce what is added to them.
   const calm = list.filter((i) => i.kind !== "error"), urgent = list.filter((i) => i.kind === "error");
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-[60] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-5 sm:items-end lg:bottom-5 lg:top-auto">
+    <div className="toasts">
       <div role="alert" className="contents">{urgent.map((i) => <Toast key={i.id} item={i} />)}</div>
       <div role="status" className="contents">{calm.map((i) => <Toast key={i.id} item={i} />)}</div>
     </div>

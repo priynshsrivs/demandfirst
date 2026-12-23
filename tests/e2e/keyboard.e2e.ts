@@ -45,6 +45,7 @@ test("the whole story with nothing but a keyboard", async ({ app, page }) => {
   await tabTo(page, page.getByLabel("Most you would pay, each"));
   await type(page, "800");
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "500 people want this too." })).toBeFocused(); // straight to the answer
   await press(page.locator('[data-tour="match"]').getByRole("button", { name: "Join with 1 hoodie" }));
   const verify = app.dialog("Confirm it is really you");
   await expect(verify).toBeVisible();

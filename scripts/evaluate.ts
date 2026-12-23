@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { detectProduct, extractAttributes } from "../src/ai/attributes.ts";
 import { averageLinkage, cut, idx } from "../src/ai/cluster.ts";
 import { attributeTokens } from "../src/ai/attributes.ts";
-import { buildProfile, jaccard, productAgreement, type DemandVec, type Weights } from "../src/ai/scoring.ts";
+import seedProfiles from "../src/ai/profiles.json" with { type: "json" };
+import { buildProfile, jaccard, productAgreement, scorePools, type DemandVec, type PoolProfile, type Weights } from "../src/ai/scoring.ts";
 import { embedAll } from "./lib/embed-node.ts";
 
 const TUNE = process.argv.includes("--tune");
@@ -124,6 +125,8 @@ if (TUNE) {
   const preds = Object.fromEntries(Object.entries(methods).map(([k, m]) => [k, testSet.map(m.route)]));
   const boot = Object.fromEntries(Object.keys(methods).map((k) => [k, draws.map((d) => prf(d.map((i) => preds[k][i]), d.map((i) => truth[i])).f1)]));
   const STYLES = ["plain", "sizes", "typo", "hinglish", "indirect", "nearmiss", "noise"];
+  // The demo's own messages, through the app's own scorer. The pools were built from these, so this only checks that nothing is broken.
+  const own = members.map((m, i) => { const top = scorePools(m, seedProfiles as unknown as PoolProfile[])[0]; return { truth: corpus.pools[corpus.rows[i][0]] ?? null, got: top.score >= T.match ? top.poolId : null }; });
   const out = {
     note: "Synthetic, hand-labelled demands. Weights and thresholds were chosen on the tuning half; every figure here is from the held-out half.",
     generatedBy: "scripts/evaluate.ts", total: items.length, tune: tuneSet.length, test: testSet.length, testWithPool: truth.filter(Boolean).length,
@@ -134,11 +137,79 @@ if (TUNE) {
         byStyle: Object.fromEntries(STYLES.map((s) => { const ix = testSet.map((x, i) => (x.style === s ? i : -1)).filter((i) => i >= 0); return [s, { n: ix.length, correct: ix.filter((i) => preds[k][i] === truth[i]).length }]; })) }];
     })),
     hybridMinusKeyword: ci(boot.hybrid.map((v, i) => v - boot.keyword[i])), hybridMinusEmbedding: ci(boot.hybrid.map((v, i) => v - boot.embedding[i])),
+    demoMessages: { total: own.length, right: own.filter((o) => o.got === o.truth).length, missed: own.filter((o) => o.truth && !o.got).length, wrongPool: own.filter((o) => o.got && o.got !== o.truth).length },
     hybridErrors: testSet.map((x, i) => ({ text: x.text, style: x.style, expected: truth[i], got: preds.hybrid[i] })).filter((e) => e.expected !== e.got),
   };
   writeFileSync("src/data/evaluation.json", JSON.stringify(out, null, 1) + "\n");
+  writeFileSync("docs/EVALUATION.md", report(out));
   const f = (n: number) => n.toFixed(3);
   for (const [k, m] of Object.entries(out.methods)) console.log(k.padEnd(10), "routing P", f(m.routing.precision), "R", f(m.routing.recall), "F1", f(m.routing.f1), m.routing.f1ci.map(f).join("-"), "| pairs P", f(m.clustering.precision), "R", f(m.clustering.recall), "F1", f(m.clustering.f1), "ARI", f(m.clustering.ari), "|", Object.entries(m.byStyle).map(([s, v]) => `${s} ${v.correct}/${v.n}`).join(" "));
   console.log("hybrid-keyword F1 95%", out.hybridMinusKeyword.map(f).join(" to "), "| hybrid-embedding", out.hybridMinusEmbedding.map(f).join(" to "));
   console.log("held-out hybrid errors", out.hybridErrors.length);
+}
+
+/** The write-up. Every number comes from the run above, so the page cannot drift from the code. */
+function report(o: any) {
+  const n = (x: number) => x.toFixed(2), span = (c: number[]) => `${n(c[0])} to ${n(c[1])}`, sign = (x: number) => (x < 0 ? "-" : "+") + Math.abs(x).toFixed(3);
+  const NAME: Record<string, string> = { keyword: "Keywords only", embedding: "Meaning only", hybrid: "Both, as the app uses them" };
+  const STYLE: Record<string, string> = { plain: "Plain English", sizes: "Mixed sizes and prices", typo: "Typos", hinglish: "Hinglish", indirect: "Indirect wishes", nearmiss: "Near misses", noise: "Not a demand" };
+  const POOL: Record<string, string> = { "vit-hoodie": "hoodies", "campus-bottles": "bottles", "bulk-notebooks": "notebooks", "lab-keyboards": "keyboards" };
+  const m = Object.entries(o.methods) as [string, any][], h = o.methods.hybrid;
+  const table = (head: string[], rows: string[][], cell = "---:") => [`| ${head.join(" | ")} |`, `| ${head.map((_, i) => (i ? cell : "---")).join(" | ")} |`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+  return `# Is the AI really needed? What we measured
+
+<!-- Written by scripts/evaluate.ts. Run \`node scripts/evaluate.ts\` to repeat it; do not edit by hand. -->
+
+**Short answer.** On ${o.test} messages the system had never seen, using meaning and product words together scored highest: F1 ${n(h.routing.f1)}, against ${n(o.methods.keyword.routing.f1)} for keywords and ${n(o.methods.embedding.routing.f1)} for meaning alone. The lead over meaning alone is clear. The lead over keywords is **not** statistically certain on a set this small.
+
+## The test set
+
+- ${o.total} short demands in [data/eval-demands.tsv](../data/eval-demands.tsv), written and labelled by hand. They are **synthetic, and written by the same team that built the matcher**. Real students will write things we did not think of.
+- They cover typos, Hinglish, mixed sizes, indirect wishes ("something warm with a hood"), near misses (a t-shirt is not a hoodie, a lunchbox is not a flask) and noise.
+- Half (${o.tune}) chose the weights and thresholds. The other half (${o.test}) was kept back, and every figure below comes from it. Both halves have the same mix of products and styles.
+- ${o.testWithPool} of the ${o.test} belong in one of the four open pools. The rest belong in none, and sending one of those to a pool is an error.
+
+## The three methods
+
+1. **${NAME.keyword}.** Synonyms, typo tolerance and a rule for which noun is the product. It is the same product reader the app uses, not a weak stand-in.
+2. **${NAME.embedding}.** all-MiniLM-L6-v2 turns each message into 384 numbers; the nearest pool wins if it is close enough.
+3. **${NAME.hybrid}.** ${o.tuning.weights.cos} × meaning + ${o.tuning.weights.product} × same product (minus if it is a different one) + ${o.tuning.weights.attr} × shared details. A message joins a pool at ${o.tuning.match} or more.
+
+## Sending a message to the right pool
+
+${table(["Method", "Precision", "Recall", "F1", "95% range of F1", "Right pool", "Wrong pool", "Missed"], m.map(([k, v]) => [NAME[k], n(v.routing.precision), n(v.routing.recall), n(v.routing.f1), span(v.routing.f1ci), `${v.routing.tp} of ${o.testWithPool}`, String(v.routing.fp), String(v.routing.fn)]))}
+
+A message sent to the wrong pool counts twice, as one wrong and one missed. The ranges come from 2,000 bootstrap resamples. On the same resamples, the combined method minus keywords is **${sign(o.hybridMinusKeyword[0])} to ${sign(o.hybridMinusKeyword[1])}**, which includes zero. Minus meaning alone it is ${sign(o.hybridMinusEmbedding[0])} to ${sign(o.hybridMinusEmbedding[1])}.
+
+Keywords have the best precision. If a wrong match cost far more than a missed one, keywords alone would be the better choice.
+
+## Grouping from nothing
+
+Here the pools are forgotten and each method groups the ${o.test} messages by itself. Every pair of messages is checked: should these two be together, and are they? ARI is the adjusted Rand index, where 0 is chance and 1 is perfect.
+
+${table(["Method", "Pair precision", "Pair recall", "Pair F1", "ARI"], m.map(([k, v]) => [NAME[k], n(v.clustering.precision), n(v.clustering.recall), n(v.clustering.f1), n(v.clustering.ari)]))}
+
+## Where each method wins
+
+${table(["Kind of message", "Messages", ...m.map(([k]) => NAME[k])], Object.keys(STYLE).map((s) => [STYLE[s], String(h.byStyle[s].n), ...m.map(([, v]) => { const top = Math.max(...m.map(([, x]) => x.byStyle[s].correct)); return v.byStyle[s].correct === top ? `**${v.byStyle[s].correct}**` : String(v.byStyle[s].correct); })]))}
+
+Keywords win on typos, because we listed the common ones, and on near misses. Meaning wins on indirect wishes, which often name no product.
+
+## Every mistake the app's method made
+
+${table(["Message", "Belongs in", "Was sent to"], o.hybridErrors.map((e: any) => [e.text.replace(/\|/g, "/"), POOL[e.expected] ?? "no pool", POOL[e.got] ?? "no pool"]), "---")}
+
+We did not adjust anything after seeing these.
+
+## A check on the demo data
+
+All ${o.demoMessages.total.toLocaleString("en-IN")} messages in the demo go through the same matcher: ${o.demoMessages.right.toLocaleString("en-IN")} land where they should, ${o.demoMessages.missed} ${o.demoMessages.missed === 1 ? "finds" : "find"} no pool and ${o.demoMessages.wrongPool || "none"} ${o.demoMessages.wrongPool > 1 ? "go" : "goes"} to a wrong one. This is **not** evidence of quality. The messages were generated from templates and the pools were built from them. It only shows that nothing is broken.
+
+## What this does not show
+
+- How it does on real messages. The first thing a pilot must do is collect some and label them.
+- Products outside the lists. The product reader knows a fixed catalogue; for anything else only meaning is left, which is the weaker method.
+- Other languages. The model was trained mostly on English. Hinglish in Latin letters works here because our lists carry it, and Hindi in Devanagari has not been tested.
+- Scale. Four pools are easy to tell apart. Four hundred would not be.
+`;
 }

@@ -57,16 +57,20 @@ export function TourProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!step) return;
     let el: Element | null = null, tries = 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, hands = ["wheel", "touchmove", "pointerdown", "keydown"];
+    const place = () => { if (step.target === "hero") scrollTo({ top: 0 }); else el!.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }); };
+    // What sits above may still be loading and push the subject away. Follow it until someone takes over.
+    const follow = new ResizeObserver(place), letGo = () => follow.disconnect();
     const find = () => {
       el = document.querySelector(`[data-tour="${step.target}"]`);
       if (!el) { if (tries++ < 60) timer = setTimeout(find, 100); return; }
       el.setAttribute("data-spot", "");
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (step.target === "hero") scrollTo({ top: 0 }); else el.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+      follow.observe(document.body); // reports once at the start, which makes the first move
+      for (const h of hands) addEventListener(h, letGo, { passive: true });
     };
     let timer = setTimeout(find, 60);
     next.current?.focus({ preventScroll: true });
-    return () => { clearTimeout(timer); el?.removeAttribute("data-spot"); };
+    return () => { clearTimeout(timer); letGo(); for (const h of hands) removeEventListener(h, letGo); el?.removeAttribute("data-spot"); };
   }, [step, pathname]);
 
   useEffect(() => {

@@ -43,7 +43,7 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const dots = (colour: string, alpha: number, keep: (i: number) => boolean) => {
         g.fillStyle = css.getPropertyValue(colour); g.globalAlpha = alpha; g.beginPath();
-        XY.forEach(([x, y], i) => { if (keep(i)) { const px = (x / 1000) * w, py = (y / 1000) * h; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } });
+        XY.forEach(([x, y], i) => { if (keep(i)) { const px = r + (x / 1000) * (w - 2 * r), py = r + (y / 1000) * (h - 2 * r); g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } });
         g.fill();
       };
       dots("--soft", 0.6, (i) => poolOfRow(i) !== lit || lit === null);

@@ -1,6 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Check, Minus, Play } from "lucide-react";
+import { preloadModel } from "@/ai/engine";
+import { preloadPages } from "@/pages";
 import { useTour } from "@/demo/context";
 import evaluation from "@/data/evaluation.json";
 import scoreData from "@/data/landing-scores.json";
@@ -150,6 +152,19 @@ function TryIt() {
   );
 }
 
+/** On a computer with a good connection, fetch the model and the other screens once somebody moves, so the demo can lose the Wi-Fi. */
+function useHeadStart() {
+  useEffect(() => {
+    const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!matchMedia("(min-width: 64rem) and (pointer: fine)").matches || net?.saveData || /[23]g/.test(net?.effectiveType ?? "")) return;
+    const events = ["pointermove", "keydown", "wheel"], off = () => events.forEach((e) => removeEventListener(e, go));
+    const go = () => { off(); void preloadModel(); void preloadPages(); };
+    events.forEach((e) => addEventListener(e, go, { passive: true }));
+    return off;
+  }, []);
+}
+
 export default function Landing() {
+  useHeadStart();
   return <><Hero /><Story /><Words /><Tested /><Compare /><TryIt /></>;
 }

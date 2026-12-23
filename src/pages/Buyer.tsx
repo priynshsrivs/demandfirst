@@ -53,7 +53,7 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
           <p className="flex items-center gap-2 font-medium text-good"><Check className="size-5" aria-hidden />Match, score <span className="num text-lg">{result.match.score.toFixed(2)}</span></p>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_5rem] gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
             <div>
-              <h2 className="display-2 text-[clamp(1.9rem,1.5rem+1.6vw,2.7rem)]">{formatNum(pool.buyers)} people want this too.</h2>
+              <h2 tabIndex={-1} className="display-2 text-[clamp(1.9rem,1.5rem+1.6vw,2.7rem)]">{formatNum(pool.buyers)} people want this too.</h2>
               <p className="mt-2 text-soft"><Link to={`/pools/${pool.id}`} className="link">{pool.title}</Link>, target {formatNum(pool.target)} {pool.units}</p>
             </div>
             <Flat icon={pool.icon} className="h-auto w-full" />
@@ -68,7 +68,7 @@ function Result({ demand, result, onJoin }: { demand: Demand; result: MatchResul
       ) : (
         <div className="border border-ink bg-surface p-5 sm:p-6">
           <p className="flex items-center gap-2 font-medium text-soft"><Minus className="size-5" aria-hidden />No match</p>
-          <h2 className="display-2 mt-3 text-[clamp(1.9rem,1.5rem+1.6vw,2.7rem)]">You are the first to ask.</h2>
+          <h2 tabIndex={-1} className="display-2 mt-3 text-[clamp(1.9rem,1.5rem+1.6vw,2.7rem)]">You are the first to ask.</h2>
           <p className="mt-2 max-w-[52ch] text-soft">{pool && close ? <>The closest pool is {pool.title}, at <span className="num text-ink">{close.score.toFixed(2)}</span>. A match needs {result.threshold.toFixed(2)}.</> : "There are no open pools to compare with."}</p>
           <div className="mt-5"><Button size="lg" onClick={() => void start()} disabled={!!demand.poolId}>Start a pool</Button></div>
           <p className="mt-3 text-sm text-soft">Your first few words become the pool's public title. Do not put personal details in them.</p>
@@ -123,7 +123,7 @@ export default function Buyer() {
   const demands = useStore((s) => s.demands);
   const shared = useMode() === "live";
   const view = useTourView();
-  const resultBox = useRef<HTMLDivElement>(null);
+  const resultBox = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null), asker = useRef<Element | null>(null);
   useEffect(() => { void preloadModel(); }, []);
 
   const submit = async (d: { text: string; limit: number; qty: number; place: PlaceName }, reveal = true) => {
@@ -135,11 +135,22 @@ export default function Buyer() {
     try {
       const saved = await api.postDemand(d);
       setDemand(saved);
+      asker.current = reveal ? document.activeElement : null;
       await run(saved.text, saved.limit);
-      if (reveal && innerWidth < 1024) resultBox.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     } catch (x) { setErrors({ limit: (x as Error).message }); }
   };
   const fill = (x: (typeof EXAMPLES)[number]) => { setText(x.text); setLimit(String(x.limit)); setPlace(x.place); setQty("1"); setErrors({}); void submit({ ...x, qty: 1 }); };
+
+  // Take the reader to the answer, unless they have moved on to something else while it was worked out.
+  useEffect(() => {
+    if (phase.kind !== "done" || !asker.current) return;
+    const stayed = [asker.current, document.body].includes(document.activeElement!);
+    asker.current = null;
+    if (!stayed) return;
+    resultBox.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    if (innerWidth < 1024) resultBox.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [phase]);
+  useEffect(() => { form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [errors]);
 
   // The guided demo fills in the form and asks the real model.
   const script = view?.demand;
@@ -156,7 +167,7 @@ export default function Buyer() {
       <PageHead title="What do you want made?">Say it your own way: English, Hinglish, typos and all. You pay nothing now, and never more than the limit you set.</PageHead>
       <SeatNotice need="buyer" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 pb-12 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <form data-tour="form" onSubmit={(e: FormEvent) => { e.preventDefault(); void submit({ text, limit: Number(limit), qty: Number(qty), place }); }} className="grid h-fit grid-cols-2 gap-4 lg:sticky lg:top-20" noValidate>
+        <form ref={form} data-tour="form" onSubmit={(e: FormEvent) => { e.preventDefault(); void submit({ text, limit: Number(limit), qty: Number(qty), place }); }} className="grid h-fit grid-cols-2 gap-4 lg:sticky lg:top-20" noValidate>
           <Textarea label="Your demand" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_TEXT} error={errors.text} placeholder="Navy hoodie with our college name, size L" className="col-span-2" />
           <Input label="Most you would pay, each" prefix="₹" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" error={errors.limit} hint={suggested ? <button type="button" className="link" onClick={() => setLimit(String(suggested))}>Use {formatINR(suggested)} from your text</button> : "Fee included"} />
           <Select label="Quantity" value={qty} onChange={(e) => setQty(e.target.value)}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select>

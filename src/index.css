@@ -108,9 +108,14 @@
 
 @keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 .enter { animation: sheet-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* Messages sit above the bar at the bottom, clear of the heading. The guided demo owns the bottom, so then they move up. */
+.toasts { position: fixed; z-index: 60; inset-inline: 0.75rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; }
+@media (min-width: 40rem) { .toasts { left: auto; right: 1.25rem; align-items: flex-end; } }
+@media (min-width: 64rem) { .toasts { bottom: 1.25rem; } }
+html:has(.tour) .toasts { bottom: auto; top: 4.5rem; }
 .toast { animation: toast-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .scan { position: relative; overflow: hidden; background: var(--tint); }
 .scan::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--accent); opacity: 0.28; animation: scan 1.3s ease-in-out infinite; }
