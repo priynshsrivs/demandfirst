@@ -5,7 +5,7 @@ import { detectProduct, extractAttributes, type Attributes } from "./attributes.
 import { embed, nearest } from "./engine.ts";
 import mapPoints from "../data/map-points.json" with { type: "json" };
 import seedProfiles from "./profiles.json" with { type: "json" };
-import { buildProfile, MATCH_THRESHOLD, scorePools, WEIGHTS, type PoolProfile, type PoolScore } from "./scoring.ts";
+import { buildProfile, MATCH_THRESHOLD, productAgreement, scorePools, WEIGHTS, type PoolProfile, type PoolScore } from "./scoring.ts";
 import { isOpen } from "../data/pricing.ts";
 import type { Pool } from "../data/types.ts";
 
@@ -46,13 +46,18 @@ async function profilesFor(pools: Pool[]): Promise<PoolProfile[]> {
 
 const titleOf = (pools: Pool[], id: string) => pools.find((p) => p.id === id)?.title ?? "that pool";
 
+/** "a hoodie", "an umbrella", "footwear" */
+export const oneOf = (product: string) => (/^(?:trousers|footwear|audio|bedding|personal care|sports gear)$/.test(product) ? product : `${/^[aeiou]/.test(product) ? "an" : "a"} ${product}`);
+/** What a message turned down, when it named nothing else and matched nothing: "a hoodie or a t-shirt". */
+export const onlyRefused = (r: MatchResult) => (!r.match && !r.attrs.product && r.attrs.refused.length ? r.attrs.refused.map(oneOf).join(" or ") : null);
+
 function explain(top: PoolScore, attrs: Attributes, pools: Pool[], method: MatchResult["method"]): Reason[] {
   const pool = pools.find((p) => p.id === top.poolId)!;
   const r: Reason[] = [];
   if (method === "model") r.push({ label: "Meaning", detail: `${top.cos.toFixed(2)} similar to the average demand in this pool`, points: WEIGHTS.cos * top.cos });
-  if (top.product === 1) r.push({ label: "Product", detail: `both ask for a ${attrs.product}`, points: WEIGHTS.product });
-  else if (top.product === -1) r.push({ label: "Product", detail: `you asked for a ${attrs.product}, this pool makes a ${pool.product}`, points: -WEIGHTS.product });
-  else r.push({ label: "Product", detail: "no product word I know, so meaning decides", points: 0 });
+  if (top.product === 1) r.push({ label: "Product", detail: `both ask for ${oneOf(attrs.product!)}`, points: WEIGHTS.product });
+  else if (top.product === -1) r.push({ label: "Product", detail: attrs.product ? `you asked for ${oneOf(attrs.product)}, this pool makes ${oneOf(pool.product)}` : `you turned down ${oneOf(pool.product)}`, points: -WEIGHTS.product });
+  else r.push({ label: "Product", detail: attrs.refused.length ? "you turned one down and named no other, so meaning decides" : "no product word on our list, so meaning decides", points: 0 });
   const shared = top.shared.filter((t) => !t.startsWith("product:")).map((t) => t.split(":")[1]);
   r.push({ label: "Details", detail: shared.length ? `also common here: ${shared.join(", ")}` : "no other shared details", points: WEIGHTS.attr * top.attr });
   return r;
@@ -63,7 +68,7 @@ async function scoreText(text: string, pools: Pool[], profiles: PoolProfile[], l
   const e = await embed([text]);
   if (e) return { attrs, vec: e.vecs[0], ms: e.ms, method: "model" as const, scores: scorePools({ vec: e.vecs[0], attrs }, profiles) };
   // Fallback: the product rule alone. Measured as "keywords" in the evaluation.
-  const scores = pools.map((p): PoolScore => { const same = !!attrs.product && attrs.product === p.product; return { poolId: p.id, score: same ? 1 : 0, cos: 0, attr: 0, product: !attrs.product ? 0 : same ? 1 : -1, shared: [] }; }).sort((a, b) => b.score - a.score);
+  const scores = pools.map((p): PoolScore => { const product = productAgreement(attrs, p) as -1 | 0 | 1; return { poolId: p.id, score: product === 1 ? 1 : 0, cos: 0, attr: 0, product, shared: [] }; }).sort((a, b) => b.score - a.score);
   return { attrs, vec: null, ms: 0, method: "keywords" as const, scores };
 }
 
@@ -106,8 +111,9 @@ export async function whatIfs(r: MatchResult, allPools: Pool[]): Promise<WhatIf[
     const s = await scoreText(text, pools, profiles), top = s.scores[0], ok = !!top && top.score >= MATCH_THRESHOLD;
     out.push({ change, text, matched: ok, outcome: ok ? `Matches ${titleOf(pools, top.poolId)} at ${top.score.toFixed(2)}` : `No match: best is ${titleOf(pools, top.poolId)} at ${top.score.toFixed(2)}, needs ${MATCH_THRESHOLD.toFixed(2)}` });
   };
-  const word = productWord(r.text);
-  if (r.match) {
+  const word = productWord(r.text), refused = onlyRefused(r);
+  if (refused) for (const p of r.attrs.refused) await run(`you did want ${oneOf(p)}`, oneOf(p));
+  else if (r.match) {
     const product = pools.find((p) => p.id === r.match!.poolId)!.product;
     if (word) {
       const other = SWAPS[product] ?? "umbrella";

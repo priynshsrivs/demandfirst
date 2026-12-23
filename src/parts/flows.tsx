@@ -139,7 +139,7 @@ export function PayDialog({ pool, m, onClose }: { pool: Pool; m: Membership; onC
 export function ReceiptView({ receipt, deposit }: { receipt: Receipt; deposit: boolean }) {
   return (
     <div className="max-w-md border border-edge bg-surface px-5 pb-4 pt-4">
-      <p className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden />Paid, simulated</span><span className="num text-soft">{receipt.ref}</span></p>
+      <p className="mb-2 flex items-baseline justify-between gap-3 text-sm"><span className="flex items-baseline gap-1.5 font-medium text-good"><Check className="size-4 self-center" aria-hidden />Paid, simulated</span><span className="num text-soft">{receipt.ref}</span></p>
       <Lines label={`Receipt ${receipt.ref}`} total={formatINR(receipt.total)} rows={[[`${receipt.qty} × ${formatINR(receipt.unitPrice)} to the manufacturer`, formatINR(receipt.goods)], ["DemandFirst fee, 5%", formatINR(receipt.fee)]]} />
       {deposit && <p className="mt-3 text-sm text-soft">Your {formatINR(DEPOSIT)} commitment is returned.</p>}
     </div>

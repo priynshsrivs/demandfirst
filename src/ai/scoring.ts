@@ -30,10 +30,12 @@ export function centroid(vs: ArrayLike<number>[]): Float32Array {
   return c;
 }
 
-/** +1 same product, -1 different products, 0 when either is unknown. */
-export function productAgreement(a: string | null, b: string | null) {
-  if (!a || !b) return 0;
-  return a === b ? 1 : -1;
+type Stance = { product: string | null; refused?: string[] };
+/** +1 same product, -1 different products or one that is turned down, 0 when either is unknown. */
+export function productAgreement(a: Stance, b: Stance) {
+  if ((b.product && a.refused?.includes(b.product)) || (a.product && b.refused?.includes(a.product))) return -1;
+  if (!a.product || !b.product) return 0;
+  return a.product === b.product ? 1 : -1;
 }
 
 export function jaccard(a: Iterable<string>, b: Iterable<string>) {
@@ -48,7 +50,7 @@ export function jaccard(a: Iterable<string>, b: Iterable<string>) {
 export function pairScore(a: DemandVec, b: DemandVec, w: Weights = WEIGHTS) {
   return w.cos * cosine(a.vec, b.vec)
     + w.attr * jaccard(attributeTokens(a.attrs), attributeTokens(b.attrs))
-    + w.product * productAgreement(a.attrs.product, b.attrs.product);
+    + w.product * productAgreement(a.attrs, b.attrs);
 }
 
 /** What a pool looks like to the matcher. Built once from its members. */
@@ -90,7 +92,7 @@ export function scorePools(d: Pick<DemandVec, "vec" | "attrs">, pools: PoolProfi
       const cos = cosine(d.vec, p.centroid);
       const shared = mine.filter((t) => t in p.tokens);
       const attr = mine.length ? shared.length / mine.length : 0;
-      const product = productAgreement(d.attrs.product, p.product) as -1 | 0 | 1;
+      const product = productAgreement(d.attrs, p) as -1 | 0 | 1;
       return { poolId: p.poolId, cos, attr, product, shared, score: w.cos * cos + w.attr * attr + w.product * product };
     })
     .sort((a, b) => b.score - a.score);

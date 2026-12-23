@@ -17,7 +17,7 @@ const PRODUCT_POOL = POOL_OF;
 
 function rng(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-interface Item { label: string; style: string; text: string; pool: string | null; vec: Float32Array; tokens: string[]; product: string | null; split: "tune" | "test" }
+interface Item { label: string; style: string; text: string; pool: string | null; vec: Float32Array; tokens: string[]; product: string | null; refused: string[]; split: "tune" | "test" }
 const rows = readFileSync("data/eval-demands.tsv", "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
 const corpus = JSON.parse(readFileSync("src/data/corpus.json", "utf8")) as { pools: string[]; rows: [number, string, number, number, number, number][] };
 const [evalVecs, corpusVecs] = await Promise.all([embedAll(rows.map((r) => r[2])), Promise.resolve()]).then(async ([a]) => [a, await embedAll(corpus.rows.map((r) => r[1]))]);
@@ -35,7 +35,7 @@ for (const ids of groups.values()) {
 }
 rows.forEach(([label, style, text], i) => {
   const a = extractAttributes(text);
-  items.push({ label, style, text, pool: POOL_OF[label] ?? null, vec: evalVecs[i], tokens: attributeTokens(a), product: a.product, split: splitOf[i] });
+  items.push({ label, style, text, pool: POOL_OF[label] ?? null, vec: evalVecs[i], tokens: attributeTokens(a), product: a.product, refused: a.refused, split: splitOf[i] });
 });
 
 const members: DemandVec[] = corpus.rows.map((r, i) => ({ id: String(i), text: r[1], attrs: extractAttributes(r[1], r[2] || null), vec: corpusVecs[i] }));
@@ -46,7 +46,7 @@ const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => { let s = 0, n = 0; 
 const parts = new Map(items.map((it) => [it, profiles.map((p) => ({
   pool: p.poolId, cos: dot(it.vec, p.centroid),
   attr: it.tokens.length ? it.tokens.filter((t) => t in p.tokens).length / it.tokens.length : 0,
-  product: productAgreement(it.product, p.product),
+  product: productAgreement(it, p),
 }))]));
 const route = (it: Item, w: Weights, t: number) => {
   let best: string | null = null, bs = -Infinity;
@@ -82,7 +82,7 @@ function pairs(xs: Item[]) {
   if (!c) {
     const n = xs.length, m = (n * (n - 1)) / 2;
     c = { cos: new Float32Array(m), attr: new Float32Array(m), prod: new Float32Array(m) };
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const k = idx(n, i, j); c.cos[k] = dot(xs[i].vec, xs[j].vec); c.attr[k] = jaccard(xs[i].tokens, xs[j].tokens); c.prod[k] = productAgreement(xs[i].product, xs[j].product); }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const k = idx(n, i, j); c.cos[k] = dot(xs[i].vec, xs[j].vec); c.attr[k] = jaccard(xs[i].tokens, xs[j].tokens); c.prod[k] = productAgreement(xs[i], xs[j]); }
     pairCache.set(key, c);
   }
   return c;

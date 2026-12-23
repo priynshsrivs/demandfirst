@@ -78,7 +78,7 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
     <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 gap-y-4 border-t border-edge py-6 first:border-t-0 first:pt-0 md:grid-cols-[5rem_minmax(0,1fr)_auto]">
       <Flat icon={pool.icon} className="h-auto w-full" />
       <div className="min-w-0">
-        <div className="flex flex-wrap gap-x-4 gap-y-1"><Status pool={pool} /><Countdown until={pool.closesAt} className="text-sm text-soft" /></div>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><Status pool={pool} /><Countdown until={pool.closesAt} className="text-sm text-soft" /></div>
         <h3 className="display-3 mt-1.5"><Link to={`/pools/${pool.id}`} className="hover:underline">{pool.title}</Link></h3>
         <Tape value={units} target={pool.target} unit={pool.units} className="mt-3 max-w-xl" />
         <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
@@ -87,7 +87,7 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
           {mine && <Figure value={<>{formatINR(mine.quote.price)} <span className={cn("text-lg", mine.rank === 1 ? "text-good" : "text-warn")}>#{mine.rank}</span></>}>your bid and rank</Figure>}
         </dl>
       </div>
-      <div className="col-start-2 self-center md:col-start-3"><Button kind={mine ? "line" : "solid"} onClick={onBid} aria-label={`${mine ? "Lower your bid" : "Bid"} on ${pool.title}`}>{mine ? <><ArrowDown aria-hidden />Lower bid</> : "Bid"}</Button></div>
+      <div className="col-start-2 self-center md:col-start-3"><Button kind={mine ? "line" : "solid"} className="max-sm:w-full" onClick={onBid} aria-label={`${mine ? "Lower your bid" : "Bid"} on ${pool.title}`}>{mine ? <><ArrowDown aria-hidden />Lower bid</> : "Bid"}</Button></div>
     </li>
   );
 }

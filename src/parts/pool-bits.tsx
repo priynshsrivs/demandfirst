@@ -17,7 +17,7 @@ export function PoolRow({ pool, children }: { pool: Pool; children?: React.React
     <li className="grid grid-cols-[4rem_minmax(0,1fr)] gap-x-4 gap-y-4 border-t border-edge py-6 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-x-7 lg:grid-cols-[6.5rem_minmax(0,1.25fr)_minmax(0,1fr)]">
       <Flat icon={pool.icon} className="size-16 sm:size-26 lg:row-span-1" />
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <Status pool={pool} />
           {isOpen(pool) && <Countdown until={pool.closesAt} className="text-sm text-soft" />}
         </div>
@@ -30,9 +30,9 @@ export function PoolRow({ pool, children }: { pool: Pool; children?: React.React
         </div>
         <Tape value={units} target={pool.target} unit={pool.units} className="mt-2" />
         <dl className="mt-3 flex flex-wrap gap-x-7 gap-y-1 text-sm text-soft">
-          <div className="flex gap-1.5"><dt>Ceiling</dt><dd className="num text-base text-ink">{formatINR(pool.ceiling)}</dd></div>
-          <div className="flex gap-1.5"><dt>{pool.award ? "Accepted bid" : "Best bid"}</dt><dd className="num text-base text-ink">{pool.award ? formatINR(pool.award.price) : best ? formatINR(best.quote.price) : "none yet"}</dd></div>
-          {best && <div className="flex gap-1.5"><dt>Buyer pays</dt><dd className="num text-base text-ink">{formatINR(allIn(pool.award?.price ?? best.quote.price))}</dd></div>}
+          <div className="flex items-baseline gap-1.5"><dt>Ceiling</dt><dd className="num text-base text-ink">{formatINR(pool.ceiling)}</dd></div>
+          <div className="flex items-baseline gap-1.5"><dt>{pool.award ? "Accepted bid" : "Best bid"}</dt><dd className="num text-base text-ink">{pool.award ? formatINR(pool.award.price) : best ? formatINR(best.quote.price) : "none yet"}</dd></div>
+          {best && <div className="flex items-baseline gap-1.5"><dt>Buyer pays</dt><dd className="num text-base text-ink">{formatINR(allIn(pool.award?.price ?? best.quote.price))}</dd></div>}
         </dl>
         {children}
       </div>

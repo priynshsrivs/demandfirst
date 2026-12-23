@@ -183,8 +183,9 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
     const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) kick(); }, { rootMargin: "20% 0px" });
     const onScroll = () => { if (near) kick(); };
     paints(); relayout();
-    void document.fonts.load("500 14px Archivo").then(relayout);
-    const ro = new ResizeObserver(relayout); ro.observe(el);
+    if (!document.fonts.check("500 14px Archivo")) void document.fonts.load("500 14px Archivo").then(relayout);
+    // The observer also reports once at the start, when there is nothing new to lay out.
+    const ro = new ResizeObserver(() => { const box = el.getBoundingClientRect(); if (box.width !== sw || box.height !== sh) relayout(); }); ro.observe(el);
     const mo = new MutationObserver(() => { paints(); draw(Math.max(0, cur)); }); mo.observe(document.documentElement, { attributeFilter: ["class"] });
     io.observe(track.current!.parentElement!);
     addEventListener("scroll", onScroll, { passive: true });

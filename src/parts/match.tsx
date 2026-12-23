@@ -2,13 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Check, Loader2, X } from "lucide-react";
 import { attributeTokens } from "@/ai/attributes";
 import { retryModel, useEngineStatus } from "@/ai/engine";
-import { findPool, whatIfs, type MatchResult, type WhatIf } from "@/ai/match";
+import { findPool, oneOf, whatIfs, type MatchResult, type WhatIf } from "@/ai/match";
 import { WEIGHTS } from "@/ai/scoring";
 import { store, useStore } from "@/data/store";
 import { cn, formatINR } from "@/lib/utils";
 import { corpusTexts } from "./DemandMap";
-
-const mb = (n: number) => (n / 1e6).toFixed(0);
 
 /** Always says which matcher is running, and why if it is not the model. */
 export function ModelStatus({ className }: { className?: string }) {
@@ -16,11 +14,11 @@ export function ModelStatus({ className }: { className?: string }) {
   return (
     <p role="status" className={cn("flex items-start gap-2 text-sm text-soft [&>svg]:mt-0.5 [&>svg]:shrink-0", className)}>
       {s.phase === "ready" && <><Check className="size-4 text-good" aria-hidden /><span>Language model ready. It runs on this device; your text is not sent anywhere for matching.</span></>}
-      {s.phase === "idle" && <>The language model loads when you first need it (38 MB, once).</>}
+      {s.phase === "idle" && <>The language model loads when you first need it. It is about 20 MB, once.</>}
       {s.phase === "loading" && (
         <>
           <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
-          <span>Loading the language model: <span className="num text-base text-ink">{mb(s.loaded)} of {s.total > 1 ? mb(s.total) : "38"} MB</span></span>
+          {s.total > 1 && s.loaded >= s.total ? <span>Starting the language model</span> : <span>Loading the language model<span aria-hidden>: <span className="num text-base text-ink">{Math.floor((100 * s.loaded) / Math.max(s.total, 1))}%</span></span></span>}
         </>
       )}
       {s.phase === "failed" && <><X className="size-4 text-bad" aria-hidden /><span>The model could not load ({s.reason}). Using keyword matching instead. <button type="button" onClick={retryModel} className="link">Try the model again</button></span></>}
@@ -48,6 +46,11 @@ export function useMatcher() {
   }, []);
   const clear = useCallback(() => { turn.current++; setPhase({ kind: "idle" }); }, []);
   return { phase, run, clear };
+}
+
+/** One message is one product. Says so when a second one was left out. */
+export function AlsoNamed({ result, className }: { result: MatchResult; className?: string }) {
+  return result.attrs.also ? <p className={cn("text-soft", className)}>You also named {oneOf(result.attrs.also)}. One message is one product, so send that one on its own.</p> : null;
 }
 
 const signed = (n: number) => `${n < 0 ? "-" : "+"}${Math.abs(n).toFixed(2)}`;
@@ -139,6 +142,7 @@ export function ReadAs({ result }: { result: MatchResult }) {
   const by = new Map<string, string[]>();
   for (const t of attributeTokens(result.attrs)) { const [k, v] = t.split(":"); by.set(k, [...(by.get(k) ?? []), v]); }
   const rows: [string, ReactNode][] = [...by].map(([k, v]) => [NAME[k] ?? k, v.join(", ")]);
+  if (result.attrs.refused.length) rows.push(["Turned down", result.attrs.refused.join(", ")]);
   if (result.attrs.priceCeiling) rows.push(["Limit", <span key="l" className="num text-base">{formatINR(result.attrs.priceCeiling)}</span>]);
   if (!rows.length) return <p className="text-[0.9375rem] text-soft">No product, size or colour named. The match rests on meaning alone.</p>;
   return <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-[0.9375rem]">{rows.map(([k, v]) => <div key={k} className="flex gap-1.5"><dt className="text-soft">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>;

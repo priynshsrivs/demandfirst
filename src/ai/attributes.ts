@@ -4,6 +4,10 @@
 
 export interface Attributes {
   product: string | null;
+  /** products named only to turn them down: "not a hoodie" */
+  refused: string[];
+  /** a second product asked for in the same message, which is left out */
+  also: string | null;
   category: string;
   sizes: string[];
   colours: string[];
@@ -13,9 +17,10 @@ export interface Attributes {
   campus: string | null;
 }
 
+const escape = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 /** product -> category and the words people use for it. A general campus shopping list, not only our pools. */
 const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
-  hoodie: ["Apparel", "hoodie", "hoodies", "hoody", "hooded sweatshirt", "sweatshirt", "sweatshirts", "pullover", "hooded"],
+  hoodie: ["Apparel", "hoodie", "hoodies", "hoody", "hooded sweatshirt", "sweatshirt", "sweatshirts", "pullover", "hooded", "hudi", "hudie", "huddie"],
   "t-shirt": ["Apparel", "t-shirt", "t-shirts", "tshirt", "tshirts", "t shirt", "tee", "tees", "polo"],
   jacket: ["Apparel", "jacket", "jackets", "windcheater", "blazer", "raincoat"],
   "lab coat": ["Apparel", "lab coat", "lab coats", "labcoat", "apron"],
@@ -23,7 +28,7 @@ const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   trousers: ["Apparel", "track pants", "trackpants", "joggers", "shorts", "trousers", "jeans"],
   cap: ["Apparel", "cap", "caps", "beanie"],
   footwear: ["Apparel", "shoes", "slippers", "sandals", "socks"],
-  bottle: ["Drinkware", "bottle", "bottles", "water bottle", "flask", "flasks", "sipper", "thermos", "tumbler"],
+  bottle: ["Drinkware", "bottle", "bottles", "water bottle", "flask", "flasks", "sipper", "thermos", "tumbler", "botal", "bottal"],
   mug: ["Drinkware", "mug", "mugs", "coffee cup"],
   lunchbox: ["Kitchen", "lunchbox", "lunch box", "lunch boxes", "tiffin", "tiffin box", "dabba"],
   notebook: ["Stationery", "notebook", "notebooks", "note book", "note books", "register", "registers", "notepad", "journal", "copy", "copies"],
@@ -50,7 +55,7 @@ const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   "bottle opener": ["Home", "opener", "bottle opener"],
 };
 const FORMS = Object.entries(PRODUCTS)
-  .flatMap(([product, [, ...forms]]) => forms.map((form) => ({ product, form })))
+  .flatMap(([product, [, ...forms]]) => forms.map((form) => ({ product, form, re: new RegExp(`(?:^|[^a-z0-9])(${escape(form)})(?=$|[^a-z0-9])`, "g") })))
   .sort((a, b) => b.form.length - a.form.length);
 const SINGLE = new Map(FORMS.filter((f) => !/[\s-]/.test(f.form)).map((f) => [f.form, f.product]));
 /** Real words one letter away from a product word. */
@@ -75,42 +80,75 @@ function fuzzyProduct(word: string): string | null {
   return null;
 }
 
-const escape = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 const has = (text: string, phrase: string) => new RegExp(`(^|[^a-z0-9])${escape(phrase)}($|[^a-z0-9])`, "i").test(text);
 
+interface Named { product: string; start: number; end: number }
 /** The last product named in a phrase: "bottle opener keychain" is a keychain. */
-function headOf(phrase: string): string | null {
-  let best: { end: number; len: number; product: string } | null = null;
-  for (const { product, form } of FORMS) {
-    const re = new RegExp(`(?:^|[^a-z0-9])(${escape(form)})(?=$|[^a-z0-9])`, "g");
+function headOf(phrase: string): Named | null {
+  let best: Named | null = null;
+  for (const { product, form, re } of FORMS) {
     for (let m = re.exec(phrase); m; m = re.exec(phrase)) {
-      const end = m.index + m[0].length;
-      if (!best || end > best.end || (end === best.end && form.length > best.len)) best = { end, len: form.length, product };
+      const end = m.index + m[0].length, start = end - form.length;
+      if (!best || end > best.end || (end === best.end && start < best.start)) best = { product, start, end };
     }
   }
   for (const m of phrase.matchAll(/[a-z]+/g)) {
     const end = m.index + m[0].length;
     if (best && end <= best.end) continue;
     const product = fuzzyProduct(m[0]);
-    if (product) best = { end, len: m[0].length, product };
+    if (product) best = { product, start: m.index, end };
   }
-  return best?.product ?? null;
+  return best;
 }
 
+const PHRASES = /([,;:.!?()]|\b(?:for|with|to|that|which|like|on|in|from|so|and|but|ke liye|ke saath|ke andar)\b)/;
+/** Words just before a product that turn it down: "I hate hoodies", "not a hoodie". Only articles may stand between, so "not too thick hoodie" still asks for one. */
+const TURNED_DOWN = /(?:^|[^a-z])(?:hates?|dislikes?|except|instead of|rather than|other than|no|not|(?:do not|don't|dont|never|no longer|not) (?:want|need|like|wear|use|buy|wanting))\s+(?:(?:an?|the|any|another|more|vit|college|campus)\s+)*(?:\S+ (?:or|nor) (?:an?\s+)?)?$/;
+/** "I have no hoodie" and "why not a hoodie" are wishes. */
+const A_WISH = /\b(?:why not|(?:have|has|had|got|is|there's) no)\s+(?:\S+\s+)?$/;
+/** The same in Hinglish, where it follows: "hoodie nahi chahiye". "Hoodie nahi hai", I have none, is a wish. */
+const TURNED_DOWN_AFTER = /^\s*(?:(?:nahi|nahin|nhi)(?:\s+(?:chahiye|chaiye|chahie|lena|mangta)\b|\s*$)|(?:is |are )?not (?:needed|wanted|required)\b)/;
+/** "Not a hoodie with a zip" turns down the zip. */
+const QUALIFIED = /^(?:that|which|with|like|on|in|from)$/;
+
 /**
- * Which product is being asked for? Reads phrase by phrase and takes the head
- * noun, so "cover for my keyboard" is a cover and "bottle of sunscreen" is not
- * a bottle. Returns null when no known product is named.
+ * Which product is asked for, and which are turned down? Reads phrase by phrase
+ * and takes the head noun, so "cover for my keyboard" is a cover and "bottle of
+ * sunscreen" is not a bottle. Product is null when no known one is asked for.
  */
-export function detectProduct(text: string): string | null {
-  const t = text.toLowerCase().replace(/\bbottles? of (?=[a-z])/g, "").replace(/\b(screw|flip) (cap|top)\b/g, "lid");
-  if (/\b(casio|piano|synth|61 keys|88 keys|music(al)? keyboard)\b/.test(t)) return "musical instrument";
-  const phrases = t.split(/[,;:.!?()]|\b(?:for|with|to|that|which|like|on|in|from|so|and|but|ke liye|ke saath|ke andar)\b/);
-  for (const p of phrases) {
-    const product = headOf(p);
-    if (product) return product;
+function readProducts(text: string): Pick<Attributes, "product" | "refused" | "also"> {
+  const t = text.toLowerCase().replace(/[‘’]/g, "'").replace(/\bbottles? of (?=[a-z])/g, "").replace(/\b(screw|flip) (cap|top)\b/g, "lid")
+    .replace(/\b(?:looking for|interested in)\b/g, "wanting").replace(/\banything but\b/g, "except");
+  if (/\b(casio|piano|synth|61 keys|88 keys|music(al)? keyboard)\b/.test(t)) return { product: "musical instrument", refused: [], also: null };
+  const parts = t.split(PHRASES), refused: string[] = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const here: string[] = [];
+    for (let rest = parts[i], hit = headOf(rest); hit; hit = headOf(rest)) {
+      const before = rest.slice(0, hit.start), product = hit.product;
+      const no = !QUALIFIED.test(parts[i + 1] ?? "") && ((TURNED_DOWN.test(before) && !A_WISH.test(before)) || TURNED_DOWN_AFTER.test(rest.slice(hit.end)));
+      if (!no) return { product, refused: [...new Set([...refused, ...here])].filter((r) => r !== product), also: alsoNamed(t, product) };
+      here.unshift(product);
+      rest = before;
+    }
+    refused.push(...here);
   }
-  return null;
+  return { product: null, refused: [...new Set(refused)], also: null };
+}
+export const detectProduct = (text: string) => readProducts(text).product;
+
+/** "A hoodie and a bottle" asks twice. "Cover for my keyboard and mouse" does not. */
+function alsoNamed(t: string, product: string): string | null {
+  const [first, second] = t.split(/\b(?:and|aur|plus)\b|[&+]/);
+  if (second === undefined || /\b(?:for|with|to|that|which|like|on|in|from|so|ke liye|ke saath|ke andar)\b/.test(first) || !first.split(PHRASES).some((p) => headOf(p)?.product === product)) return null;
+  const other = headOf(second.split(PHRASES)[0])?.product;
+  return other && other !== product ? other : null;
+}
+
+/** Why a message cannot be read at all, or null. The model and the word lists know Latin letters only. */
+export function textProblem(text: string): string | null {
+  const letters = text.match(/[\p{L}\p{M}]/gu)?.length ?? 0, latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  if (letters > 2 && latin * 2 < letters) return "We can only read English letters so far. Write it as you would in a chat, such as “mujhe hoodie chahiye”.";
+  return letters < 3 ? "Write what you want in a few words." : null;
 }
 
 const COLOURS = ["navy", "black", "white", "maroon", "grey", "gray", "blue", "red", "green", "beige", "olive", "yellow", "pink", "brown", "silver"];
@@ -154,7 +192,7 @@ export function readPrice(text: string): number | null {
 
 export function extractAttributes(text: string, budget?: number | null): Attributes {
   const t = text.toLowerCase();
-  const product = detectProduct(text);
+  const { product, refused, also } = readProducts(text);
 
   const sizes = new Set<string>();
   for (const m of text.matchAll(/\bsize\s*(xxxl|xxl|xl|xs|s|m|l)\b/gi)) sizes.add(m[1].toUpperCase());
@@ -169,7 +207,7 @@ export function extractAttributes(text: string, budget?: number | null): Attribu
   const limits = [budget, written].filter((n): n is number => !!n && n > 0);
 
   return {
-    product,
+    product, refused, also,
     category: product ? PRODUCTS[product]?.[0] ?? "Other" : "Other",
     sizes: [...sizes],
     colours: [...new Set(COLOURS.filter((c) => has(t, c)).map((c) => (c === "gray" ? "grey" : c)))],

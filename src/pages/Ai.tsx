@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, Check, Minus } from "lucide-react";
+import { textProblem } from "@/ai/attributes";
 import { preloadModel } from "@/ai/engine";
+import { onlyRefused } from "@/ai/match";
 import { CLUSTER_THRESHOLD, MATCH_THRESHOLD, WEIGHTS } from "@/ai/scoring";
 import evaluation from "@/data/evaluation.json";
 import { useStore } from "@/data/store";
 import { F1Chart, METHODS } from "@/parts/F1Chart";
-import { ModelStatus, Nearest, PoolScores, ReadAs, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
+import { AlsoNamed, ModelStatus, Nearest, PoolScores, ReadAs, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Field";
@@ -21,15 +23,16 @@ function Try() {
   const pools = useStore((s) => s.pools);
   const given = (useLocation().state as { text?: string } | null)?.text ?? "";
   const [text, setText] = useState(given);
-  const { phase, run } = useMatcher();
-  const ask = (t: string) => { if (t.trim().length < 3) return; setText(t); void run(t.trim()); };
+  const [problem, setProblem] = useState<string | null>(null);
+  const { phase, run, clear } = useMatcher();
+  const ask = (t: string) => { const p = textProblem(t); setText(t); setProblem(p); if (p) clear(); else void run(t.trim()); };
   useEffect(() => { void preloadModel(); if (given) ask(given); }, [given]); // eslint-disable-line react-hooks/exhaustive-deps
-  const r = phase.kind === "done" ? phase.result : null, to = pools.find((p) => p.id === r?.match?.poolId);
+  const r = phase.kind === "done" ? phase.result : null, to = pools.find((p) => p.id === r?.match?.poolId), refused = r && onlyRefused(r);
   return (
     <div data-tour="try">
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }} className="flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-end">
-        <Input label="Type any demand" value={text} onChange={(e) => setText(e.target.value)} maxLength={160} placeholder="Misspell it, mix languages, be vague" className="flex-1" />
-        <Button type="submit" disabled={phase.kind === "busy" || text.trim().length < 3}>See where it goes<ArrowRight aria-hidden /></Button>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }} className="flex max-w-3xl flex-col gap-3 sm:flex-row" noValidate>
+        <Input label="Type any demand" value={text} onChange={(e) => setText(e.target.value)} maxLength={160} placeholder="Misspell it, mix languages, be vague" error={problem} className="flex-1" />
+        <Button type="submit" disabled={phase.kind === "busy"} className="sm:mt-[1.625rem] sm:self-start">See where it goes<ArrowRight aria-hidden /></Button>
       </form>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">{TRY.map((t) => <button key={t} type="button" onClick={() => ask(t)} className="link min-h-8 text-left">{t}</button>)}</p>
       <p className="mt-2 text-sm text-soft">A person would send the chai one to the bottles. Our matcher does not, and we left it in.</p>
@@ -38,7 +41,8 @@ function Try() {
       {phase.kind === "error" && <div className="mt-6"><Problem title="Matching stopped" onRetry={() => ask(text)}>{phase.message}</Problem></div>}
       {r && (
         <div className="enter mt-8">
-          <p role="status" className="display-2 max-w-[24ch] text-[clamp(1.8rem,1.4rem+1.8vw,2.8rem)]">{to ? <>Goes to the <span className="text-accent">{to.title}</span> pool.</> : "Goes nowhere yet. No pool is close enough."}</p>
+          <p role="status" className="display-2 max-w-[24ch] text-[clamp(1.8rem,1.4rem+1.8vw,2.8rem)]">{to ? <>Goes to the <span className="text-accent">{to.title}</span> pool.</> : refused ? `Goes nowhere. You turned down ${refused}.` : "Goes nowhere yet. No pool is close enough."}</p>
+          <AlsoNamed result={r} className="mt-3" />
           <p className="mt-2 text-sm text-soft">{r.method === "model" ? `Read by the language model in ${Math.max(1, Math.round(r.ms))} ms on this device.` : "Keyword matching only, because the model could not load."}</p>
           <div className="mt-7 grid gap-x-12 gap-y-9 md:grid-cols-2">
             <div><h3 className="display-4 mb-1">Why</h3><ScoreSum result={r} /></div>
@@ -80,7 +84,7 @@ export default function Ai() {
       <PageHead title="Is the AI really needed? We measured it.">A keyword list is cheap and explains itself, so it is the bar to beat. Try to break the matcher first, then read the results, including the ones where keywords win.</PageHead>
       <Section title="Try it"><Try /></Section>
       <Section title="The result" tour="results" note={`${evaluation.total} synthetic messages, written and labelled for this test. ${evaluation.tune} set the weights. These scores are from the other ${evaluation.test}.`}>
-        <div className="max-w-3xl"><F1Chart /></div>
+        <F1Chart className="max-w-3xl" />
         <p className="mt-4 max-w-[68ch]">Using meaning and product words together scores highest. Its lead over keywords alone, {two(lo)} to +{two(hi)} at 95% confidence, includes zero. On a set this small we cannot claim it always wins.</p>
         <div className="mt-9"><Scores /></div>
         <p className="mt-3 max-w-[68ch] text-sm text-soft">Keywords have the best precision: they rarely send anyone to a wrong pool, but they miss people who never name the product. ARI is the adjusted Rand index, where 0 is chance and 1 is perfect.</p>
@@ -110,7 +114,7 @@ export default function Ai() {
       </Section>
       <Section title="What this does not prove">
         <ul className="max-w-3xl space-y-3">
-          {["The same people wrote the messages and the matcher. Real students will write things we did not think of.", "Four products is a small world. More products means more near misses.", "It has only been tested on English and Hinglish in Latin letters. It does not read Devanagari or Tamil script.", "Grouping people is not the same as proving they will pay. That is what confirmation, limits and paying only after a bid are for."].map((t) => <li key={t} className="flex gap-3"><Minus className="mt-1 size-4 shrink-0 text-soft" aria-hidden />{t}</li>)}
+          {["The messages are synthetic, and made alongside the matcher. Real students will write things we did not think of.", "Four products is a small world. More products means more near misses.", "It has only been tested on English and Hinglish in Latin letters. It does not read Devanagari or Tamil script.", "Grouping people is not the same as proving they will pay. That is what confirmation, limits and paying only after a bid are for."].map((t) => <li key={t} className="flex gap-3"><Minus className="mt-1 size-4 shrink-0 text-soft" aria-hidden />{t}</li>)}
           <li className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-good" aria-hidden /><span>You can rerun every number: <code className="bg-tint px-1.5 py-0.5 text-sm">node scripts/evaluate.ts</code> in the <a className="link" href="https://github.com/priynshsrivs/demandfirst">repository</a>.</span></li>
         </ul>
       </Section>

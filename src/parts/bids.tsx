@@ -18,7 +18,7 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
       <caption className="sr-only">Bids for {pool.title}, best ranked first</caption>
       <thead>
         <tr>
-          <th scope="col" className="w-8">#</th>
+          <th scope="col" className="w-8 pl-1!">#</th>
           <th scope="col">Manufacturer</th>
           <th scope="col" className="r">Bid</th>
           <th scope="col" className="r hidden sm:table-cell">Buyer pays</th>
@@ -43,7 +43,7 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
               </td>
               <td className="r">
                 <span className="num text-lg">{formatINR(r.quote.price)}</span>
-                {first !== undefined && first > r.quote.price && <span className="flex items-center justify-end gap-0.5 text-[0.8125rem] text-soft"><ArrowDown className="size-3" aria-hidden /><span className="sr-only">down </span>from <span className="num">{formatINR(first)}</span></span>}
+                {first !== undefined && first > r.quote.price && <span className="flex items-baseline justify-end gap-0.5 text-[0.8125rem] text-soft"><ArrowDown className="size-3 self-center" aria-hidden /><span className="sr-only">down </span>from <span className="num">{formatINR(first)}</span></span>}
               </td>
               <td className="r num hidden text-lg sm:table-cell">{formatINR(allIn(r.quote.price))}</td>
               <td className="r num hidden text-lg md:table-cell">{r.quote.days}</td>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { detectProduct, extractAttributes, readPrice } from "./attributes";
+import { detectProduct, extractAttributes, readPrice, textProblem } from "./attributes";
 import { averageLinkage, cut, idx } from "./cluster";
+import { productAgreement } from "./scoring";
 
 describe("reading a demand", () => {
   it.each([
@@ -11,8 +12,52 @@ describe("reading a demand", () => {
     ["black hoddie size M", "hoodie"],
     ["insulated botle, 1 litre", "bottle"],
     ["VIT logo on a grey hoodie", "hoodie"],
+    ["paani ki botal", "bottle"],
     ["Something warm for winter mornings", null],
   ])("%s -> %s", (text, product) => expect(detectProduct(text)).toBe(product));
+
+  it.each<[string, string | null, string[]]>([
+    ["not a hoodie", null, ["hoodie"]],
+    ["I hate hoodies", null, ["hoodie"]],
+    ["I don’t want a VIT hoodie", null, ["hoodie"]],
+    ["not looking for a hoodie", null, ["hoodie"]],
+    ["anything but a hoodie", null, ["hoodie"]],
+    ["hoodie nahi chahiye", null, ["hoodie"]],
+    ["no hoodies or t-shirts please", null, ["hoodie", "t-shirt"]],
+    ["not a t-shirt, a hoodie", "hoodie", ["t-shirt"]],
+    ["hoodie not t-shirt", "hoodie", ["t-shirt"]],
+    ["a t-shirt instead of a hoodie", "t-shirt", ["hoodie"]],
+    ["hoodie nahi, bottle chahiye", "bottle", ["hoodie"]],
+    // a refusal of something else, or no refusal at all
+    ["no logo hoodie, please", "hoodie", []],
+    ["hoodie with no zip", "hoodie", []],
+    ["not too thick hoodie, size M", "hoodie", []],
+    ["not a hoodie with a zip", "hoodie", []],
+    ["I don't have a hoodie", "hoodie", []],
+    ["I have no hoodie", "hoodie", []],
+    ["hoodie nahi hai mere paas", "hoodie", []],
+    ["why not a hoodie", "hoodie", []],
+    ["I don't want to pay more than 700 for a hoodie", "hoodie", []],
+  ])("%s: wants %s, turns down %j", (text, product, refused) => expect(extractAttributes(text)).toMatchObject({ product, refused }));
+
+  it("counts a product that is turned down against its pool", () => {
+    const pool = { product: "hoodie" };
+    expect(productAgreement(extractAttributes("I hate hoodies"), pool)).toBe(-1);
+    expect(productAgreement(extractAttributes("warm hoodie"), pool)).toBe(1);
+    expect(productAgreement(extractAttributes("steel bottle"), pool)).toBe(-1);
+    expect(productAgreement(extractAttributes("something warm"), pool)).toBe(0);
+  });
+
+  it.each([["a hoodie and a bottle", "bottle"], ["hoodie, size M + a t-shirt", "t-shirt"], ["cover for my keyboard and mouse", null], ["black and white hoodie", null], ["hoodie and hoodie", null]])("%s: also names %s", (text, also) => expect(extractAttributes(text).also).toBe(also));
+
+  it("says when it cannot read a message", () => {
+    expect(textProblem("मुझे हुडी चाहिए")).toMatch(/English letters/);
+    expect(textProblem("எனக்கு ஹூடி வேண்டும்")).toMatch(/English letters/);
+    expect(textProblem("\u{1F9E5}")).toMatch(/few words/);
+    expect(textProblem("  a ")).toMatch(/few words/);
+    expect(textProblem("mujhe hoodie chahiye")).toBeNull();
+    expect(textProblem("hoodie हुडी")).toBeNull();
+  });
 
   it("picks out size, colour, material and price", () => {
     expect(extractAttributes("Navy cotton fleece hoodie, embroidered VIT logo, size XL, under ₹1,200, Vellore campus")).toMatchObject({

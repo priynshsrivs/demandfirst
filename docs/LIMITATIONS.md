@@ -15,7 +15,8 @@ Read this before the demo, not after a judge finds it.
 - It misses wishes that never name the product. "Something to keep my chai hot till noon" goes nowhere, although a person would send it to the bottles. It also sent "Hoodie for my dog" to the student hoodies.
 - The rules know 33 kinds of product. For anything else only meaning is left, and that alone is the weaker method.
 - A new order starts with nothing but its title, so its first few matches are the least reliable.
-- Hinglish in Latin letters works. Hindi in Devanagari has not been tested.
+- Hinglish in Latin letters works. Other scripts, such as Devanagari or Tamil, are not read. The app says so and asks for English letters.
+- A refusal such as "not a hoodie" is caught by a simple word rule. Sarcasm and unusual phrasing are not. One message is read as one product.
 - The thresholds were chosen for four open orders that are easy to tell apart. Hundreds of similar ones would need new thresholds and a new test.
 - The map is a flat picture of 384 dimensions. Trust the groups, not the distances.
 

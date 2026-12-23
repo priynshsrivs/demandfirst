@@ -86,7 +86,7 @@ async function lab(threshold = CLUSTER_THRESHOLD) {
   const n = texts.length, attrs = texts.map((t, i) => extractAttributes(t, limits[i] || null)), tokens = attrs.map((a) => new Set(attributeTokens(a)));
   const sim = new Float32Array((n * (n - 1)) / 2);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++)
-    sim[idx(n, i, j)] = WEIGHTS.cos * dot(vecs[i], vecs[j]) + (WEIGHTS.attr ? WEIGHTS.attr * jaccard(tokens[i], tokens[j]) : 0) + WEIGHTS.product * productAgreement(attrs[i].product, attrs[j].product);
+    sim[idx(n, i, j)] = WEIGHTS.cos * dot(vecs[i], vecs[j]) + (WEIGHTS.attr ? WEIGHTS.attr * jaccard(tokens[i], tokens[j]) : 0) + WEIGHTS.product * productAgreement(attrs[i], attrs[j]);
   const label = cut(n, averageLinkage(n, sim), threshold);
   const groups = new Map<number, number[]>();
   label.forEach((l, i) => { const g = groups.get(l); if (g) g.push(i); else groups.set(l, [i]); });

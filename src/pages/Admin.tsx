@@ -35,7 +35,7 @@ function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
       <table className="sheet-table">
         <caption className="sr-only">Every bid, and whether it keeps enough buyers</caption>
         <thead><tr><th scope="col">Bid</th><th scope="col" className="r">Buyers stay</th><th scope="col">Result</th></tr></thead>
-        <tbody>{ranked.map((r) => { const kept = unitsAt(pool, r.quote.price), it = r.quote.id === win.quote.id; return <tr key={r.quote.id} className={it ? "font-medium" : ""}><td><span className="num text-lg">{formatINR(r.quote.price)}</span> <span className="block text-sm font-normal text-soft">{r.maker.name}</span></td><td className="r num text-lg">{formatNum(kept)}</td><td>{it ? <span className="flex items-center gap-1.5 text-good"><Check className="size-4" aria-hidden />Wins</span> : kept < pool.target ? <span className="text-soft">Too few, needs {formatNum(pool.target)}</span> : <span className="text-soft">Ranked #{r.rank}</span>}</td></tr>; })}</tbody>
+        <tbody>{ranked.map((r) => { const kept = unitsAt(pool, r.quote.price), it = r.quote.id === win.quote.id; return <tr key={r.quote.id} className={it ? "font-medium" : ""}><td><span className="num text-lg">{formatINR(r.quote.price)}</span> <span className="block text-sm font-normal text-soft">{r.maker.name}</span></td><td className="r num text-lg">{formatNum(kept)}</td><td>{it ? <span className="flex items-baseline gap-1.5 text-good"><Check className="size-4 self-center" aria-hidden />Wins</span> : kept < pool.target ? <span className="text-soft">Too few, needs {formatNum(pool.target)}</span> : <span className="text-soft">Ranked #{r.rank}</span>}</td></tr>; })}</tbody>
       </table>
       <p className="mt-4 text-[0.9375rem] text-soft">{formatNum(units)} buyers will each owe {formatINR(allIn(win.quote.price))}. Our fee is {formatINR(paise(feeOn(win.quote.price) * units))}. This closes the pool and cannot be undone, except by resetting the demo.</p>
       <div className="mt-5 flex flex-wrap gap-2.5"><Button size="lg" disabled={busy} onClick={() => void accept()}>Accept {formatINR(win.quote.price)}</Button><Button size="lg" kind="quiet" onClick={onClose}>Not yet</Button></div>
@@ -55,7 +55,7 @@ function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
       <td className="r max-sm:text-left!"><span className="num text-lg">{formatNum(units)}</span><span className="block text-sm text-soft">of {formatNum(pool.target)}</span></td>
       <td className="r"><span className="num text-lg">{pool.award ? formatINR(pool.award.price) : win ? formatINR(win.quote.price) : "None"}</span><span className="block text-sm text-soft">{pool.award ? maker : win ? win.maker.name : ""}</span></td>
       <td className="r sm:w-56 max-sm:col-span-2 max-sm:pt-3! max-sm:text-left!">
-        {pool.award ? <span className="inline-flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden /><span className="self-baseline">Accepted</span></span>
+        {pool.award ? <span className="inline-flex items-baseline gap-1.5 font-medium text-good"><Check className="size-4 self-center" aria-hidden />Accepted</span>
           : !isOpen(pool) ? <span className="text-sm text-soft">Closed without an order</span>
             : units < pool.target ? <span className="text-sm text-soft">{formatNum(pool.target - units)} more verified buyers needed</span>
               : win && !admin ? <span className="text-sm text-soft">Waiting for the host</span>
@@ -140,7 +140,7 @@ export default function Admin() {
       <Section title="Regroup the messages" tour="lab" note="Forget the pools and start again from raw text. The groups should come out the same.">
         <Lab />
       </Section>
-      <Section title="Activity"><ul className="max-w-3xl">{activity.map((a) => <li key={a.id} className="flex justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"><span>{a.text}</span><span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span></li>)}</ul></Section>
+      <Section title="Activity"><ul className="max-w-3xl">{activity.map((a) => <li key={a.id} className="flex items-baseline justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"><span>{a.text}</span><span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span></li>)}</ul></Section>
       {pool && <AwardDialog pool={pool} onClose={() => setAwarding(null)} />}
     </div>
   );

@@ -41,7 +41,7 @@ function Hero() {
         <ul className="mt-4 border-t border-edge">
           {COSTS.map((c) => {
             const row = <><span className="min-w-0">{c.name}</span><span className="num text-lg leading-none">₹{c.cost}</span></>;
-            const look = "flex w-full items-center justify-between gap-3 border-b border-line py-2 text-left text-[0.9375rem] leading-tight";
+            const look = "grid w-full grid-cols-[minmax(0,1fr)_auto] content-center items-baseline gap-3 border-b border-line py-2 text-left text-[0.9375rem] leading-tight";
             return <li key={c.id}>{c.at.length ? <button type="button" aria-pressed={part === c.id} onClick={() => lens.current?.goTo(c.id)} className={cn(look, "min-h-11 border-l-[3px] border-l-transparent pl-2.5 pr-1 hover:bg-tint", part === c.id && "border-l-accent bg-tint font-medium")}>{row}</button> : <div className={cn(look, "min-h-11 pl-[0.8rem] pr-1 text-soft")}>{row}</div>}</li>;
           })}
         </ul>
@@ -79,7 +79,7 @@ function Words() {
                   <td className="max-w-[34ch] sm:text-base">{s.text}<span className="mt-1 flex items-center gap-1.5 text-sm text-soft sm:hidden">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
                   <td className="r num text-lg text-soft max-sm:hidden">{s.cos.toFixed(2)}</td>
                   <td className={cn("r num text-xl", here ? "font-bold text-accent" : "text-soft")}>{s.hoodie.toFixed(2)}</td>
-                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4"><span className="flex items-center gap-2">{icon}<span className="self-baseline">{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></span></td>
+                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4"><span className="flex items-baseline gap-2 *:[svg]:self-center">{icon}{s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}</span></td>
                 </tr>
               );
             })}
@@ -97,11 +97,11 @@ function Tested() {
       <div className="sheet-w grid gap-x-12 gap-y-8 py-16 lg:grid-cols-2 lg:py-24">
         <div>
           <h2 id="tested-h" className="display-2">We tested it against plain keyword search.</h2>
-          <p className="mt-5 max-w-[50ch] text-soft">We wrote {evaluation.total} labelled messages: typos, Hinglish, vague wishes, near-misses and noise. Half set the weights. These scores come from the other half, which the system had never seen.</p>
+          <p className="mt-5 max-w-[50ch] text-soft">The test is {evaluation.total} labelled, synthetic messages: typos, Hinglish, vague wishes, near-misses and noise. Half set the weights. These scores come from the other half, which the system had never seen.</p>
           <p className="mt-3 max-w-[50ch] text-soft">Using both scores highest, with {h.tp} of {evaluation.testWithPool} messages sent to the right pool and {h.fp} sent to a wrong one. The ranges overlap, so on this small set we cannot promise it always beats keywords.</p>
           <Link to="/ai" className="link mt-5 inline-flex items-center gap-1.5 font-medium">See every result, and the mistakes<ArrowRight className="size-4" aria-hidden /></Link>
         </div>
-        <figure><F1Chart /><figcaption className="mt-2 text-sm text-soft">F1 score: 1 means every message in the right place. Bars show the 95% range. Synthetic data, written by us.</figcaption></figure>
+        <F1Chart className="[--plot:var(--surface)] lg:pt-2" />
       </div>
     </section>
   );

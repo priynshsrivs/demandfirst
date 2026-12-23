@@ -7,8 +7,13 @@ export const METHODS = [
 ] as const;
 
 /** F1 on the held-out half, with 95% intervals. Attributes only, so it can be prerendered under a strict CSP. */
-export function F1Chart() {
-  return <><Plot W={640} className="w-full max-sm:hidden" /><Plot W={360} className="w-full sm:hidden" /></>;
+export function F1Chart({ className }: { className?: string }) {
+  return (
+    <figure className={className}>
+      <figcaption className="mb-4 text-sm text-soft"><b className="font-semibold text-ink">F1 score.</b> 1 means every message in the right place. The bars show the 95% range.</figcaption>
+      <Plot W={640} className="w-full max-sm:hidden" /><Plot W={360} className="w-full sm:hidden" />
+    </figure>
+  );
 }
 function Plot({ W, className }: { W: number; className: string }) {
   const L = 8, R = W - 70, lo = 0.75, hi = 1, x = (v: number) => L + ((v - lo) / (hi - lo)) * (R - L), row = 62, ticks = W > 500 ? [0.75, 0.8, 0.85, 0.9, 0.95, 1] : [0.75, 0.85, 0.95];
@@ -19,9 +24,9 @@ function Plot({ W, className }: { W: number; className: string }) {
         const r = evaluation.methods[m.id].routing, y = row * i + 42, main = m.id === "hybrid", c = main ? "var(--accent)" : "var(--edge)";
         return (
           <g key={m.id}>
-            <text x={L} y={y - 18} fontSize={17} fontWeight={main ? 600 : 400} fill="var(--ink)">{m.name}</text>
+            <text x={L} y={y - 18} fontSize={17} fontWeight={main ? 600 : 400} fill="var(--ink)" stroke="var(--plot, var(--bg))" strokeWidth={7} strokeLinejoin="round" paintOrder="stroke">{m.name}</text>
             <path d={`M${x(r.f1ci[0])} ${y}H${x(r.f1ci[1])}`} stroke={c} strokeWidth={2} /><path d={`M${x(r.f1ci[0])} ${y - 6}v12M${x(r.f1ci[1])} ${y - 6}v12`} stroke={c} strokeWidth={2} />
-            <circle cx={x(r.f1)} cy={y} r={7} fill={c} stroke="var(--bg)" strokeWidth={2} />
+            <circle cx={x(r.f1)} cy={y} r={7} fill={c} stroke="var(--plot, var(--bg))" strokeWidth={2} />
             <text x={W} y={y + 7} textAnchor="end" fontSize={24} fontWeight={700} fill="var(--ink)" className="num">{r.f1.toFixed(2)}</text>
           </g>
         );

@@ -32,7 +32,7 @@ function Calculator() {
         <div className="grid grid-cols-2 gap-4">{FIELDS.map(([k, label, hint, max]) => <Input key={k} label={label} hint={hint || undefined} error={bad(k, max) ? `0 to ${formatNum(max)}` : null} value={raw[k]} onChange={(x) => setRaw({ ...raw, [k]: x.target.value })} inputMode="decimal" inputClass="num text-lg" />)}</div>
         <Button kind="quiet" size="sm" className="mt-3 -ml-3" onClick={() => setRaw(Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, String(v)])))}><RotateCcw aria-hidden />Back to our numbers</Button>
       </div>
-      <div aria-live="polite">
+      <div aria-live="polite" className="xl:-mt-3.5">
         <table className="sheet-table">
           <caption className="sr-only">What one order leaves for DemandFirst</caption>
           <tbody>

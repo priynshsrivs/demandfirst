@@ -41,7 +41,7 @@ const STATUS: Record<PoolStatus, { text: string; mark: ReactNode; tone: string }
 export function Status({ pool, className }: { pool: Pick<Pool, "status" | "closesAt">; className?: string }) {
   const closed = (pool.status === "pooling" || pool.status === "bidding") && pool.closesAt <= Date.now();
   const s = closed ? { ...STATUS.pooling, text: "Closed" } : STATUS[pool.status];
-  return <span className={cn("inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium", s.tone, className)}><span aria-hidden className="grid size-4 place-items-center">{s.mark}</span>{s.text}</span>;
+  return <span className={cn("inline-flex items-baseline gap-2 whitespace-nowrap text-sm font-medium", s.tone, className)}><span aria-hidden className="grid size-4 place-items-center self-center">{s.mark}</span>{s.text}</span>;
 }
 
 /** Progress as a measuring tape, with the target marked on it. */

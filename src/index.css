@@ -101,11 +101,11 @@
   /* A dashed edge drawn like a stitch line. */
   .stitch { background: repeating-linear-gradient(90deg, var(--edge) 0 9px, transparent 9px 15px) 0 0 / 100% 1.5px no-repeat; }
 
-  dialog.sheet { color: var(--ink); background: var(--surface); border: 1px solid var(--edge); padding: 0; margin: auto; width: min(100vw - 1.5rem, var(--w, 32rem)); max-height: min(100dvh - 1.5rem, 52rem); overflow: auto; overscroll-behavior: contain; }
+  dialog.sheet { color: var(--ink); background: var(--surface); border: 1px solid var(--edge); padding: 0; margin: auto; width: min(100% - 1.5rem, var(--w, 32rem)); max-height: min(100dvh - 1.5rem, 52rem); overflow: auto; overscroll-behavior: contain; }
   dialog.sheet::backdrop { background: var(--shade); }
   dialog.sheet[open] { animation: sheet-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
   dialog.sheet[open]::backdrop { animation: fade-in 0.2s ease-out; }
-  @media (max-width: 40rem) { dialog.sheet { margin-bottom: 0; width: 100vw; max-width: 100vw; border-inline: 0; border-bottom: 0; max-height: 92dvh; } }
+  @media (max-width: 40rem) { dialog.sheet { margin-bottom: 0; width: 100%; max-width: 100%; border-inline: 0; border-bottom: 0; max-height: 92dvh; } }
 }
 
 @keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } }

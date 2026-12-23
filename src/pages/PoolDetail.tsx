@@ -82,7 +82,7 @@ export default function PoolDetail() {
       <Link to="/pools" className="mt-6 inline-flex min-h-9 items-center gap-1 text-sm text-soft hover:text-ink"><ChevronLeft className="size-4" aria-hidden />All pools</Link>
       <div className="grid gap-x-12 gap-y-7 pb-10 pt-3 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="self-center">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1"><Status pool={pool} />{open && <Countdown until={pool.closesAt} className="text-sm text-soft" />}</div>
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1"><Status pool={pool} />{open && <Countdown until={pool.closesAt} className="text-sm text-soft" />}</div>
           <h1 className="display-2 mt-3 max-w-[18ch]">{pool.title}</h1>
           <p className="mt-3 max-w-[58ch] text-soft">{pool.summary}</p>
           <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:gap-x-12">
@@ -91,10 +91,10 @@ export default function PoolDetail() {
             <Figure size="lg" value={pool.award ? formatINR(pool.award.price) : best ? formatINR(best.quote.price) : "None"}>{pool.award ? "accepted bid" : "best bid so far"}</Figure>
           </dl>
           <Tape value={units} target={pool.target} unit={pool.units} className="mt-6 max-w-2xl" />
-          <p className="mt-2 text-sm text-soft">Target {formatNum(pool.target)}.{sample ? "" : units >= pool.target ? " Reached, so manufacturers can bid for the order." : ` ${formatNum(pool.target - units)} more needed before a bid can be accepted.`}</p>
+          <p className="mt-2 text-sm text-soft">Target {formatNum(pool.target)}.{sample ? "" : pool.award ? " Reached, and a bid was accepted." : units >= pool.target ? " Reached, so a bid can be accepted." : ` ${formatNum(pool.target - units)} more needed before a bid can be accepted.`}</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            {mine ? <><p className="font-medium">You are in this pool.</p><ButtonLink to="/buyer" kind="line">See your order</ButtonLink></> : open && seat.buyer ? <Button size="lg" onClick={() => setJoining(true)}>Join this pool</Button> : null}
-            {open && seat.maker && <ButtonLink to="/maker" kind={mine ? "quiet" : seat.buyer ? "line" : "solid"} size={mine ? "md" : "lg"}>Bid as a manufacturer</ButtonLink>}
+            {mine ? <><p className="font-medium">You are in this pool.</p><ButtonLink to="/buyer" kind="line">See your order</ButtonLink></> : open && seat.buyer ? <Button size="lg" className="max-sm:w-full" onClick={() => setJoining(true)}>Join this pool</Button> : null}
+            {open && seat.maker && <ButtonLink to="/maker" kind={mine ? "quiet" : seat.buyer ? "line" : "solid"} size={mine ? "md" : "lg"} className={mine ? "" : "max-sm:w-full"}>Bid as a manufacturer</ButtonLink>}
           </div>
         </div>
         <div className="max-md:order-first max-md:max-w-52">{pool.id === "vit-hoodie" ? <Garment layer="hoodie" eager sizes="21rem" alt="The hoodie: navy, with VIT embroidered across the chest." className="h-auto w-full" /> : <Flat icon={pool.icon} className="h-auto w-full" />}</div>
@@ -110,7 +110,7 @@ export default function PoolDetail() {
       <Section title="Who is counted" note="Listed people who are not counted never reach a manufacturer's numbers."><Counted pool={pool} /></Section>
       <Section title="Where they are"><PlaceBars places={pool.places} unit={pool.units} /></Section>
       <Section title="Price guide" note="Sample figures. Setup is paid once, so each unit's share falls as the order grows."><Guide pool={pool} /></Section>
-      {activity.length > 0 && <Section title="Recent"><ul className="max-w-2xl">{activity.map((a) => <li key={a.id} className="flex justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"><span>{a.text}</span><span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span></li>)}</ul></Section>}
+      {activity.length > 0 && <Section title="Recent"><ul className="max-w-2xl">{activity.map((a) => <li key={a.id} className="flex items-baseline justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"><span>{a.text}</span><span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span></li>)}</ul></Section>}
       {joining && <JoinDialog pool={pool} onClose={() => setJoining(false)} onReady={(d) => { setJoining(false); join(pool.id, d); }} />}
       {dialog}
     </div>

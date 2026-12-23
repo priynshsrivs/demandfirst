@@ -31,7 +31,7 @@ Type "something to keep my chai hot till noon". A person would send it to the bo
 You become the first person in a new order. Our rules do not know the product, so only meaning is left to match later messages, and alone that is weaker: 0.85.
 
 **9. Does it understand Hindi?**
-Hinglish in English letters, yes: 15 of 16 right. Devanagari is not tested. It would need a multilingual model, which is a bigger download.
+Hinglish in English letters, yes: 15 of 16 right. Devanagari is not read, and the app says so. It would need a multilingual model, which is a bigger download.
 
 **10. Why run it in the browser? Will that scale?**
 No message is sent away to be matched, it costs us nothing to run, and it works offline. Reading one message takes under 10 ms on our laptop, after a one-time 20 MB download. With thousands of open orders we would search on a server first and use the same score on the closest few.
