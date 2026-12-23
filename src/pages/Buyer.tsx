@@ -8,11 +8,12 @@ import { PLACE_NAMES, type PlaceName } from "@/data/places";
 import { allIn, isOpen, unitsOf } from "@/data/pricing";
 import { FLAG_TEXT } from "@/data/risk";
 import { dues, MAX_TEXT, rankedOf } from "@/data/rules";
-import { api, useStore } from "@/data/store";
+import { api, useMode, useStore } from "@/data/store";
 import type { Demand, Membership, Pool } from "@/data/types";
 import { useTourView } from "@/demo/context";
 import { DemandMap } from "@/parts/DemandMap";
 import { PayDialog, ReceiptView, useJoin } from "@/parts/flows";
+import { SeatNotice } from "@/parts/live";
 import { ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
 import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
@@ -120,6 +121,7 @@ export default function Buyer() {
   const { join, verify, dialog } = useJoin();
   const memberships = useStore((s) => s.memberships);
   const demands = useStore((s) => s.demands);
+  const shared = useMode() === "live";
   const view = useTourView();
   const resultBox = useRef<HTMLDivElement>(null);
   useEffect(() => { void preloadModel(); }, []);
@@ -152,6 +154,7 @@ export default function Buyer() {
   return (
     <div className="sheet-w pb-16">
       <PageHead title="What do you want made?">Say it your own way: English, Hinglish, typos and all. You pay nothing now, and never more than the limit you set.</PageHead>
+      <SeatNotice need="buyer" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 pb-12 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <form data-tour="form" onSubmit={(e: FormEvent) => { e.preventDefault(); void submit({ text, limit: Number(limit), qty: Number(qty), place }); }} className="grid h-fit grid-cols-2 gap-4 lg:sticky lg:top-20" noValidate>
           <Textarea label="Your demand" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_TEXT} error={errors.text} placeholder="Navy hoodie with our college name, size L" className="col-span-2" />
@@ -160,6 +163,7 @@ export default function Buyer() {
           <Select label="Deliver to" value={place} onChange={(e) => setPlace(e.target.value as PlaceName)} className="col-span-2">{PLACE_NAMES.map((p) => <option key={p}>{p}</option>)}</Select>
           <Button type="submit" size="lg" disabled={phase.kind === "busy"} className="col-span-2">{phase.kind === "busy" ? "Reading it" : <>Find who else wants it<ArrowRight aria-hidden /></>}</Button>
           <ModelStatus className="col-span-2" />
+          {shared && <p className="col-span-2 text-sm text-soft">In a shared session your demand is saved on our server. Nobody else in the session can read it, and it is deleted with the session.</p>}
         </form>
         <div ref={resultBox} className="min-w-0 scroll-mt-20">
           {phase.kind === "idle" && (

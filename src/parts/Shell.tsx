@@ -9,6 +9,8 @@ import { useTour, useTourActive } from "@/demo/context";
 import { api, store, useMode } from "@/data/store";
 import type { Role } from "@/data/types";
 import { useTheme } from "@/lib/theme";
+import { resumeSession, useSession } from "@/live/session";
+import { LiveBadge } from "./live";
 import { cn } from "@/lib/utils";
 
 export function Mark({ className }: { className?: string }) {
@@ -33,6 +35,8 @@ const ROLES: { to: string; label: string; role: Role; icon: typeof Factory }[] =
   { to: "/admin", label: "Admin", role: "admin", icon: ShieldCheck },
 ];
 
+const SHARE = { to: "/live", label: "Share it live" };
+
 export async function resetDemo() {
   try {
     await api.reset();
@@ -54,6 +58,7 @@ export function Shell() {
   const { pathname } = useLocation();
   const mode = useMode();
   const touring = useTourActive();
+  const session = useSession();
   const first = useRef(true);
   const role = ROLES.find((r) => pathname.startsWith(r.to));
 
@@ -66,6 +71,7 @@ export function Shell() {
   }, [pathname]);
   useEffect(() => { if (role && store.get().role !== role.role) api.setRole(role.role); }, [role]);
   useEffect(() => store.onNotice((n) => toast[n.kind](n.title, n.body)), []);
+  useEffect(() => { void resumeSession(); }, []);
 
   const link = ({ isActive }: { isActive: boolean }) => cn("relative flex h-14 items-center px-1 text-[0.9375rem] font-medium text-soft hover:text-ink", isActive && "text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-accent");
   return (
@@ -77,7 +83,8 @@ export function Shell() {
           <nav aria-label="Pages" className="ml-2 hidden items-center gap-6 lg:flex">{PAGES.map((p) => <NavLink key={p.to} to={p.to} className={link}>{p.label}</NavLink>)}</nav>
           <div className="ml-auto flex items-center gap-1.5">
             <nav aria-label="Roles" className="mr-3 hidden items-center gap-5 border-l border-line pl-6 lg:flex">{ROLES.map((r) => <NavLink key={r.to} to={r.to} className={link}>{r.label}</NavLink>)}</nav>
-            <DemoButton className="max-xs:hidden" />
+            <LiveBadge />
+            <DemoButton className={session.kind === "on" ? "max-md:hidden" : "max-xs:hidden"} />
             <span className="max-lg:hidden"><ThemeButton /></span>
             <button type="button" onClick={() => setMenu(true)} aria-label="Open menu" className="-mr-2 grid size-11 place-items-center rounded-sm hover:bg-tint lg:hidden"><Menu className="size-6" aria-hidden /></button>
           </div>
@@ -87,7 +94,7 @@ export function Shell() {
       {menu && (
         <Dialog title="Menu" onClose={() => setMenu(false)}>
           <nav aria-label="All pages" className="border-t border-line">
-            {[...PAGES, ...ROLES].map((p) => <NavLink key={p.to} to={p.to} onClick={() => setMenu(false)} className={({ isActive }) => cn("flex min-h-12 items-center border-b border-line text-lg font-medium", isActive ? "text-accent" : "text-ink")}>{p.label}</NavLink>)}
+            {[...PAGES, ...ROLES, SHARE].map((p) => <NavLink key={p.to} to={p.to} onClick={() => setMenu(false)} className={({ isActive }) => cn("flex min-h-12 items-center border-b border-line text-lg font-medium", isActive ? "text-accent" : "text-ink")}>{p.label}</NavLink>)}
           </nav>
           <div className="mt-5 flex items-center gap-2">
             <DemoButton onStart={() => setMenu(false)} className="flex-1" />
@@ -105,7 +112,7 @@ export function Shell() {
             <p className="display-4 max-w-[24ch]">Don’t manufacture and hope people buy. Find buyers, then manufacture.</p>
             <p className="mt-4 max-w-[48ch] text-sm text-soft">A hackathon prototype. Buyers, manufacturers, payments and text messages are simulated. The language model, the matching and the rules are real, and run {mode === "live" ? "on this device and our server" : "on this device"}.</p>
           </div>
-          <ul className="space-y-2 text-[0.9375rem]">{[...PAGES, { to: "/pools/vit-hoodie", label: "The hoodie order" }].map((p) => <li key={p.to}><Link to={p.to} className="link text-ink">{p.label}</Link></li>)}</ul>
+          <ul className="space-y-2 text-[0.9375rem]">{[...PAGES, { to: "/pools/vit-hoodie", label: "The hoodie order" }, SHARE].map((p) => <li key={p.to}><Link to={p.to} className="link text-ink">{p.label}</Link></li>)}</ul>
           <ul className="space-y-2 text-[0.9375rem]">
             {ROLES.map((r) => <li key={r.to}><Link to={r.to} className="link text-ink">{r.label} view</Link></li>)}
             <li><button type="button" onClick={() => void resetDemo()} className="link text-ink">Reset the demo</button></li>

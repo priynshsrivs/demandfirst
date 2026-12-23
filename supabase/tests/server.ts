@@ -6,10 +6,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { AppState } from "../../src/data/types.ts";
 
 const SUPABASE = `
-  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role supabase_auth_admin nologin;
   create schema auth; grant usage on schema auth to anon, authenticated, service_role;
   create table auth.users (instance_id uuid, id uuid primary key default gen_random_uuid(), aud text, role text, email text, encrypted_password text, email_confirmed_at timestamptz, raw_app_meta_data jsonb, raw_user_meta_data jsonb, created_at timestamptz not null default now(), updated_at timestamptz, confirmation_token text, recovery_token text, email_change text, email_change_token_new text);
   create table auth.identities (provider_id text not null, user_id uuid not null references auth.users on delete cascade, identity_data jsonb not null, provider text not null, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz);
+  grant usage on schema auth to supabase_auth_admin; grant all on auth.users to supabase_auth_admin;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid $$;
   create schema extensions; grant usage on schema extensions to anon, authenticated, service_role; create extension pgcrypto schema extensions;
   create schema realtime; grant usage on schema realtime to anon, authenticated, service_role;

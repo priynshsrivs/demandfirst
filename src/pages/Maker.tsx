@@ -10,6 +10,7 @@ import { useTourView } from "@/demo/context";
 import { BidTable } from "@/parts/bids";
 import { DepthBook } from "@/parts/DepthBook";
 import { ceilingNote } from "@/parts/flows";
+import { SeatNotice } from "@/parts/live";
 import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
@@ -92,7 +93,7 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
 }
 
 export default function Maker() {
-  const maker = useStore((s) => s.makers.find((m) => m.id === s.makerId)!);
+  const maker = useStore((s) => s.makers.find((m) => m.id === s.makerId));
   const open = useStore((s) => s.pools.filter((p) => isOpen(p)));
   const won = useStore((s) => s.pools.filter((p) => p.award && s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId === s.makerId));
   const lost = useStore((s) => s.pools.filter((p) => p.award && p.status === "awarded" && s.quotes.some((q) => q.poolId === p.id && q.makerId === s.makerId) && s.quotes.find((q) => q.id === p.award!.quoteId)?.makerId !== s.makerId));
@@ -100,6 +101,7 @@ export default function Maker() {
   const pool = open.find((p) => p.id === bidding?.id);
   const view = useTourView();
   useEffect(() => { setBidding(view?.bid ? { id: view.bid.poolId, preset: view.bid.price } : null); }, [view]);
+  if (!maker) return <div className="sheet-w min-h-[60vh] pb-16"><PageHead title="Bid on orders that already have buyers">Manufacturers see how many verified buyers want something and what they would pay. They never see who the buyers are.</PageHead><SeatNotice need="maker" /></div>;
   return (
     <div className="sheet-w pb-16">
       <PageHead title="Bid on orders that already have buyers" actions={<ButtonLink to="/pools" kind="line">All pools</ButtonLink>}>

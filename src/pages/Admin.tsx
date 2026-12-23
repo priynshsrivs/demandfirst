@@ -6,9 +6,10 @@ import { CLUSTER_THRESHOLD } from "@/ai/scoring";
 import { allIn, feeOn, isOpen, orderValue, paise, unitsAt, unitsOf } from "@/data/pricing";
 import { winningQuote } from "@/data/ranking";
 import { rankedOf } from "@/data/rules";
-import { api, useStore } from "@/data/store";
+import { api, useSeat, useStore } from "@/data/store";
 import type { Pool } from "@/data/types";
 import { corpusTexts } from "@/parts/DemandMap";
+import { SeatNotice } from "@/parts/live";
 import { ModelStatus } from "@/parts/match";
 import { resetDemo } from "@/parts/Shell";
 import { useNow } from "@/lib/useNow";
@@ -43,6 +44,7 @@ function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
 }
 
 function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
+  const { admin } = useSeat();
   const win = useStore((s) => winningQuote(pool, s.quotes.filter((q) => q.poolId === pool.id), s.makers));
   const bids = useStore((s) => s.quotes.filter((q) => q.poolId === pool.id).length);
   const maker = useStore((s) => (pool.award ? s.makers.find((m) => m.id === s.quotes.find((q) => q.id === pool.award!.quoteId)?.makerId)?.name : null));
@@ -56,6 +58,7 @@ function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
         {pool.award ? <span className="inline-flex items-center gap-1.5 font-medium text-good"><Check className="size-4" aria-hidden />Accepted</span>
           : !isOpen(pool) ? <span className="text-sm text-soft">Closed without an order</span>
             : units < pool.target ? <span className="text-sm text-soft">{formatNum(pool.target - units)} more verified buyers needed</span>
+              : win && !admin ? <span className="text-sm text-soft">Waiting for the host</span>
               : win ? <Button size="sm" onClick={onAccept} aria-label={`Accept ${formatINR(win.quote.price)} for ${pool.title}`}>Accept {formatINR(win.quote.price)}</Button>
                 : <span className="text-sm text-soft">No bid keeps {formatNum(pool.target)} buyers yet</span>}
       </td>
@@ -106,13 +109,15 @@ export default function Admin() {
   const activity = useStore((s) => s.activity.slice(0, 8));
   const now = useNow(30_000);
   const [awarding, setAwarding] = useState<string | null>(null);
+  const { admin } = useSeat();
   const live = pools.filter((p) => p.status !== "delivered"), done = live.filter((p) => p.award);
   const open = live.filter((p) => isOpen(p));
   const sum = (f: (p: Pool) => number, of = live) => of.reduce((t, p) => t + f(p), 0);
   const pool = pools.find((p) => p.id === awarding && !p.award);
   return (
     <div className="sheet-w pb-16">
-      <PageHead title="Run the platform" actions={<><ButtonLink to="/pitch" kind="line">See the business case</ButtonLink><Button kind="line" onClick={() => void resetDemo()}><RotateCcw aria-hidden />Reset demo</Button></>}>Accept bids, see what is not counted and why, and regroup every message with the model.</PageHead>
+      <PageHead title="Run the platform" actions={<><ButtonLink to="/pitch" kind="line">See the business case</ButtonLink>{admin && <Button kind="line" onClick={() => void resetDemo()}><RotateCcw aria-hidden />Reset demo</Button>}</>}>Accept bids, see what is not counted and why, and regroup every message with the model.</PageHead>
+      <SeatNotice need="admin" />
       <dl className="grid grid-cols-2 gap-x-6 gap-y-7 border-t border-edge py-7 lg:grid-cols-4">
         <Figure size="lg" value={formatNum(sum(unitsOf, open))}>verified units in {open.length} open pools</Figure>
         <Figure size="lg" value={formatNum(sum((p) => p.excluded.unverified + p.excluded.flagged))}>sign-ups listed but not counted</Figure>

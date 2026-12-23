@@ -99,7 +99,20 @@ export interface Activity {
   text: string;
 }
 
+/** Only in a shared session: what the server says about it and about your seat. */
+export interface LiveInfo {
+  id: string;
+  /** goes up with every change, so an old answer never replaces a newer one */
+  rev: number;
+  expiresAt: number;
+  seat: { admin: boolean; buyer: boolean; maker: boolean };
+  people: number;
+  /** the join codes, sent to the host only */
+  codes: { buyer: string; maker: string } | null;
+}
+
 export interface AppState {
+  live?: LiveInfo;
   version: number;
   seededAt: number;
   role: Role;

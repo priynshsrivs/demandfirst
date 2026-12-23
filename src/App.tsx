@@ -19,6 +19,8 @@ export function Screens() {
           <Route path="map" element={<P.map />} />
           <Route path="ai" element={<P.ai />} />
           <Route path="pitch" element={<P.pitch />} />
+          <Route path="live" element={<P.live />} />
+          <Route path="join/:code?" element={<P.join />} />
           <Route path="*" element={<P.missing />} />
         </Route>
       </Routes>

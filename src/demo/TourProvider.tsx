@@ -28,7 +28,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setRun(r);
     void go(step.route);
   }, [go]);
-  const stop = useCallback(() => { write(null); setRun(null); store.enterLocal(); }, []);
+  const stop = useCallback(() => { write(null); setRun(null); store.leaveTour(); }, []);
 
   // A refresh in the middle of the demo lands on the same step. Read after the first
   // paint, because the prerendered page knows nothing about it.

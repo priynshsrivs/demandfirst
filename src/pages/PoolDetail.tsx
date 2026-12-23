@@ -5,7 +5,7 @@ import { guidePrice } from "@/data/catalog";
 import type { PlaceName } from "@/data/places";
 import { allIn, isOpen, unitsOf } from "@/data/pricing";
 import { rankedOf } from "@/data/rules";
-import { useStore } from "@/data/store";
+import { useSeat, useStore } from "@/data/store";
 import type { Pool } from "@/data/types";
 import { Garment } from "@/landing/art";
 import { BidTable } from "@/parts/bids";
@@ -73,6 +73,7 @@ export default function PoolDetail() {
   const now = useNow(30_000);
   const [joining, setJoining] = useState(false);
   const { join, dialog } = useJoin();
+  const seat = useSeat(), makerId = useStore((s) => s.makerId);
 
   if (!pool) return <div className="sheet-w pb-20"><PageHead title="Pool not found" /><Empty title="This pool is not here any more" action={<ButtonLink to="/pools" kind="line">See all pools</ButtonLink>}>It may have been removed when the demo was reset.</Empty></div>;
   const units = unitsOf(pool), open = isOpen(pool, now), sample = pool.status === "delivered";
@@ -92,15 +93,15 @@ export default function PoolDetail() {
           <Tape value={units} target={pool.target} unit={pool.units} className="mt-6 max-w-2xl" />
           <p className="mt-2 text-sm text-soft">Target {formatNum(pool.target)}.{sample ? "" : units >= pool.target ? " Reached, so manufacturers can bid for the order." : ` ${formatNum(pool.target - units)} more needed before a bid can be accepted.`}</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            {mine ? <><p className="font-medium">You are in this pool.</p><ButtonLink to="/buyer" kind="line">See your order</ButtonLink></> : open ? <Button size="lg" onClick={() => setJoining(true)}>Join this pool</Button> : null}
-            {open && <ButtonLink to="/maker" kind={mine ? "quiet" : "line"} size={mine ? "md" : "lg"}>Bid as a manufacturer</ButtonLink>}
+            {mine ? <><p className="font-medium">You are in this pool.</p><ButtonLink to="/buyer" kind="line">See your order</ButtonLink></> : open && seat.buyer ? <Button size="lg" onClick={() => setJoining(true)}>Join this pool</Button> : null}
+            {open && seat.maker && <ButtonLink to="/maker" kind={mine ? "quiet" : seat.buyer ? "line" : "solid"} size={mine ? "md" : "lg"}>Bid as a manufacturer</ButtonLink>}
           </div>
         </div>
         <div className="max-md:order-first max-md:max-w-52">{pool.id === "vit-hoodie" ? <Garment layer="hoodie" eager sizes="21rem" alt="The hoodie: navy, with VIT embroidered across the chest." className="h-auto w-full" /> : <Flat icon={pool.icon} className="h-auto w-full" />}</div>
       </div>
 
       <Section title="Bids" tour="bids" note="Ranked 65% on price, 20% on rating, 15% on delivery time. The best ranked bid that still keeps enough buyers wins.">
-        {bids.length ? <BidTable pool={pool} /> : <Empty title="No bids yet">{pool.guide ? "Manufacturers can bid at any time. A bid can be accepted once the target is reached." : "This pool is new. It needs more buyers before manufacturers can price it."}</Empty>}
+        {bids.length ? <BidTable pool={pool} mine={makerId} /> : <Empty title="No bids yet">{pool.guide ? "Manufacturers can bid at any time. A bid can be accepted once the target is reached." : "This pool is new. It needs more buyers before manufacturers can price it."}</Empty>}
       </Section>
       <Section title="Who stays at each price" tour="book" note="Every buyer sets the most they would pay. A lower bid keeps more of them.">
         <DepthBook pool={pool} bids={sample ? [] : bids} names={names} />

@@ -35,6 +35,11 @@ describe("someone who is not signed in, or not in the workspace", () => {
     expect([last.status, last.body.message]).toEqual([429, expect.stringMatching(/Too many people/)]);
     await s.db.query("delete from app.rate_limits");
   });
+  it("cannot register an account of their own, so no email address is ever stored", async () => {
+    const signUp = s.db.transaction(async (tx) => { await tx.exec("set local role supabase_auth_admin"); await tx.query("insert into auth.users (email) values ('someone@example.com')"); });
+    await expect(signUp).rejects.toThrow(/Sign-ups are closed/);
+    expect((await s.db.query("select 1 from auth.users where email not like 'guest-%@guest.demandfirst.invalid'")).rows).toEqual([]);
+  });
   it("cannot read or change a workspace they were not invited to", async () => {
     refused(await s.read(outsider, ws), 403, /not part of it/);
     for (const action of ["award", "reset", "submit_quote", "join", "post_demand"]) refused(await s.act(outsider, ws, action, { poolId: HOODIE, price: 500, days: 10 }), 403, /not part of it/);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { DEFAULTS, economics, type Assumptions } from "@/data/economics";
 import { COSTS } from "@/landing/art";
@@ -7,8 +7,8 @@ import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Field";
 import { PageHead, Section } from "@/ui/bits";
 
-const FIELDS: [keyof Assumptions, string, string, number][] = [
-  ["units", "Buyers in the order", "", 100_000], ["price", "Winning bid, ₹ each", "", 100_000], ["fee", "Our fee, %", "Added to the bid", 30], ["gateway", "Payment provider, %", "Razorpay lists 2%, plus GST", 10],
+const FIELDS: [keyof Assumptions, string, ReactNode, number][] = [
+  ["units", "Buyers in the order", "", 100_000], ["price", "Winning bid, ₹ each", "", 100_000], ["fee", "Our fee, %", "Added to the bid", 30], ["gateway", "Payment provider, %", <><a className="link" href="https://razorpay.com/pricing">Razorpay lists 2%</a>, plus GST</>, 10],
   ["refunds", "Orders refunded, %", "Our guess", 100], ["reserve", "Set aside for disputes, %", "Our guess", 20], ["messages", "Text messages, ₹ per buyer", "Our guess: 3 at ₹0.20", 100],
 ];
 const FREIGHT = COSTS.find((c) => c.id === "freight")!.cost;
@@ -73,7 +73,7 @@ export default function Pitch() {
         <ul className="max-w-3xl space-y-2">{["Samples checked before the full batch is paid for", "Payments held by a licensed payment partner until delivery", "Repeat orders: the same batch, next year"].map((t) => <li key={t} className="border-b border-line pb-2 last:border-0">{t}</li>)}</ul>
       </Section>
       <Section title="What is not solved yet">
-        <ul className="max-w-3xl space-y-3">{["No real manufacturer or buyer has used this. Every person, factory and order in the demo is made up.", "Quality disputes. A reserve pays for some remakes, but we have no inspection process.", "Buyers who confirm and then do not pay. Limits and commitments reduce it; the order size a factory sees should be cut to match real payment rates once we have them.", "Payments are simulated. Collecting money for others in India needs a licensed payment aggregator, so we would use one."].map((t) => <li key={t} className="border-b border-line pb-3 last:border-0">{t}</li>)}</ul>
+        <ul className="max-w-3xl space-y-3">{["No real manufacturer or buyer has used this. Every person, factory and order in the demo is made up.", "Quality disputes. A reserve pays for some remakes, but we have no inspection process.", "Buyers who confirm and then do not pay. Limits and commitments reduce it; the order size a factory sees should be cut to match real payment rates once we have them.", <>Payments are simulated. Collecting money on behalf of sellers is <a className="link" href="https://rbi.org.in/Scripts/BS_ViewMasterDirections.aspx?Id=12896">a licensed business in India</a>, so we would work through a licensed payment aggregator.</>].map((t, i) => <li key={i} className="border-b border-line pb-3 last:border-0">{t}</li>)}</ul>
       </Section>
     </div>
   );

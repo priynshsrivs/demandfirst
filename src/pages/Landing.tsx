@@ -143,6 +143,7 @@ function TryIt() {
             <input id="try-t" value={text} onChange={(e) => setText(e.target.value)} maxLength={160} placeholder="warm hodie for 8 am labs, L, 750 tak" className="min-h-13 min-w-0 flex-1 rounded-sm border border-on-accent bg-surface px-4 text-lg text-ink focus-visible:outline-on-accent" />
             <button type="submit" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-sm bg-ink px-6 font-medium text-bg hover:underline focus-visible:outline-on-accent">See where it goes<ArrowRight className="size-5" aria-hidden /></button>
           </div>
+          <p className="mt-5">Not alone? <Link to="/live" className="font-medium underline underline-offset-4 hover:decoration-2 focus-visible:outline-on-accent">Share one order with every phone in the room</Link>.</p>
         </div>
       </form>
     </section>

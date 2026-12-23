@@ -1,7 +1,7 @@
 // The app's state container. Three interchangeable modes share one API:
 //   local  your own copy, saved in this browser and synced between its tabs
 //   tour   a scripted copy for Demo mode, thrown away afterwards
-//   live   a workspace on the server, shared between devices (see live.ts)
+//   live   a workspace on the server, shared between devices (src/live/client.ts)
 import { useSyncExternalStore } from "react";
 import { formatINR } from "../lib/utils.ts";
 import type { PlaceName } from "./places.ts";
@@ -43,7 +43,8 @@ function loadLocal(): AppState {
 
 let mode: Mode = "local";
 let state: AppState = hasStorage ? loadLocal() : createSeedState();
-let live: Backend | null = null;
+/** The shared session, kept while the guided demo covers it. */
+let shared: { state: AppState; backend: Backend } | null = null;
 const listeners = new Set<() => void>();
 const noticeListeners = new Set<(n: Notice) => void>();
 const emit = () => { for (const l of listeners) l(); };
@@ -59,6 +60,12 @@ function set(next: AppState) {
 }
 channel?.addEventListener("message", () => { if (mode === "local") { state = loadLocal(); emit(); } });
 
+function home() {
+  mode = shared ? "live" : "local";
+  state = shared?.state ?? (hasStorage ? loadLocal() : createSeedState());
+  emit();
+}
+
 export const store = {
   get: () => state,
   mode: () => mode,
@@ -66,15 +73,22 @@ export const store = {
   onNotice(l: (n: Notice) => void) { noticeListeners.add(l); return () => void noticeListeners.delete(l); },
   /** Demo mode: show a scripted state without touching anyone's saved copy. */
   enterTour(s: AppState) { cancelRivals(); mode = "tour"; state = s; emit(); },
-  enterLive(s: AppState, backend: Backend) { cancelRivals(); mode = "live"; live = backend; state = s; emit(); },
-  /** A fresh copy of the workspace has arrived from the server. */
-  receive(s: AppState) { if (mode === "live") { state = s; emit(); } },
-  enterLocal() { cancelRivals(); mode = "local"; live = null; state = hasStorage ? loadLocal() : createSeedState(); emit(); },
+  /** Back to the shared session if there is one, else to this browser's own copy. */
+  leaveTour() { cancelRivals(); home(); },
+  enterLive(s: AppState, backend: Backend) { cancelRivals(); shared = { state: s, backend }; if (mode !== "tour") home(); },
+  /** A fresh copy of the shared session has arrived from the server. */
+  receive(s: AppState) { if (!shared) return; shared.state = s; if (mode === "live") { state = s; emit(); } },
+  leaveLive() { shared = null; if (mode === "live") home(); },
+  /** The shared session's state, even while the guided demo covers it. */
+  shared: () => shared?.state ?? null,
 };
 
 // Snapshot the whole immutable state and select during render, so selectors may build new arrays.
 const snapshot = () => state;
 export const useStore = <T,>(select: (s: AppState) => T): T => select(useSyncExternalStore(store.subscribe, snapshot, snapshot));
+/** What the server lets you do. On your own device you play every part. */
+const EVERY_PART = { admin: true, buyer: true, maker: true };
+export const useSeat = () => useStore((s) => s.live?.seat ?? EVERY_PART);
 const modeSnapshot = () => mode;
 export const useMode = () => useSyncExternalStore(store.subscribe, modeSnapshot, modeSnapshot);
 
@@ -125,4 +139,4 @@ function scheduleRival(poolId: string) {
   }, 3500));
 }
 
-export const api: Backend = new Proxy(local, { get: (_, k: keyof Backend) => (mode === "live" && live ? live : local)[k] });
+export const api: Backend = new Proxy(local, { get: (_, k: keyof Backend) => (mode === "live" && shared ? shared.backend : local)[k] });
