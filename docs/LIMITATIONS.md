@@ -41,7 +41,7 @@ One order is one version. The hoodie order is navy, although 128 of its 500 mess
 
 ## The money
 
-- One hoodie order leaves about ₹2,781 of the ₹15,250 fee, before salaries, support and marketing.
+- One hoodie order leaves about ₹2,781 of the ₹15,250 fee, before salaries, support and marketing. If those cost ₹60,000 a month, which is a guess, we need 22 orders like it every month.
 - Tax treatment is our own reading. An accountant should check it, above all whether we can claim back the tax on payment charges.
 - The market estimate is one official figure multiplied by three guesses.
 

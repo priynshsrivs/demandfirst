@@ -95,7 +95,9 @@ function Book() {
           <th scope="col" className="r">
             Buyers who stay
           </th>
-          <th scope="col">Result</th>
+          <th scope="col" className="pl-6!">
+            Result
+          </th>
         </tr>
       </thead>
       <tbody>

@@ -18,4 +18,17 @@ test("the break-even fee really leaves nothing", () => {
   expect(economics({ ...DEFAULTS, fee: breakEven! }).left).toBeCloseTo(0, 6);
 });
 test("an empty order does not divide by zero", () =>
-  expect(economics({ ...DEFAULTS, units: 0 })).toMatchObject({ left: 0, share: 0, breakEven: null }));
+  expect(economics({ ...DEFAULTS, units: 0 })).toMatchObject({
+    left: 0,
+    share: 0,
+    breakEven: null,
+    ordersNeeded: null,
+  }));
+test("the orders needed really cover a month, and one fewer does not", () => {
+  const { left, ordersNeeded } = economics(DEFAULTS);
+  expect(ordersNeeded).toBe(22);
+  expect(22 * left).toBeGreaterThanOrEqual(DEFAULTS.monthly);
+  expect(21 * left).toBeLessThan(DEFAULTS.monthly);
+  expect(economics({ ...DEFAULTS, gateway: 1 }).ordersNeeded).toBe(11);
+  expect(economics({ ...DEFAULTS, fee: 1 }).ordersNeeded).toBeNull();
+});

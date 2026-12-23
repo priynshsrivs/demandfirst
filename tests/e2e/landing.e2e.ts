@@ -95,6 +95,10 @@ test("with reduced motion, every scene has a still picture instead", async ({ ap
     const still = s.locator(".story-still > *").first();
     await expect(still).toBeVisible();
     await expect.poll(async () => (await still.boundingBox())?.height ?? 0).toBeGreaterThan(80);
+    // beside the words when there is room, below them when there is not
+    const [words, picture] = [(await s.locator(".story-copy").boundingBox())!, (await still.boundingBox())!];
+    if (page.viewportSize()!.width >= 1024) expect(picture.x).toBeGreaterThan(words.x + words.width);
+    else expect(picture.y).toBeGreaterThanOrEqual(words.y + words.height);
   }
   expect(await sideways(page)).toBe(0);
 });

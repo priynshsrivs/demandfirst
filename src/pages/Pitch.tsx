@@ -23,8 +23,9 @@ const FIELDS: [keyof Assumptions, string, ReactNode, number][] = [
     10,
   ],
   ["refunds", "Orders refunded, %", "Our guess", 100],
-  ["reserve", "Set aside for disputes, %", "Our guess", 20],
+  ["reserve", "Dispute reserve, %", "Our guess", 20],
   ["messages", "Text messages, ₹ per buyer", "Our guess: 3 at ₹0.20", 100],
+  ["monthly", "Running costs, ₹ a month", "Our guess: two people", 10_000_000],
 ];
 const FREIGHT = COSTS.find((c) => c.id === "freight")!.cost;
 
@@ -115,6 +116,19 @@ function Calculator() {
         <p className="mt-3 max-w-[60ch]">
           That is {(e.share * 100).toFixed(1)}% of the goods, before salaries, support and marketing.{" "}
           {e.breakEven !== null && <>The fee breaks even at {e.breakEven.toFixed(1)}%.</>}
+        </p>
+        <p className="mt-3 max-w-[60ch]">
+          {e.ordersNeeded === null ? (
+            "At these numbers every order loses money, so no number of them pays the running costs."
+          ) : (
+            <>
+              Running costs of {rupee(a.monthly)} a month take{" "}
+              <strong>
+                {formatNum(e.ordersNeeded)} {e.ordersNeeded === 1 ? "order" : "orders"} like this every month
+              </strong>
+              , or {formatNum(e.ordersNeeded * a.units)} buyers.
+            </>
+          )}
         </p>
       </div>
     </div>

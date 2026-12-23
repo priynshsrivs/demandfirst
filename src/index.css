@@ -530,6 +530,16 @@ html:has(.tour) .toasts {
   padding-block: 2.5rem;
   border-top: 1px solid var(--line);
 }
+/* The still version, on the same two columns as the moving one. */
+@media (min-width: 64rem) {
+  .story-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 3rem;
+    align-items: start;
+    padding-block: 3.5rem;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .js .story-still {
     display: none;
@@ -573,6 +583,7 @@ html:has(.tour) .toasts {
       grid-area: 1 / 1;
     }
     .js .story-scene {
+      display: block;
       min-height: 125vh;
     }
     .js .story-scene:last-child {

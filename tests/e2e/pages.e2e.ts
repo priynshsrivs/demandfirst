@@ -188,10 +188,13 @@ test("the cost calculator follows the numbers and refuses nonsense", async ({ ap
   await app.open("/pitch");
   const left = page.getByRole("row", { name: /Left from this order/ });
   await expect(left).toContainText("₹2,781");
+  await expect(page.getByText("22 orders like this every month, or 11,000 buyers.")).toBeVisible();
   await page.getByLabel("Payment provider, %").fill("1");
   await expect(left).toContainText("₹5,984");
+  await expect(page.getByText("11 orders like this every month, or 5,500 buyers.")).toBeVisible();
   await page.getByLabel("Our fee, %").fill("0");
   await expect(left).toContainText("-₹");
+  await expect(page.getByText("every order loses money")).toBeVisible();
   await page.getByLabel("Our fee, %").fill("abc");
   await expect(page.getByText("0 to 30")).toBeVisible();
   await page.getByRole("button", { name: "Back to our numbers" }).click();

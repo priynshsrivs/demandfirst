@@ -11,6 +11,8 @@ export interface Assumptions {
   reserve: number;
   /** rupees per buyer */
   messages: number;
+  /** rupees a month for people, servers and everything else that no single order pays for */
+  monthly: number;
 }
 export const DEFAULTS: Assumptions = {
   units: 500,
@@ -20,6 +22,7 @@ export const DEFAULTS: Assumptions = {
   refunds: 3,
   reserve: 1,
   messages: 0.6,
+  monthly: 60_000,
 };
 export const GST = 0.18;
 
@@ -49,5 +52,7 @@ export function economics(a: Assumptions) {
     left,
     share: goods ? left / goods : 0,
     breakEven,
+    /** orders like this one needed every month to pay the running costs, or null when each one loses money */
+    ordersNeeded: left > 0 ? Math.ceil(a.monthly / left) : null,
   };
 }

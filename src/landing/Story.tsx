@@ -83,7 +83,7 @@ export function Story() {
                 <h3 className="display-2 max-lg:text-[clamp(1.7rem,7vw,2.6rem)]">{s.title}</h3>
                 <p className="mt-3 max-w-[40ch] text-soft lg:mt-5 lg:text-[1.0625rem]">{s.body}</p>
               </div>
-              <div className="story-still mt-6 max-w-2xl">
+              <div className="story-still mt-6 max-w-2xl lg:mt-0">
                 {s.still === "xray" ? (
                   <Garment
                     layer="xray"

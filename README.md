@@ -6,6 +6,8 @@ People ask for the same thing in different words and in different places. Demand
 
 **Live: https://priynshsrivs.github.io/demandfirst/**
 
+[![Tests in seven browser setups](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml) [![Daily attack on the live server](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml)
+
 ![A hoodie on the landing page. A lens shows its inside: stitches, seams and the messages of the people who asked for it](docs/screenshots/landing.webp)
 
 [Is the AI needed? What we measured](docs/EVALUATION.md) · [Twenty hard questions](docs/JUDGE_QA.md) · [Security](docs/SECURITY.md) · [Limitations](docs/LIMITATIONS.md) · [Ten slides](docs/PITCH_OUTLINE.md)
@@ -109,7 +111,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
-| `npm test` | 164 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm test` | 165 unit and server tests. The attacks run against a throwaway Postgres in memory. |
 | `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
 | `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
 | `npm run test:live` | Attacks the real server over the internet |

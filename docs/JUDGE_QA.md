@@ -34,7 +34,7 @@ A new product makes you the first person in a new order. Our rules do not know i
 It is one product, and a factory starts with one version of it. Of the 500, 204 wrote navy, 168 named no colour and 128 named another one. Before you join, the app says "You asked for black. This order is navy." and offers to start a separate order. How many would take navy anyway is something only a pilot can tell us.
 
 **10. Why run it in the browser? Will that scale?**
-No message is sent away to be matched, it costs us nothing to run, and it works offline. Reading one message takes under 10 ms on our laptop, after a one-time 20 MB download. With thousands of open orders we would search on a server first and use the same score on the closest few.
+No message is sent away to be matched, it costs us nothing to run, and it works offline. Reading one message takes about 10 ms on our laptop, after a one-time 20 MB download. With thousands of open orders we would search on a server first and use the same score on the closest few.
 
 ## Trust
 
@@ -56,7 +56,7 @@ Please try. Open "Share it live", start a session and press "Send all". It sends
 It gets an order with a known size and a known price ceiling, pays nothing, and can leave until it bids. On this one the order is worth ₹3,05,000 before a hoodie is made. No factory has told us yes yet. Ten conversations in Tiruppur are the next step.
 
 **16. Do you make money?**
-A little. The fee on this order is ₹15,250. After tax, payment charges, refunds, a reserve and messages, ₹2,781 is left. That is 0.9% of the goods, before any salary. The fee breaks even at 3.9%. If payment charges fell from 2% to 1%, about ₹5,984 would be left. You can change every number on the Business page.
+A little. The fee on this order is ₹15,250. After tax, payment charges, refunds, a reserve and messages, ₹2,781 is left. That is 0.9% of the goods, before any salary. The fee breaks even at 3.9%. If payment charges fell from 2% to 1%, about ₹5,984 would be left. At ₹60,000 a month of running costs, which is a guess, that means 22 orders like this every month today, or 11 at the lower charge. You can change every number on the Business page.
 
 **17. Why would they not skip you next time?**
 Some will, if one organiser places the same order again. The factory never sees who the buyers are, so without us it would have to gather 500 people itself. We have to make repeating an order easier than going around us.

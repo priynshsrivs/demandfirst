@@ -31,7 +31,7 @@ Only confirmed buyers count. 17 of the 517 hoodie sign-ups are listed but not co
 *Show: the order's page, then "Send all" in a shared session.*
 
 **8. The money, with every cost.**
-₹3,05,000 to the factory, ₹15,250 to us, about ₹2,781 left after payment charges, tax, refunds and a reserve. That is thin. Payment charges are the biggest cost. Halving them more than doubles what is left.
+₹3,05,000 to the factory, ₹15,250 to us, about ₹2,781 left after payment charges, tax, refunds and a reserve. That is thin. Payment charges are the biggest cost. Halving them more than doubles what is left. At ₹60,000 a month of running costs we need 22 orders like this every month, or 11 with the lower charge.
 *Show: the Business page. Change a number.*
 
 **9. Where it starts, and who else is there.**
