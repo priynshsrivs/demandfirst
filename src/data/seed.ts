@@ -29,12 +29,36 @@ function pools(now: number): Pool[] {
     };
   });
   const sample: Pool = {
-    id: "fest-tees", title: "Fest t-shirts, sample finished order", product: "t-shirt", category: "Apparel", icon: "tshirt", unit: "t-shirt", units: "t-shirts",
+    id: "fest-tees",
+    title: "Fest t-shirts, sample finished order",
+    product: "t-shirt",
+    category: "Apparel",
+    icon: "tshirt",
+    unit: "t-shirt",
+    units: "t-shirts",
     summary: "Made-up order that shows what a finished pool looks like. No real order has been delivered.",
-    spec: [["Fabric", "180 GSM combed cotton"], ["Artwork", "Two-colour screen print"], ["Sizes", "S to XXL"]],
-    target: 1000, ceiling: 349, guide: { unit: 262, setup: 32_400, at: [500, 1000, 1200] },
-    openedAt: now - 92 * D, closesAt: now - 78 * D, status: "delivered", limits: [[349, 720], [329, 340], [310, 140]], buyers: 1200, places: { "VIT Vellore": 1200 },
-    via: { otp: 1104, deposit: 96 }, excluded: { unverified: 0, flagged: 0 }, award: { quoteId: "q-tees", at: now - 78 * D, price: 289, units: 1200 }, paidUnits: 1200,
+    spec: [
+      ["Fabric", "180 GSM combed cotton"],
+      ["Artwork", "Two-colour screen print"],
+      ["Sizes", "S to XXL"],
+    ],
+    target: 1000,
+    ceiling: 349,
+    guide: { unit: 262, setup: 32_400, at: [500, 1000, 1200] },
+    openedAt: now - 92 * D,
+    closesAt: now - 78 * D,
+    status: "delivered",
+    limits: [
+      [349, 720],
+      [329, 340],
+      [310, 140],
+    ],
+    buyers: 1200,
+    places: { "VIT Vellore": 1200 },
+    via: { otp: 1104, deposit: 96 },
+    excluded: { unverified: 0, flagged: 0 },
+    award: { quoteId: "q-tees", at: now - 78 * D, price: 289, units: 1200 },
+    paidUnits: 1200,
   };
   return [...live, sample];
 }
@@ -54,15 +78,40 @@ const MAKERS: Maker[] = [
 
 /** The lowest price each simulated rival will go to, by pool/maker. */
 export const RIVAL_FLOORS: Record<string, number> = {
-  "vit-hoodie/m-tiruppur": 598, "vit-hoodie/m-ludhiana": 700, "vit-hoodie/m-erode": 635,
-  "campus-bottles/m-rajkot": 372, "campus-bottles/m-kovai": 380,
-  "bulk-notebooks/m-sivakasi": 205, "bulk-notebooks/m-deccan": 220, "bulk-notebooks/m-kolkata": 230,
+  "vit-hoodie/m-tiruppur": 598,
+  "vit-hoodie/m-ludhiana": 700,
+  "vit-hoodie/m-erode": 635,
+  "campus-bottles/m-rajkot": 372,
+  "campus-bottles/m-kovai": 380,
+  "bulk-notebooks/m-sivakasi": 205,
+  "bulk-notebooks/m-deccan": 220,
+  "bulk-notebooks/m-kolkata": 230,
 };
 
 function quotes(now: number): Quote[] {
-  const q = (id: string, poolId: string, makerId: string, price: number, days: number, note: string, ago: number, opening?: number): Quote => ({
-    id, poolId, makerId, price, days, note, at: now - ago,
-    history: opening ? [{ price: opening, at: now - ago - 20 * H }, { price, at: now - ago }] : [{ price, at: now - ago }],
+  const q = (
+    id: string,
+    poolId: string,
+    makerId: string,
+    price: number,
+    days: number,
+    note: string,
+    ago: number,
+    opening?: number,
+  ): Quote => ({
+    id,
+    poolId,
+    makerId,
+    price,
+    days,
+    note,
+    at: now - ago,
+    history: opening
+      ? [
+          { price: opening, at: now - ago - 20 * H },
+          { price, at: now - ago },
+        ]
+      : [{ price, at: now - ago }],
   });
   return [
     q("q-ludhiana", "vit-hoodie", "m-ludhiana", 720, 12, "360 GSM fleece, embroidery included", 30 * H),
@@ -78,7 +127,13 @@ function quotes(now: number): Quote[] {
 }
 
 function activity(now: number): Activity[] {
-  const a = (id: string, poolId: string, ago: number, kind: Activity["kind"], text: string): Activity => ({ id, poolId, at: now - ago, kind, text });
+  const a = (id: string, poolId: string, ago: number, kind: Activity["kind"], text: string): Activity => ({
+    id,
+    poolId,
+    at: now - ago,
+    kind,
+    text,
+  });
   return [
     a("a1", "vit-hoodie", 5 * H, "quote", "Tiruppur Knit Co. lowered its bid from ₹655 to ₹610"),
     a("a2", "campus-bottles", 9 * H, "quote", "Coimbatore Thermoware bid ₹402"),
@@ -91,7 +146,16 @@ function activity(now: number): Activity[] {
 
 export function createSeedState(now = Date.now()): AppState {
   return {
-    version: STATE_VERSION, seededAt: now, role: "buyer", you: { via: null, phoneEnd: null }, makerId: YOUR_MAKER,
-    pools: pools(now), makers: structuredClone(MAKERS), quotes: quotes(now), demands: [], memberships: [], activity: activity(now),
+    version: STATE_VERSION,
+    seededAt: now,
+    role: "buyer",
+    you: { via: null, phoneEnd: null },
+    makerId: YOUR_MAKER,
+    pools: pools(now),
+    makers: structuredClone(MAKERS),
+    quotes: quotes(now),
+    demands: [],
+    memberships: [],
+    activity: activity(now),
   };
 }

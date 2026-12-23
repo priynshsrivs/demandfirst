@@ -10,7 +10,10 @@ export const tooLow = (limit: number, guideFloor: number) => limit < guideFloor 
  * Decide the standing of every sign-up in one pool, oldest first.
  * `phone` is an opaque id (a keyed hash on the server); 0 means none given.
  */
-export function judge(signups: { phone: number | string; limit: number; verified: boolean }[], guideFloor: number): Standing[] {
+export function judge(
+  signups: { phone: number | string; limit: number; verified: boolean }[],
+  guideFloor: number,
+): Standing[] {
   const seen = new Set<number | string>();
   return signups.map((s) => {
     if (!s.verified) return "unverified";

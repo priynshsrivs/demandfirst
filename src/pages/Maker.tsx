@@ -7,6 +7,7 @@ import { rankedOf } from "@/data/rules";
 import { api, useStore } from "@/data/store";
 import type { Pool, Quote } from "@/data/types";
 import { useTourView } from "@/demo/context";
+import { AskedFor, askedFor } from "@/parts/asked";
 import { BidTable } from "@/parts/bids";
 import { DepthBook } from "@/parts/DepthBook";
 import { ceilingNote } from "@/parts/flows";
@@ -165,6 +166,14 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
             />
           </div>
         </details>
+        {askedFor(pool.id).length > 0 && (
+          <details className="mt-3">
+            <summary className="link inline-block text-[0.9375rem]">Show what they asked for</summary>
+            <div className="mt-4">
+              <AskedFor pool={pool} />
+            </div>
+          </details>
+        )}
       </div>
     </Dialog>
   );

@@ -11,6 +11,8 @@ export interface Attributes {
   category: string;
   sizes: string[];
   colours: string[];
+  /** colours the message says it does not want */
+  notColours: string[];
   materials: string[];
   customisation: string[];
   priceCeiling: number | null;
@@ -19,7 +21,7 @@ export interface Attributes {
 
 const escape = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 /** product -> category and the words people use for it. A general campus shopping list, not only our pools. */
-const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
+export const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   hoodie: [
     "Apparel",
     "hoodie",
@@ -27,14 +29,30 @@ const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
     "hoody",
     "hooded sweatshirt",
     "sweatshirt",
-    "sweatshirts",
+    "sweat shirt",
+    "hooded shirt",
     "pullover",
     "hooded",
     "hudi",
+    "hodi",
     "hudie",
     "huddie",
   ],
-  "t-shirt": ["Apparel", "t-shirt", "t-shirts", "tshirt", "tshirts", "t shirt", "tee", "tees", "polo"],
+  "t-shirt": [
+    "Apparel",
+    "t-shirt",
+    "t-shirts",
+    "tshirt",
+    "tshirts",
+    "t shirt",
+    "tee",
+    "tees",
+    "tee shirt",
+    "polo",
+    "polo shirt",
+  ],
+  // "Sweatshirt" alone usually means a hoodie here. "Sweatshirt without a hood" is turned into this word first.
+  crewneck: ["Apparel", "crewneck", "crew neck"],
   shirt: ["Apparel", "shirt", "shirts"],
   jacket: ["Apparel", "jacket", "jackets", "windcheater", "blazer", "raincoat"],
   "lab coat": ["Apparel", "lab coat", "lab coats", "labcoat", "apron"],
@@ -89,6 +107,23 @@ const PRODUCTS: Record<string, [category: string, ...forms: string[]]> = {
   "yoga mat": ["Fitness", "yoga mat", "exercise mat"],
   "sports gear": ["Fitness", "cricket bat", "football", "dumbbells", "badminton racket", "skipping rope"],
   bedding: ["Home", "pillow", "bedsheet", "bedsheets", "blanket", "mattress", "mosquito net"],
+  towel: ["Home", "towel", "towels"],
+  // The last noun is what is asked for: a "keyboard cleaning kit" is no keyboard.
+  accessory: [
+    "Accessories",
+    "kit",
+    "stand",
+    "strap",
+    "strings",
+    "drawstring",
+    "brush",
+    "cleaner",
+    "holder",
+    "replacement",
+    "repair",
+    "spare part",
+    "wrist rest",
+  ],
   "personal care": ["Home", "perfume", "sunscreen", "shampoo", "soap", "deodorant"],
   "bottle opener": ["Home", "opener", "bottle opener"],
 };
@@ -102,7 +137,11 @@ const FORMS = Object.entries(PRODUCTS)
     })),
   )
   .sort((a, b) => b.form.length - a.form.length);
-const SINGLE = new Map(FORMS.filter((f) => !/[\s-]/.test(f.form)).map((f) => [f.form, f.product]));
+/** Words short of a product name, where a near miss is usually another word: "straw" is no strap. */
+const EXACT_ONLY = new Set(["accessory", "towel"]);
+const SINGLE = new Map(
+  FORMS.filter((f) => !/[\s-]/.test(f.form) && !EXACT_ONLY.has(f.product)).map((f) => [f.form, f.product]),
+);
 /** Real words one letter away from a product word. */
 const NOT_TYPOS = new Set([
   "battle",
@@ -189,7 +228,10 @@ function readProducts(text: string): Pick<Attributes, "product" | "refused" | "a
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/\bbottles? of (?=[a-z])/g, "")
+    .replace(/\bjust in case\b|\bcovers? (?=(?:my|your|our|the|up)\b)/g, "")
     .replace(/\b(screw|flip) (cap|top)\b/g, "lid")
+    .replace(/\bsweat\s?shirts?\b(?=.*\b(?:without (?:an? )?hood|no hood|crew ?neck|round neck)\b)/g, "crewneck")
+    .replace(/\b(?:crew ?neck|round neck) sweat\s?shirts?\b/g, "crewneck")
     .replace(/\b(?:looking for|interested in)\b/g, "wanting")
     .replace(/\banything but\b/g, "except");
   if (/\b(casio|piano|synth|61 keys|88 keys|music(al)? keyboard)\b/.test(t))
@@ -201,6 +243,11 @@ function readProducts(text: string): Pick<Attributes, "product" | "refused" | "a
     for (let rest = parts[i], hit = headOf(rest); hit; hit = headOf(rest)) {
       const before = rest.slice(0, hit.start),
         product = hit.product;
+      // "with drawstrings" names a feature. Only "hoodie strings" asks for strings.
+      if (product === "accessory" && i > 0) {
+        rest = before;
+        continue;
+      }
       const no =
         !QUALIFIED.test(parts[i + 1] ?? "") &&
         ((TURNED_DOWN.test(before) && !A_WISH.test(before)) || TURNED_DOWN_AFTER.test(rest.slice(hit.end)));
@@ -261,6 +308,12 @@ const COLOURS = [
 /** "VIT in white letters" is the colour of the lettering, not of the hoodie. */
 const LETTERING = new RegExp(
   `\\b(?:${COLOURS.join("|")})\\s+(?:(?:vit|college|campus|batch|department|embroidered|printed)\\s+)?(?:letters?|lettering|text|font|logo|print|embroidery|stitching)\\b`,
+  "g",
+);
+/** "Not navy", "any colour except black", "navy nahi": colours a message turns down. */
+const ANY_COLOUR = `(?:${COLOURS.join("|")})`;
+const COLOUR_REFUSED = new RegExp(
+  `\\b(?:not|no|except|without|other than|instead of|rather than|anything but)\\s+(?:(?:in|an?|the|any)\\s+)*${ANY_COLOUR}(?:\\s*(?:,|or|nor|and)\\s*${ANY_COLOUR})*\\b|\\b${ANY_COLOUR}\\s+(?:nahi|nahin|nhi)\\b`,
   "g",
 );
 const MATERIALS: Record<string, string[]> = {
@@ -341,6 +394,9 @@ export function extractAttributes(text: string, budget?: number | null): Attribu
     .replace(/\b(?:navy|dark) blue\b/g, "navy")
     .replace(/\bgray\b/g, "grey");
 
+  const unwanted = (cloth.match(COLOUR_REFUSED) ?? []).join(" "),
+    wanted = cloth.replace(COLOUR_REFUSED, " ");
+
   const written = readPrice(text);
   const limits = [budget, written].filter((n): n is number => !!n && n > 0);
 
@@ -350,7 +406,8 @@ export function extractAttributes(text: string, budget?: number | null): Attribu
     also,
     category,
     sizes: [...sizes],
-    colours: COLOURS.filter((c) => has(cloth, c)),
+    colours: COLOURS.filter((c) => has(wanted, c)),
+    notColours: COLOURS.filter((c) => has(unwanted, c)),
     materials: collect(t, MATERIALS),
     customisation: collect(t, CUSTOM),
     priceCeiling: limits.length ? Math.min(...limits) : null,

@@ -12,7 +12,15 @@ export interface Assumptions {
   /** rupees per buyer */
   messages: number;
 }
-export const DEFAULTS: Assumptions = { units: 500, price: 610, fee: 5, gateway: 2, refunds: 3, reserve: 1, messages: 0.6 };
+export const DEFAULTS: Assumptions = {
+  units: 500,
+  price: 610,
+  fee: 5,
+  gateway: 2,
+  refunds: 3,
+  reserve: 1,
+  messages: 0.6,
+};
 export const GST = 0.18;
 
 export function economics(a: Assumptions) {
@@ -29,5 +37,17 @@ export function economics(a: Assumptions) {
   // Contribution is linear in the fee, so the break-even fee has a closed form.
   const perPoint = goods * ((1 - a.refunds / 100) / (1 + GST) - a.gateway / 100);
   const breakEven = perPoint > 0 ? (100 * ((goods * a.gateway) / 100 + reserve + messages)) / perPoint : null;
-  return { goods, fee, collected, gst, refunds, gateway, reserve, messages, left, share: goods ? left / goods : 0, breakEven };
+  return {
+    goods,
+    fee,
+    collected,
+    gst,
+    refunds,
+    gateway,
+    reserve,
+    messages,
+    left,
+    share: goods ? left / goods : 0,
+    breakEven,
+  };
 }

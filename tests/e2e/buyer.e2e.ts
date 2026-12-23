@@ -60,6 +60,22 @@ test("asked for maroon, the order is navy: start a pool of your own instead", as
   await expect(page.getByText("You are in this pool.")).toBeVisible();
 });
 
+test("turning navy down is read as that, and an accessory is not the product", async ({ app, page }) => {
+  await app.open("/buyer");
+  const match = page.locator('[data-tour="match"]');
+  await app.demand("Warm hoodie, but not navy, size L", 800);
+  await expect(match).toContainText("You asked for any colour but navy. This order is navy.");
+  await app.demand("Any colour except black, hoodie, size L", 800);
+  await expect(match).toContainText("500 people want this too.");
+  await expect(match).not.toContainText("You asked for");
+  await app.demand("Keyboard cleaning kit", 300);
+  await expect(match).toContainText("You are the first to ask.");
+  await app.demand("Crewneck sweatshirt without a hood, size M", 700);
+  await expect(match).toContainText("You are the first to ask.");
+  await match.getByRole("button", { name: "Start a pool" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Crewneck sweatshirt without a hood/);
+});
+
 test("nobody wants it yet: start a pool", async ({ app, page }) => {
   await app.open("/buyer");
   await app.demand("Foldable study lamp with USB charging for hostel rooms", 900);

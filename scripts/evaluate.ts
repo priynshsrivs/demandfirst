@@ -532,7 +532,7 @@ ${table(
   "---",
 )}
 
-We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals and clothing sizes, moved none of the scores above.
+We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals, sizes, colours and accessories, moved none of the scores above at the two decimals shown.
 
 ## A check on the demo data
 

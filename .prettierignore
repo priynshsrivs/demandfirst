@@ -1,8 +1,8 @@
-dist
-public
-docs
-data
-art
+/dist
+/public
+/docs
+/data
+/art
 .github
 .claude
 *.json

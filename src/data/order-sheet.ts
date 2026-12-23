@@ -42,16 +42,26 @@ export function asked(text: string, kind: Kind): string[] {
 export const sizesOf = (poolId: string) => OFFERS[poolId]?.find((o) => o.kind === "size")?.makes ?? null;
 
 /** The clothing sizes in a message that the order can make. Without one, nobody can cut the cloth. */
-export const orderSizes = (text: string, poolId: string) => asked(text, "size").filter((s) => sizesOf(poolId)?.includes(s));
+export const orderSizes = (text: string, poolId: string) =>
+  asked(text, "size").filter((s) => sizesOf(poolId)?.includes(s));
 
 /** Adds a size chosen from the list to the message, inside its 160 characters. */
 export const withSize = (text: string, size: string) => `${text.slice(0, 150).trim()}, size ${size}`;
 
 /** Where the order is not what the message asked for, or null: "You asked for black. This order is navy." */
 export function difference(text: string, poolId: string): string | null {
-  const wanted: string[] = [], made: string[] = [];
+  const wanted: string[] = [],
+    made: string[] = [];
   for (const o of OFFERS[poolId] ?? []) {
     const want = asked(text, o.kind);
+    if (o.kind === "colour" && !want.length) {
+      const not = extractAttributes(text).notColours.filter((c) => o.makes.includes(c));
+      if (not.length) {
+        wanted.push(`any colour but ${not.join(" or ")}`);
+        made.push(o.says);
+      }
+      continue;
+    }
     if (!want.length || want.some((w) => o.makes.includes(w))) continue;
     const before = o.kind === "size" ? "size " : o.kind === "layout" ? "a " : "";
     wanted.push(before + want.join(" or "));

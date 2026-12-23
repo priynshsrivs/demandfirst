@@ -89,7 +89,15 @@ export interface Membership {
   paid: Receipt | null;
 }
 
-export interface Receipt { at: number; unitPrice: number; qty: number; goods: number; fee: number; total: number; ref: string }
+export interface Receipt {
+  at: number;
+  unitPrice: number;
+  qty: number;
+  goods: number;
+  fee: number;
+  total: number;
+  ref: string;
+}
 
 export interface Activity {
   id: string;

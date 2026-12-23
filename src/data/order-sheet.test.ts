@@ -25,7 +25,9 @@ describe("what a message asks for", () => {
     ["black hoodie, white print", ["black"]],
     ["gray hoodie", ["grey"]],
     ["hoodie with a gold logo", []],
-  ])("the cloth, not the lettering, in %s", (text, colours) => expect(extractAttributes(text).colours).toEqual(colours));
+  ])("the cloth, not the lettering, in %s", (text, colours) =>
+    expect(extractAttributes(text).colours).toEqual(colours),
+  );
 });
 
 describe("telling a buyer how the order differs", () => {
@@ -34,6 +36,10 @@ describe("telling a buyer how the order differs", () => {
     ["maroon hoodie, size XXXL", "vit-hoodie", "You asked for maroon and size XXXL. This order is navy and S to XXL."],
     ["black or navy hoodie, L", "vit-hoodie", null],
     ["something warm with a hood", "vit-hoodie", null],
+    ["any colour except black, hoodie L", "vit-hoodie", null],
+    ["black hoodie, not navy", "vit-hoodie", "You asked for black. This order is navy."],
+    ["hoodie, but not navy", "vit-hoodie", "You asked for any colour but navy. This order is navy."],
+    ["hoodie M, navy nahi", "vit-hoodie", "You asked for any colour but navy. This order is navy."],
     ["steel bottle 750ml", "campus-bottles", "You asked for 750 ml. This order is 1 litre."],
     ["bottle, 750ml or 1L", "campus-bottles", null],
     ["A5 notebooks, 240 pages", "bulk-notebooks", "You asked for 240 pages and A5. This order is 200 pages and A4."],
@@ -49,11 +55,12 @@ describe("telling a buyer how the order differs", () => {
 
   it("adds the chosen size so that it is read back, even to the longest message", () => {
     const long = `warm hoodie ${"please ".repeat(30)}`.slice(0, MAX_TEXT);
-    for (const text of ["warm hoodie", "hoodie XXXL", long]) for (const size of ["S", "XXL"]) {
-      const next = withSize(text, size);
-      expect(next.length).toBeLessThanOrEqual(MAX_TEXT);
-      expect(orderSizes(next, "vit-hoodie")).toEqual([size]);
-    }
+    for (const text of ["warm hoodie", "hoodie XXXL", long])
+      for (const size of ["S", "XXL"]) {
+        const next = withSize(text, size);
+        expect(next.length).toBeLessThanOrEqual(MAX_TEXT);
+        expect(orderSizes(next, "vit-hoodie")).toEqual([size]);
+      }
   });
 });
 

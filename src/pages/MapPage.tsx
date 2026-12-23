@@ -8,13 +8,13 @@ import { unitsOf } from "@/data/pricing";
 import { useStore } from "@/data/store";
 import { useTourView } from "@/demo/context";
 import { DemandMap } from "@/parts/DemandMap";
+import { PlaceBars } from "@/parts/asked";
 import { ModelStatus, Nearest, useMatcher } from "@/parts/match";
 import { PlaceMap } from "@/parts/PlaceMap";
 import { formatNum } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Input, Select } from "@/ui/Field";
 import { PageHead, Problem, Section } from "@/ui/bits";
-import { PlaceBars } from "./PoolDetail";
 
 const TRY = [
   "warm hodie for 8 am labs, L",

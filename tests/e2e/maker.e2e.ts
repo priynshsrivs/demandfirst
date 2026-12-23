@@ -59,6 +59,10 @@ test("the rules a bid has to follow, each with its reason", async ({ app, page }
   await expect(d.getByRole("alert")).toContainText("A new bid cannot be slower than your current 20 days.");
   await d.getByText("Show who stays at each price").click();
   await expect(d.getByText("Still in at that price")).toBeVisible();
+  await d.getByText("Show what they asked for").click();
+  await expect(d.getByRole("row", { name: /^Navy/ })).toContainText("204");
+  await expect(d.getByRole("row", { name: /^XXL/ })).toContainText("33");
+  await expect(d.getByText("128 named something else. This order is navy")).toBeVisible();
   await d.getByRole("button", { name: "Close" }).click();
   await expect(d).toBeHidden();
 });

@@ -67,7 +67,7 @@ Keywords win on typos, because we listed the common ones, and on near misses. Me
 | Refurbished notebook PC, i5, under 30000 | no pool | notebooks |
 | Electric kettle, 1.5 litre, steel | no pool | bottles |
 
-We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals and clothing sizes, moved none of the scores above.
+We did not tune the system to fix these. Reading rules added later, for refusals such as "not a hoodie", plurals, sizes, colours and accessories, moved none of the scores above at the two decimals shown.
 
 ## A check on the demo data
 

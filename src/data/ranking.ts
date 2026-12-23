@@ -33,17 +33,31 @@ export function rankQuotes(quotes: Quote[], makers: Maker[]): RankedQuote[] {
 }
 
 /** The quote an admin can accept: best ranked among those that still sell the target quantity. */
-export function winningQuote(pool: Pick<Pool, "limits" | "target">, quotes: Quote[], makers: Maker[]): RankedQuote | null {
+export function winningQuote(
+  pool: Pick<Pool, "limits" | "target">,
+  quotes: Quote[],
+  makers: Maker[],
+): RankedQuote | null {
   return rankQuotes(quotes, makers).find((r) => unitsAt(pool, r.quote.price) >= pool.target) ?? null;
 }
 
 /** The highest price at which `candidate` would rank first against `others` (binary search, ₹1 steps). */
-export function priceToWin(candidate: Omit<Quote, "price">, others: Quote[], makers: Maker[], max: number): number | null {
-  let lo = 1, hi = max, ans: number | null = null;
+export function priceToWin(
+  candidate: Omit<Quote, "price">,
+  others: Quote[],
+  makers: Maker[],
+  max: number,
+): number | null {
+  let lo = 1,
+    hi = max,
+    ans: number | null = null;
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
     const first = rankQuotes([...others, { ...candidate, price: mid }], makers)[0];
-    if (first?.quote.id === candidate.id) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+    if (first?.quote.id === candidate.id) {
+      ans = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
   }
   return ans;
 }

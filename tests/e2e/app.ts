@@ -59,7 +59,7 @@ export class App {
   /** Write a demand and wait for the answer. */
   async demand(text: string, limit: number | string) {
     const p = this.page;
-    await p.getByLabel("Your demand").fill(text);
+    await p.getByRole("textbox", { name: "Your demand" }).fill(text);
     await p.getByLabel("Most you would pay, each").fill(String(limit));
     await p.getByRole("button", { name: "Find who else wants it" }).click();
     await expect(p.locator('[data-tour="match"]')).toBeVisible({ timeout: 25_000 });

@@ -20,7 +20,8 @@ export const maxBid = (ceiling: number) => {
 /** Verified units in a pool. */
 export const unitsOf = (p: Pick<Pool, "limits">) => p.limits.reduce((s, [, n]) => s + n, 0);
 /** Verified units whose own limit covers this all-in price. */
-export const unitsWithin = (p: Pick<Pool, "limits">, allInPrice: number) => p.limits.reduce((s, [limit, n]) => s + (limit >= allInPrice ? n : 0), 0);
+export const unitsWithin = (p: Pick<Pool, "limits">, allInPrice: number) =>
+  p.limits.reduce((s, [limit, n]) => s + (limit >= allInPrice ? n : 0), 0);
 /** How many verified units a bid would actually sell. */
 export const unitsAt = (p: Pick<Pool, "limits">, price: number) => unitsWithin(p, allIn(price));
 
@@ -30,5 +31,6 @@ export function depth(p: Pick<Pool, "limits">) {
   return [...p.limits].sort((a, b) => b[0] - a[0]).map(([limit, units]) => ({ limit, units, total: (run += units) }));
 }
 
-export const isOpen = (p: Pick<Pool, "status" | "closesAt">, now = Date.now()) => (p.status === "pooling" || p.status === "bidding") && p.closesAt > now;
+export const isOpen = (p: Pick<Pool, "status" | "closesAt">, now = Date.now()) =>
+  (p.status === "pooling" || p.status === "bidding") && p.closesAt > now;
 export const orderValue = (q: Pick<Quote, "price">, units: number) => paise(q.price * units);

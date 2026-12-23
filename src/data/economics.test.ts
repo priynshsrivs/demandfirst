@@ -17,4 +17,5 @@ test("the break-even fee really leaves nothing", () => {
   expect(breakEven).toBeCloseTo(3.86, 2);
   expect(economics({ ...DEFAULTS, fee: breakEven! }).left).toBeCloseTo(0, 6);
 });
-test("an empty order does not divide by zero", () => expect(economics({ ...DEFAULTS, units: 0 })).toMatchObject({ left: 0, share: 0, breakEven: null }));
+test("an empty order does not divide by zero", () =>
+  expect(economics({ ...DEFAULTS, units: 0 })).toMatchObject({ left: 0, share: 0, breakEven: null }));

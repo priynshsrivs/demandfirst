@@ -109,7 +109,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
-| `npm test` | 143 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm test` | 164 unit and server tests. The attacks run against a throwaway Postgres in memory. |
 | `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
 | `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
 | `npm run test:live` | Attacks the real server over the internet |

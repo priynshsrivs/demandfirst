@@ -30,7 +30,8 @@ describe("the hoodie story", () => {
     expect(p.via.otp + p.via.deposit).toBe(500);
   });
   it("is won by ₹610, which costs a buyer ₹640.50", () => {
-    const s = seed(), p = hoodie(s);
+    const s = seed(),
+      p = hoodie(s);
     expect(rankQuotes(rules.quotesOf(s, HOODIE), s.makers).map((r) => r.quote.price)).toEqual([610, 650, 720]);
     expect([feeOn(610), allIn(610)]).toEqual([30.5, 640.5]);
     expect([720, 650, 610].map((x) => unitsAt(p, x))).toEqual([200, 440, 500]);
@@ -44,9 +45,16 @@ describe("counts", () => {
   it("are recomputed from the corpus rows, not typed in", () => {
     counts.forEach((c, k) => {
       const rows = (corpus.rows as [number, string, number, number, number, number][]).filter((r) => r[0] === k);
-      const standing = judge(rows.map((r) => ({ phone: r[4], limit: r[2], verified: r[5] !== 2 })), GUIDE_FLOOR[c.id]);
+      const standing = judge(
+        rows.map((r) => ({ phone: r[4], limit: r[2], verified: r[5] !== 2 })),
+        GUIDE_FLOOR[c.id],
+      );
       const n = (x: string) => standing.filter((s) => s === x).length;
-      expect(c).toMatchObject({ verified: n("verified"), unverified: n("unverified"), flagged: { repeatedPhone: n("repeated-phone"), limitTooLow: n("limit-too-low") } });
+      expect(c).toMatchObject({
+        verified: n("verified"),
+        unverified: n("unverified"),
+        flagged: { repeatedPhone: n("repeated-phone"), limitTooLow: n("limit-too-low") },
+      });
       expect(c.limits.reduce((s, [, u]) => s + u, 0)).toBe(c.verified);
     });
   });
@@ -62,13 +70,15 @@ describe("counts", () => {
     expect(s.memberships[0].standing).toBe("limit-too-low");
   });
   it("refuse a second membership in the same pool", () => {
-    const s = joined(), again = demand(s);
+    const s = joined(),
+      again = demand(s);
     expect(() => rules.join(again.state, HOODIE, again.demand.id, NOW)).toThrow(/already in this pool/);
   });
 });
 
 describe("bids", () => {
-  const bid = (s: AppState, price: number, days = 14, pool = HOODIE) => rules.submitQuote(s, pool, YOUR_MAKER, { price, days }, NOW);
+  const bid = (s: AppState, price: number, days = 14, pool = HOODIE) =>
+    rules.submitQuote(s, pool, YOUR_MAKER, { price, days }, NOW);
   it("stay under the ceiling once the fee is added", () => {
     expect(maxBid(800)).toBe(761);
     expect(allIn(761)).toBeLessThanOrEqual(800);
@@ -80,7 +90,12 @@ describe("bids", () => {
     expect(() => bid(s, 640)).toThrow(/only go down/);
     expect(() => bid(s, 700)).toThrow(/only go down/);
     expect(() => bid(s, 630, 20)).toThrow(/slower/);
-    expect(rules.quotesOf(bid(s, 630, 13), HOODIE).at(-1)!.history.map((h) => h.price)).toEqual([640, 630]);
+    expect(
+      rules
+        .quotesOf(bid(s, 630, 13), HOODIE)
+        .at(-1)!
+        .history.map((h) => h.price),
+    ).toEqual([640, 630]);
   });
   it("reject nonsense", () => {
     for (const p of [0, -5, 600.5, NaN, Infinity]) expect(() => bid(seed(), p)).toThrow();
@@ -116,7 +131,9 @@ describe("award and payment", () => {
     expect(() => rules.award(s, HOODIE, NOW)).toThrow(/already awarded/);
   });
   it("charges ₹640.50 once, however often it is asked", () => {
-    const s = rules.award(joined(800), HOODIE, NOW), a = rules.pay(s, HOODIE, NOW), b = rules.pay(a.state, HOODIE, NOW + 5);
+    const s = rules.award(joined(800), HOODIE, NOW),
+      a = rules.pay(s, HOODIE, NOW),
+      b = rules.pay(a.state, HOODIE, NOW + 5);
     expect(a.receipt).toMatchObject({ goods: 610, fee: 30.5, total: 640.5 });
     expect(b.receipt).toBe(a.receipt);
     expect(hoodie(b.state).paidUnits).toBe(1);
@@ -135,11 +152,20 @@ describe("price guide and depth", () => {
     const g = CATALOG[0].guide;
     expect(g.at.map((q) => guidePrice(g, q))).toEqual([790, 655, 621, 610, 595]);
   });
-  it("accumulates from the highest limit down", () => expect(depth(hoodie(seed())).map((d) => d.total)).toEqual([170, 200, 320, 340, 440, 460, 500]));
+  it("accumulates from the highest limit down", () =>
+    expect(depth(hoodie(seed())).map((d) => d.total)).toEqual([170, 200, 320, 340, 440, 460, 500]));
 });
 
 it("a new pool starts from one demand, with no invented guide price", () => {
-  const v = rules.verify(seed(), "deposit", null, NOW), d = demand(v, { text: "Canvas tote bag with club print, zip on top", limit: 300, qty: 2 });
+  const v = rules.verify(seed(), "deposit", null, NOW),
+    d = demand(v, { text: "Canvas tote bag with club print, zip on top", limit: 300, qty: 2 });
   const { pool } = rules.createPool(d.state, d.demand.id, NOW);
-  expect(pool).toMatchObject({ title: "Canvas tote bag with club print", ceiling: 300, guide: null, buyers: 1, limits: [[300, 2]], status: "pooling" });
+  expect(pool).toMatchObject({
+    title: "Canvas tote bag with club print",
+    ceiling: 300,
+    guide: null,
+    buyers: 1,
+    limits: [[300, 2]],
+    status: "pooling",
+  });
 });

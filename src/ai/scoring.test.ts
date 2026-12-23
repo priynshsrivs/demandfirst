@@ -1,7 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { detectProduct, extractAttributes, readPrice, textProblem } from "./attributes";
+import { detectProduct, extractAttributes, PRODUCTS, readPrice, textProblem } from "./attributes";
 import { averageLinkage, cut, idx } from "./cluster";
 import { productAgreement } from "./scoring";
+
+it("the limitations page states how many kinds of product the rules know", () => {
+  expect(readFileSync("docs/LIMITATIONS.md", "utf8")).toContain(
+    `know ${Object.keys(PRODUCTS).length} kinds of product`,
+  );
+});
 
 describe("reading a demand", () => {
   it.each([
@@ -17,6 +24,22 @@ describe("reading a demand", () => {
     ["two phone covers", "phone case"],
     ["collared shirts for presentations", "shirt"],
     ["t shirts for the fest", "t-shirt"],
+    ["VIT tee shirt, size M", "t-shirt"],
+    ["hooded sweat shirt, navy", "hoodie"],
+    ["just in case it rains, a navy hoodie", "hoodie"],
+    ["something to cover my head", null],
+    ["hodi chahiye", "hoodie"],
+    ["college sweatshirt", "hoodie"],
+    ["crewneck sweatshirt without hood", "crewneck"],
+    ["VIT sweatshirt, no hood", "crewneck"],
+    ["crew neck t-shirt", "t-shirt"],
+    ["hoodie with a front pocket and strings", "hoodie"],
+    ["hoodie strings replacement", "accessory"],
+    ["keyboard cleaning kit", "accessory"],
+    ["bottle brush", "accessory"],
+    ["hooded towel", "towel"],
+    ["insulated bottle, straw lid", "bottle"],
+    ["fleece top with a hood and drawstrings", null],
     ["Something warm for winter mornings", null],
   ])("%s -> %s", (text, product) => expect(detectProduct(text)).toBe(product));
 
