@@ -7,7 +7,7 @@ import { WEIGHTS } from "@/ai/scoring";
 import { difference } from "@/data/order-sheet";
 import { store, useStore } from "@/data/store";
 import { cn, formatINR } from "@/lib/utils";
-import { corpusTexts } from "./DemandMap";
+import { corpusTexts, type Landing } from "./DemandMap";
 
 const READY = "Language model ready. It runs on this device; your text is not sent anywhere for matching.";
 /** Always says which matcher is running, and why if it is not the model. */
@@ -216,7 +216,16 @@ export function WhatIfs({ result }: { result: MatchResult }) {
   );
 }
 
-export function Nearest({ result, n = 4 }: { result: MatchResult; n?: number }) {
+const CLOSEST = 4;
+/** Where an answer goes on the map, with lines to the same messages that Nearest lists. */
+export const landingOf = (r: MatchResult, key: string, n = CLOSEST): Landing => ({
+  key,
+  at: r.at,
+  neighbours: r.neighbours.slice(0, n).map((x) => x.i),
+  poolId: r.match?.poolId ?? null,
+});
+
+export function Nearest({ result, n = CLOSEST }: { result: MatchResult; n?: number }) {
   const [texts, setTexts] = useState<string[] | null>(null);
   useEffect(() => {
     let live = true;

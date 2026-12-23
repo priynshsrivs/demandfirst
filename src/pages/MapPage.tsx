@@ -9,7 +9,7 @@ import { useStore } from "@/data/store";
 import { useTourView } from "@/demo/context";
 import { DemandMap } from "@/parts/DemandMap";
 import { PlaceBars } from "@/parts/asked";
-import { ModelStatus, Nearest, useMatcher } from "@/parts/match";
+import { landingOf, ModelStatus, Nearest, useMatcher } from "@/parts/match";
 import { PlaceMap } from "@/parts/PlaceMap";
 import { formatNum } from "@/lib/utils";
 import { Button } from "@/ui/Button";
@@ -48,11 +48,7 @@ export default function MapPage() {
   }, [script]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const r = phase.kind === "done" ? phase.result : null;
-  const landing = useMemo(
-    () =>
-      r ? { key: r.text, at: r.at, neighbours: r.neighbours.map((n) => n.i), poolId: r.match?.poolId ?? null } : null,
-    [r],
-  );
+  const landing = useMemo(() => (r ? landingOf(r, r.text) : null), [r]);
   const live = pools.filter((p) => p.status !== "delivered"),
     chosen = pick === "all" ? live : live.filter((p) => p.id === pick);
   const places = useMemo(() => {

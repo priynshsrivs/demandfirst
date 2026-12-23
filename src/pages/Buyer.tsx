@@ -15,7 +15,7 @@ import { useTourView } from "@/demo/context";
 import { DemandMap } from "@/parts/DemandMap";
 import { PayDialog, ReceiptView, SizeSelect, useJoin } from "@/parts/flows";
 import { SeatNotice } from "@/parts/live";
-import { AlsoNamed, Differs, ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
+import { AlsoNamed, Differs, landingOf, ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
 import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input, Select, Textarea } from "@/ui/Field";
@@ -216,14 +216,7 @@ function Result({
       </div>
       <div className="mt-8 max-w-xl">
         <h3 className="display-4 mb-3">Where yours landed</h3>
-        <DemandMap
-          landing={{
-            key: demand.id,
-            at: result.at,
-            neighbours: result.neighbours.map((n) => n.i),
-            poolId: result.match?.poolId ?? null,
-          }}
-        />
+        <DemandMap landing={landingOf(result, demand.id, 3)} />
       </div>
     </div>
   );

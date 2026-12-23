@@ -221,6 +221,8 @@ test("the demand map places a new message and filters by pool", async ({ app, pa
   await page.getByLabel("Your message").fill("garam pullover chahiye college ke naam ke saath, XL");
   await page.getByRole("button", { name: "Put it on the map" }).click();
   await expect(page.getByText("It joins VIT custom batch hoodie, score 0.57")).toBeVisible();
+  // one line for each message in the list beside it, and no unexplained ones
+  await expect(page.locator('[data-tour="map"] line')).toHaveCount(4);
   expect(await reach()).toBeLessThan(60);
   await page.getByRole("button", { name: "bean bag for the common room" }).click();
   await expect(page.getByText(/^No pool fits\. Best score/)).toBeVisible({ timeout: 25_000 });

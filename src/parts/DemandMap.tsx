@@ -39,6 +39,7 @@ const SIDES = [
 export interface Landing {
   key: string;
   at: [number, number];
+  /** the messages listed beside the map: each one gets a line */
   neighbours: number[];
   poolId: string | null;
 }
@@ -235,8 +236,9 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
         )}
       </div>
       <figcaption className="mt-3 text-sm text-soft">
-        Each dot is one synthetic demand. The model describes every text with 384 numbers; this is a flat approximation
-        (t-SNE), so trust the groups, not the exact distances. Matching uses all 384.
+        Each dot is one synthetic demand, and a new one gets lines to its closest messages. The model describes every
+        text with 384 numbers; this is a flat approximation (t-SNE), so trust the groups, not the exact distances.
+        Matching uses all 384.
       </figcaption>
     </figure>
   );
