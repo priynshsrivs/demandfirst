@@ -5,7 +5,7 @@ import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Field";
 import { Bag, Factory, People, Reset, Truck, type Icon } from "@/ui/icons";
-import { PageHead, Pair, Section } from "@/ui/bits";
+import { PageHead, Pair, Section, Tally } from "@/ui/bits";
 
 const FIELDS: [keyof Assumptions, string, ReactNode, number][] = [
   ["units", "Buyers in the order", "", 100_000],
@@ -55,7 +55,7 @@ function Calculator() {
     ["Text messages", -e.messages, "Codes and updates"],
   ];
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="cascade grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <div className="panel h-fit p-5 sm:p-7">
         <div className="grid grid-cols-2 gap-x-4 gap-y-5">
           {FIELDS.map(([k, label, hint, max]) => (
@@ -102,15 +102,14 @@ function Calculator() {
                 Left from this order
               </th>
               <td className="r pt-5!">
-                <span
+                <Tally
                   className={cn(
-                    "num inline-block whitespace-nowrap rounded-lg px-3 py-2 text-[1.9rem] font-bold leading-none",
+                    "origin-right whitespace-nowrap rounded-lg px-3 py-2 text-[1.9rem] font-bold leading-none",
                     e.left < 0 ? "bg-bad-tint text-bad" : "bg-accent text-on-accent",
                   )}
                 >
-                  {e.left < 0 ? "-" : ""}
-                  {rupee(Math.abs(e.left))}
-                </span>
+                  {`${e.left < 0 ? "-" : ""}${rupee(Math.abs(e.left))}`}
+                </Tally>
               </td>
             </tr>
           </tbody>

@@ -187,7 +187,12 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
     units = unitsOf(pool);
   return (
     <li className="panel grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 p-4 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-6 sm:p-5 lg:grid-cols-[11rem_minmax(0,1fr)_auto]">
-      <Product icon={pool.icon} sizes="11rem" className="w-full sm:row-span-2 lg:row-span-1" />
+      <Product
+        icon={pool.icon}
+        glide={`pool-${pool.id}`}
+        sizes="11rem"
+        className="w-full sm:row-span-2 lg:row-span-1"
+      />
       <div className="min-w-0 self-center max-sm:contents">
         <div className="max-sm:self-center">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -293,7 +298,7 @@ export default function Maker() {
         note="Bids only go down. The price includes delivery to campus. Your rank updates as rivals answer."
       >
         {open.length ? (
-          <ul className="space-y-4">
+          <ul className="cascade space-y-4">
             {open.map((p) => (
               <OrderRow key={p.id} pool={p} onBid={() => setBidding({ id: p.id })} />
             ))}

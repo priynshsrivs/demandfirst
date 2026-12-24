@@ -17,6 +17,8 @@ const PAGES = [
 for (const path of PAGES) {
   test(`every button on ${path} does something`, async ({ app, page, problems }) => {
     test.setTimeout(100_000);
+    // Any change to the page counts as an answer. With movement on, the page changes by itself, and a dead button would pass.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/rest/v1/**", (r) =>
       r.fulfill({ status: 503, json: { code: "x", message: "closed for this test" } }),
     ); // no real sessions from here

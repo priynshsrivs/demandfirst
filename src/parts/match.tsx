@@ -4,6 +4,8 @@ import { retryModel, useEngineStatus } from "@/ai/engine";
 import { findPool, oneOf, whatIfs, type MatchResult, type WhatIf } from "@/ai/match";
 import { difference } from "@/data/order-sheet";
 import { store, useStore } from "@/data/store";
+import { secret } from "@/eggs/secrets";
+import { wishFor } from "@/eggs/wish";
 import { cn, formatINR } from "@/lib/utils";
 import { Check, Info, Spinner, X } from "@/ui/icons";
 import { corpusTexts, type Landing } from "./DemandMap";
@@ -80,6 +82,8 @@ export function useMatcher() {
       const result = await findPool(text, store.get().pools, limit);
       if (mine !== turn.current) return null;
       setPhase({ kind: "done", result });
+      const joke = wishFor(text);
+      if (joke) secret("wish", joke);
       return result;
     } catch (e) {
       if (mine === turn.current) setPhase({ kind: "error", message: (e as Error).message });
@@ -133,7 +137,7 @@ export function ScoreSum({ result }: { result: MatchResult }) {
   const top = result.scores[0];
   if (!top) return null;
   return (
-    <table className="sheet-table">
+    <table className="sheet-table adds-up">
       <caption className="sr-only">How the score was reached</caption>
       <tbody>
         {result.reasons.map((r) => (
@@ -154,7 +158,7 @@ export function ScoreSum({ result }: { result: MatchResult }) {
             <td className="r">
               <span
                 className={cn(
-                  "num inline-block rounded-md px-2.5 py-1.5 text-xl font-bold leading-none",
+                  "total num inline-block rounded-md px-2.5 py-1.5 text-xl font-bold leading-none",
                   top.score >= result.threshold ? "bg-accent text-on-accent" : "bg-tint",
                 )}
               >
@@ -171,7 +175,7 @@ export function ScoreSum({ result }: { result: MatchResult }) {
 export function PoolScores({ result }: { result: MatchResult }) {
   const pools = useStore((s) => s.pools);
   return (
-    <ul className="space-y-3">
+    <ul className="follow space-y-3">
       {result.scores.map((s) => (
         <li key={s.poolId} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-x-3">
           <span className="truncate">{pools.find((p) => p.id === s.poolId)?.title}</span>
@@ -210,7 +214,7 @@ export function WhatIfs({ result }: { result: MatchResult }) {
   if (result.method !== "model") return <p className="text-soft">Available once the language model is running.</p>;
   if (!list) return <div className="scan h-3" aria-hidden />;
   return (
-    <ul className="space-y-3">
+    <ul className="follow space-y-3">
       {list.map((w) => (
         <li key={w.change} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2.5 leading-snug">
           <span
@@ -251,7 +255,7 @@ export function Nearest({ result, n = CLOSEST }: { result: MatchResult; n?: numb
   }, []);
   if (!result.neighbours.length) return <p className="text-soft">Available once the language model is running.</p>;
   return (
-    <ul className="space-y-2">
+    <ul className="follow space-y-2">
       {result.neighbours.slice(0, n).map((x) => (
         <li key={x.i} className="flex items-center justify-between gap-3">
           <span className="rounded-lg rounded-bl-[0.25rem] bg-tint px-3.5 py-2 leading-snug">

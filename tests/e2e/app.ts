@@ -1,8 +1,9 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
 /** Collects everything a visitor's console would show, and fails the test if there is anything. */
 export function watch(page: Page, into: string[], name = "") {
-  const own = /^Service Worker registration blocked by Playwright$|\{file: "debugger eval code"/; // the test runner's own script, not the site's
+  const own = /^Service Worker registration blocked by Playwright$|\{file: "debugger eval code/; // the test runner's own script, not the site's
   page.on("console", (m) => {
     if ((m.type() === "error" || m.type() === "warning") && !own.test(m.text()))
       into.push(`${name}${m.type()}: ${m.text()}`);
@@ -101,16 +102,52 @@ export class App {
 /** The place where the page itself scrolls, never sideways. */
 export const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** Wait until nothing is moving, so contrast and position are the final ones. */
+/** Scroll down the way a reader does, until every part of the page that waits to be seen has come in. Then back to the top. */
+export const readThrough = (page: Page) =>
+  page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r)),
+      waiting = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-in="wait"]')].find((e) => e.getClientRects().length);
+    await frame();
+    await frame();
+    for (let part = waiting(); part; part = waiting()) {
+      part.scrollIntoView({ block: "center" });
+      for (let i = 0; part.dataset.in === "wait"; i++) {
+        if (i > 120) throw new Error(`never came in: ${part.textContent!.slice(0, 60)}`);
+        await frame();
+      }
+    }
+    scrollTo(0, 0);
+  });
+/** Wait until nothing is moving, so contrast and position are the final ones. What moves with the scroll position is at rest when the page is. */
 export const settled = async (page: Page) => {
   await page.evaluate(async () => {
     await document.fonts.ready;
     for (let i = 0; i < 40; i++) {
       const busy = document
         .getAnimations()
-        .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            a.timeline === document.timeline &&
+            a.effect?.getComputedTiming().iterations !== Infinity,
+        );
       if (!busy.length) return;
       await Promise.race([Promise.allSettled(busy.map((a) => a.finished)), new Promise((r) => setTimeout(r, 250))]);
     }
   });
 };
+/** What the automatic accessibility check has to say about the page as it is now. */
+export async function audit(page: Page) {
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  return violations.map(
+    (v) =>
+      `${v.id}: ${v.nodes
+        .slice(0, 3)
+        .map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`)
+        .join(" | ")}`,
+  );
+}

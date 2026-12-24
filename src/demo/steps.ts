@@ -21,6 +21,8 @@ export interface TourStep {
   seconds: number;
   /** seconds in the one-minute version; missing means the step is left out of it */
   short?: number;
+  /** the moment the order is settled: buttons and thread fly */
+  cheer?: true;
   state: (seed: AppState) => AppState;
   view?: TourView;
 }
@@ -151,6 +153,7 @@ export const STEPS: TourStep[] = [
     target: "mine",
     seconds: 14,
     short: 12,
+    cheer: true,
     state: paid,
     title: "₹640.50, nothing hidden.",
     body: "₹610 to the factory and ₹30.50 to us. The student paid only after the price was final. Payment is simulated here.",

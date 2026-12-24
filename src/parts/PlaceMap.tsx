@@ -37,11 +37,13 @@ export function PlaceMap({ places, unit }: { places: Partial<Record<PlaceName, n
             <path key={s.name} d={s.d} />
           ))}
         </g>
-        {rows.map(([name, n]) => {
+        {rows.map(([name, n], i) => {
           const [x, y] = at(PLACES[name].lat, PLACES[name].lng);
           return (
             <circle
               key={name}
+              className="place"
+              style={{ ["--i" as string]: i }}
               cx={x}
               cy={y}
               r={Math.max(3.5, 30 * Math.sqrt(n / max))}

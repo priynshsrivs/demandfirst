@@ -2,6 +2,7 @@ import { useState } from "react";
 import { isOpen } from "@/data/pricing";
 import { useStore } from "@/data/store";
 import type { Pool } from "@/data/types";
+import { whenSeen } from "@/lib/motion";
 import { PoolCard } from "@/parts/pool-bits";
 import { ButtonLink } from "@/ui/Button";
 import { Choice } from "@/ui/Field";
@@ -47,7 +48,7 @@ export default function Pools() {
         ]}
       />
       {shown.length ? (
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:gap-5">
+        <ul key={filter} ref={whenSeen} className="part mt-5 grid gap-4 sm:grid-cols-2 lg:gap-5">
           {shown.map((p, i) => (
             <PoolCard key={p.id} pool={p} wide={i === 0} />
           ))}

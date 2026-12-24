@@ -1,4 +1,4 @@
-import { useFlip } from "@/ui/bits";
+import { Tally, useFlip } from "@/ui/bits";
 import { ArrowDown, Done } from "@/ui/icons";
 import { allIn, unitsAt, unitsOf } from "@/data/pricing";
 import { rankQuotes } from "@/data/ranking";
@@ -72,7 +72,9 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
                 </span>
               </td>
               <td className="r">
-                <span className={cn("num text-lg", r.rank === 1 && "font-bold")}>{formatINR(r.quote.price)}</span>
+                <Tally className={cn("origin-right text-lg", r.rank === 1 && "font-bold")}>
+                  {formatINR(r.quote.price)}
+                </Tally>
                 {first !== undefined && first > r.quote.price && (
                   <span className="flex items-center justify-end gap-1 text-sm text-soft">
                     <ArrowDown className="size-3" />

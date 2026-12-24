@@ -3,9 +3,11 @@ import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { preloadModel } from "@/ai/engine";
 import { createSeedState } from "@/data/seed";
 import { store } from "@/data/store";
+import { still } from "@/lib/motion";
 import { preloadPages } from "@/pages";
 import { Button } from "@/ui/Button";
 import { ArrowLeft, ArrowRight, Reset, X } from "@/ui/icons";
+import { cheer } from "@/ui/threads";
 import { toast } from "@/ui/toast";
 import { TourContext, type Tour } from "./context";
 import { stepsFor } from "./steps";
@@ -102,12 +104,14 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // Bring the subject of the step into view, and mark it, once its page has rendered.
   useEffect(() => {
     if (!step) return;
-    let el: Element | null = null;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches,
-      hands = ["wheel", "touchmove", "pointerdown", "keydown"];
+    let el: HTMLElement | null = null;
+    const hands = ["wheel", "touchmove", "pointerdown", "keydown"];
     const place = () => {
-      if (step.target === "hero") scrollTo({ top: 0 });
-      else el!.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+      if (step.target === "hero") return scrollTo({ top: 0 });
+      // where it will rest, which is not where it is seen while it glides in
+      let top = -parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+      for (let e = el; e; e = e.offsetParent as HTMLElement | null) top += e.offsetTop;
+      scrollTo({ top, behavior: still() ? "auto" : "smooth" });
     };
     // What sits above may still be loading and push the subject away. Follow it until someone takes over.
     const follow = new ResizeObserver(place),
@@ -120,6 +124,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       } // the model may need a while on a slow connection
       el.setAttribute("data-spot", "");
       follow.observe(document.body); // reports once at the start, which makes the first move
+      if (step.cheer) timer = setTimeout(cheer, 500);
       for (const h of hands) addEventListener(h, letGo, { passive: true });
     };
     let timer = setTimeout(find, 60);

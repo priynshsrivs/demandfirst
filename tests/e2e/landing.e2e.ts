@@ -32,7 +32,7 @@ test("the hoodie loads, with five whole messages around it that never cover each
   await app.open("/");
   await settled(page);
   const hero = page.locator('[data-tour="hero"]'),
-    picture = hero.locator("img");
+    picture = hero.getByRole("img"); // its outline, which waits underneath until the hoodie is made, has no name
   await expect(picture).toHaveCount(1);
   expect(await picture.evaluate(async (i: HTMLImageElement) => (await i.decode(), i.naturalWidth))).toBeGreaterThan(
     200,

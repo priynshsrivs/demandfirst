@@ -1,4 +1,4 @@
-import { useEffect, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, type FormEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { preloadModel } from "@/ai/engine";
 import { preloadPages } from "@/pages";
@@ -12,6 +12,7 @@ import story from "@/data/story.json";
 import { Garment } from "@/landing/art";
 import { Story } from "@/landing/Story";
 import { F1Chart } from "@/parts/F1Chart";
+import { still, typeOut, whenSeen } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { ArrowRight, People, Play } from "@/ui/icons";
@@ -29,22 +30,65 @@ const SAID = [368, 183, 256, 173, 424].map((id) => story.texts.find(([i]) => i =
 /** What is in a form's text box. Asked of the page, not of React, so words typed before the script arrived count too. */
 const typed = (e: FormEvent<HTMLFormElement>) => e.currentTarget.querySelector("input")!.value.trim();
 
+/** The words of a heading, each in its own box, so they can come in one after another. The heading's label keeps them one sentence for a screen reader. */
+const Said = ({ children }: { children: string }) =>
+  children.split(" ").map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      <span className={`w i-${i}`} data-egg={word === "hope" ? word : undefined}>
+        {word}
+      </span>
+    </Fragment>
+  ));
+/** The heading of a part of the page. `how` names the way its words arrive, in motion.css. */
+const Title = ({
+  id,
+  how,
+  className,
+  children,
+}: {
+  id: string;
+  how?: string;
+  className?: string;
+  children: string;
+}) => (
+  <h2 id={id} ref={whenSeen} aria-label={children} className={cn("words display-2", how, className)}>
+    <Said>{children}</Said>
+  </h2>
+);
+
+const HOODIE = "(min-width: 1024px) 30rem, 74vw"; // how wide the picture is drawn
+const PROBLEM = "Don’t manufacture and hope people buy.",
+  IDEA = "Find buyers, then manufacture.";
+
+/** Acts out the tagline: first the buyers' messages arrive, and only then is the hoodie made. */
 function Hero() {
   const go = useNavigate();
   const { start } = useTour();
+  const crowd = useRef<HTMLDivElement>(null);
+  // Near things follow the pointer a little and the hoodie leans the other way, which gives the picture depth.
+  const lean = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse" || still()) return;
+    const b = e.currentTarget.getBoundingClientRect(),
+      s = crowd.current!.style;
+    s.setProperty("--x", (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+    s.setProperty("--y", (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+  };
   const ask = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     void go("/buyer", { state: { text: typed(e) } });
   };
   return (
-    <section aria-labelledby="hero-h" data-tour="hero" className="overflow-x-clip bg-hero">
+    <section aria-labelledby="hero-h" data-tour="hero" className="opening overflow-x-clip bg-hero" onPointerMove={lean}>
       <div className="sheet-w grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-9 pb-12 pt-6 lg:min-h-[min(46rem,calc(100svh-4rem))] lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] lg:py-8">
         <div>
-          <h1 id="hero-h">
-            <span className="display-2 mb-2.5 block text-[clamp(1.4rem,1.1rem+1.3vw,2.05rem)] text-hero-soft lg:mb-4">
-              Don’t manufacture and hope people buy.
+          <h1 id="hero-h" aria-label={`${PROBLEM} ${IDEA}`}>
+            <span className="problem display-2 mb-2.5 block text-[clamp(1.4rem,1.1rem+1.3vw,2.05rem)] text-hero-soft lg:mb-4">
+              <Said>{PROBLEM}</Said>
             </span>{" "}
-            <span className="display-1 block">Find buyers, then manufacture.</span>
+            <span className="idea display-1 block">
+              <Said>{IDEA}</Said>
+            </span>
           </h1>
           <p className="mt-5 max-w-[44ch] text-[1.125rem] leading-relaxed lg:mt-6 lg:text-[1.1875rem]">
             Say what you want in your own words. We find everyone who wants the same thing, and factories compete to
@@ -77,12 +121,17 @@ function Hero() {
             <p className="text-[0.9375rem] font-medium">The whole idea in under 3 minutes</p>
           </div>
         </div>
-        <div className="crowd">
-          <Garment eager sizes="(min-width: 1024px) 30rem, 74vw" alt="A navy hoodie with VIT across the chest" />
+        <div ref={crowd} className="crowd" data-egg="hoodie">
+          <div className="garment">
+            {/* its outline, for as long as nobody has made it */}
+            <Garment eager sizes={HOODIE} alt="" className="wish" />
+            <Garment eager sizes={HOODIE} alt="A navy hoodie with VIT across the chest" className="made" />
+            <span aria-hidden className="loom" />
+          </div>
           <ul aria-label="Some of the messages behind one order">
             {SAID.map((t, i) => (
               <li key={t} className={cn("say", `say-${i + 1}`, i % 2 === 1 && "right")}>
-                {t}
+                <span>{t}</span>
               </li>
             ))}
           </ul>
@@ -107,15 +156,15 @@ function Words() {
   return (
     <section aria-labelledby="words-h" className="sheet-w pt-20 lg:pt-28">
       <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end">
-        <h2 id="words-h" className="display-2">
+        <Title id="words-h" how="scattered">
           Different words, same order. Similar words, different order.
-        </h2>
-        <p className="max-w-[56ch] text-soft">
+        </Title>
+        <p ref={whenSeen} className="rises max-w-[56ch] text-soft">
           Meaning alone would put a VIT t-shirt in the hoodie pool: it scores 0.65 of 1. So the score also checks which
           product is being asked for. A message joins a pool at {scoreData.threshold} or more.
         </p>
       </div>
-      <div className="panel mt-8 p-4 xs:p-5 sm:p-8">
+      <div ref={whenSeen} className="rises sorted panel mt-8 p-4 xs:p-5 sm:p-8">
         <table className="sheet-table">
           <caption className="sr-only">Six messages and their real scores against the hoodie pool</caption>
           <thead>
@@ -145,19 +194,21 @@ function Words() {
               return (
                 <tr key={s.text}>
                   <td className="align-middle!">
-                    <span className="inline-block max-w-[34ch] rounded-xl rounded-bl-[0.3rem] bg-tint px-4 py-2.5 leading-snug">
+                    <span className="asked inline-block max-w-[34ch] rounded-xl rounded-bl-[0.3rem] bg-tint px-4 py-2.5 leading-snug">
                       {s.text}
                     </span>
-                    <span className="mt-2.5 flex items-center gap-2.5 font-semibold md:hidden">
+                    <span className="goes mt-2.5 flex items-center gap-2.5 font-semibold md:hidden">
                       {picture("size-10 rounded-md")}
                       {pool?.name ?? "No pool yet"}
                     </span>
                   </td>
-                  <td className="r num align-middle! text-lg text-soft max-md:hidden">{s.cos.toFixed(2)}</td>
+                  <td className="r num align-middle! text-lg text-soft max-md:hidden">
+                    <span className="scored inline-block">{s.cos.toFixed(2)}</span>
+                  </td>
                   <td className="r align-middle! max-md:align-top!">
                     <span
                       className={cn(
-                        "num inline-block rounded-md px-2.5 py-1.5 text-lg leading-none",
+                        "scored num inline-block rounded-md px-2.5 py-1.5 text-lg leading-none",
                         here ? "bg-accent font-bold text-on-accent" : "text-soft",
                       )}
                     >
@@ -165,7 +216,7 @@ function Words() {
                     </span>
                   </td>
                   <td className="align-middle! max-md:hidden md:pl-10">
-                    <span className="flex items-center gap-3.5 whitespace-nowrap font-semibold">
+                    <span className="goes flex items-center gap-3.5 whitespace-nowrap font-semibold">
                       {picture("size-14")}
                       {pool?.name ?? "No pool yet"}
                     </span>
@@ -191,14 +242,12 @@ function Tested() {
       className="sheet-w grid gap-x-12 gap-y-8 pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:pt-28"
     >
       <div>
-        <h2 id="tested-h" className="display-2">
-          We tested it against plain keyword search.
-        </h2>
-        <p className="mt-5 max-w-[54ch] text-soft">
+        <Title id="tested-h">We tested it against plain keyword search.</Title>
+        <p ref={whenSeen} className="rises mt-5 max-w-[54ch] text-soft">
           The test is {evaluation.total} labelled, synthetic messages: typos, Hinglish, vague wishes, near-misses and
           noise. Half set the weights. These scores come from the other half, which the system had never seen.
         </p>
-        <p className="mt-3 max-w-[54ch] text-soft">
+        <p ref={whenSeen} className="rises mt-3 max-w-[54ch] text-soft">
           Using both scores highest, with {h.tp} of {evaluation.testWithPool} messages sent to the right pool and {h.fp}{" "}
           sent to a wrong one. The ranges overlap, so on this small set we cannot promise it always beats keywords.
         </p>
@@ -207,7 +256,7 @@ function Tested() {
           <ArrowRight />
         </Link>
       </div>
-      <div className="panel p-5 sm:p-8">
+      <div ref={whenSeen} className="rises panel p-5 sm:p-8">
         <F1Chart />
       </div>
     </section>
@@ -217,10 +266,10 @@ function Tested() {
 function Compare() {
   return (
     <section aria-labelledby="cmp-h" className="sheet-w pt-20 lg:pt-28">
-      <h2 id="cmp-h" className="display-2 max-w-[24ch]">
+      <Title id="cmp-h" how="reversed" className="max-w-[24ch]">
         Reverse commerce is not new. Reading scattered demand is our part.
-      </h2>
-      <div className="panel mt-8 p-2 sm:p-3">
+      </Title>
+      <div ref={whenSeen} className="rises compared panel mt-8 p-2 sm:p-3">
         <table className="sheet-table max-md:block md:[&_tr>*:first-child]:pl-5 md:[&_tr>*:last-child]:pr-5">
           <caption className="sr-only">How similar services bring buyers and makers together</caption>
           <thead className="max-md:sr-only">
@@ -280,7 +329,8 @@ function TryIt() {
   return (
     <section aria-labelledby="try-h" className="px-2 pb-2 pt-20 sm:sheet-w sm:pb-16 lg:pt-28">
       <form
-        className="on-sun grid gap-x-12 gap-y-7 rounded-2xl bg-accent px-5 py-10 text-on-accent sm:p-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:p-16"
+        ref={whenSeen}
+        className="opens on-sun grid gap-x-12 gap-y-7 rounded-2xl bg-accent px-5 py-10 text-on-accent sm:p-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:p-16"
         onSubmit={(e) => {
           e.preventDefault();
           void go("/ai", { state: { text: typed(e) } });
@@ -302,6 +352,7 @@ function TryIt() {
           <div className="flex flex-col gap-2 rounded-xl bg-surface p-2 sm:flex-row">
             <input
               id="try-t"
+              ref={typeOut}
               maxLength={MAX_TEXT}
               placeholder="warm hodie for 8 am labs, L, 750 tak"
               autoComplete="off"

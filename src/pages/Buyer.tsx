@@ -17,6 +17,7 @@ import { PayDialog, ReceiptView, SizeSelect, useJoin } from "@/parts/flows";
 import { PriceChip } from "@/parts/pool-bits";
 import { SeatNotice } from "@/parts/live";
 import { AlsoNamed, Differs, landingOf, ModelStatus, Nearest, ScoreSum, useMatcher, WhatIfs } from "@/parts/match";
+import { whenSeen } from "@/lib/motion";
 import { formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input, Select, Textarea } from "@/ui/Field";
@@ -119,7 +120,7 @@ function Result({
     if (sizeError) card.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [sizeError]);
   return (
-    <div className="enter" data-tour="match">
+    <div className="cascade" data-tour="match">
       {result.match && pool ? (
         <div ref={card} className="panel p-5 sm:p-7">
           <div className="grid gap-x-6 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
@@ -130,7 +131,7 @@ function Result({
               className="mb-4 w-full max-sm:aspect-[2/1] sm:order-last sm:mb-0"
             />
             <div>
-              <p className="chip bg-good-tint text-good [--duo:transparent]">
+              <p className="chip pops bg-good-tint text-good [--duo:transparent]">
                 <Done />
                 <span>
                   Match, score <span className="num">{result.match.score.toFixed(2)}</span>
@@ -224,7 +225,7 @@ function Result({
           )}
         </div>
       )}
-      <div className="panel mt-4 grid gap-x-10 gap-y-8 p-5 sm:p-7 xl:grid-cols-2">
+      <div ref={whenSeen} className="part panel mt-4 grid gap-x-10 gap-y-8 p-5 sm:p-7 xl:grid-cols-2">
         <div>
           <h3 className="display-4 mb-1">Why</h3>
           <ScoreSum result={result} />
@@ -403,7 +404,10 @@ export default function Buyer() {
         set.
       </PageHead>
       <SeatNotice need="buyer" />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
+      <div
+        ref={whenSeen}
+        className="part grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]"
+      >
         <form
           ref={form}
           data-tour="form"
@@ -475,11 +479,11 @@ export default function Buyer() {
             </p>
           )}
         </form>
-        <div ref={resultBox} className="min-w-0">
+        <div ref={resultBox} className="cascade min-w-0">
           {phase.kind === "idle" && (
             <>
               <h2 className="display-3">Or try one of these</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul className="cascade mt-3 grid gap-3 sm:grid-cols-2">
                 {EXAMPLES.map((x) => (
                   <li key={x.text}>
                     <button
@@ -496,7 +500,7 @@ export default function Buyer() {
                 ))}
               </ul>
               <h2 className="display-3 mt-9">What happens next</h2>
-              <ol className="mt-4 space-y-5">
+              <ol className="cascade mt-4 space-y-5">
                 {NEXT.map(([Picture, k, v]) => (
                   <li key={k} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4">
                     <span className="grid size-12 place-items-center rounded-full bg-tint text-[1.6rem]">
@@ -533,7 +537,7 @@ export default function Buyer() {
         }
       >
         {memberships.length ? (
-          <ul className="space-y-4">
+          <ul className="cascade space-y-4">
             {memberships.map((m) => (
               <Mine key={m.poolId} m={m} onVerify={verify} />
             ))}

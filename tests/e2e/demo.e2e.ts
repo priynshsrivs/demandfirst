@@ -18,7 +18,7 @@ const SHOWS: Record<string, string | RegExp> = {
 };
 const demo = (page: Page) => page.getByRole("region", { name: "Guided demo" });
 
-/** This step is on, its caption is right, and the thing it talks about is in view above the demo bar. */
+/** This step is on, its caption is right, and the thing it talks about starts right under the header, or as high as the page allows. */
 async function showing(page: Page, length: "full" | "short", index: number) {
   const steps = stepsFor(length),
     step = steps[index];
@@ -35,8 +35,9 @@ async function showing(page: Page, length: "full" | "short", index: number) {
             bar = document.querySelector(".tour")!.getBoundingClientRect().top,
             head = document.querySelector("header")!.getBoundingClientRect().bottom;
           if (!el) return "not marked";
-          const r = el.getBoundingClientRect();
-          return r.top < bar - 90 && r.bottom > head + 90
+          const r = el.getBoundingClientRect(),
+            end = scrollY + innerHeight > document.documentElement.scrollHeight - 2;
+          return r.top > head - 2 && r.top < (end ? bar - 90 : head + 32) && r.bottom > head + 90
             ? "in view"
             : `from ${Math.round(r.top)} to ${Math.round(r.bottom)}, between ${Math.round(head)} and ${Math.round(bar)}`;
         }, step.target),

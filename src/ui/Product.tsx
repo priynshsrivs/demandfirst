@@ -1,4 +1,5 @@
 import type { PoolIcon } from "@/data/catalog";
+import { useGlide } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 // 3D renders of the six things a pool can be about, made for this project (art/products.py).
@@ -12,6 +13,7 @@ export function Product({
   sizes = "7rem",
   eager,
   crop,
+  glide,
   className,
 }: {
   icon: PoolIcon;
@@ -20,10 +22,12 @@ export function Product({
   eager?: boolean;
   /** fill a tile that is not square, keeping the top of the picture */
   crop?: boolean;
+  /** a name shared with the same picture on another page: it glides from one to the other */
+  glide?: string;
   className?: string;
 }) {
   return (
-    <span className={cn("tile aspect-square", className)}>
+    <span ref={useGlide(glide, "picture")} className={cn("tile aspect-square", className)}>
       <picture className="contents">
         <source type="image/avif" srcSet={set(icon, "avif")} sizes={sizes} />
         <img
@@ -35,7 +39,7 @@ export function Product({
           alt=""
           draggable={false}
           loading={eager ? "eager" : "lazy"}
-          decoding="async"
+          decoding={eager ? "sync" : "async"}
           className={cn("absolute inset-0 size-full", crop ? "object-cover object-top" : "object-contain")}
         />
       </picture>

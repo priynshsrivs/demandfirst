@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Alert, Done, Info, X } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import { still } from "@/lib/motion";
+import { Alert, Done, Egg, Info, X } from "./icons";
 
-type Kind = "success" | "info" | "error";
+type Kind = "success" | "info" | "error" | "egg";
 interface Item {
   id: number;
   kind: Kind;
@@ -19,25 +20,40 @@ const push = (kind: Kind) => (title: string, body?: string) =>
   publish([...items.filter((i) => i.title !== title), { id: ++serial, kind, title, body }].slice(-3));
 const drop = (id: number) => publish(items.filter((i) => i.id !== id));
 
-export const toast = { success: push("success"), info: push("info"), error: push("error"), clear: () => publish([]) };
+export const toast = {
+  success: push("success"),
+  info: push("info"),
+  error: push("error"),
+  /** for the hidden extras */
+  egg: push("egg"),
+  clear: () => publish([]),
+};
 
-const ICON = { success: Done, info: Info, error: Alert };
+const ICON = { success: Done, info: Info, error: Alert, egg: Egg };
 const TONE = {
   success: "text-good [--duo:var(--good-tint)]",
   info: "text-ink",
   error: "text-bad [--duo:var(--bad-tint)]",
+  egg: "text-ink",
 };
 
 function Toast({ item }: { item: Item }) {
   const [held, hold] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const leave = () => {
+    if (still() || !box.current) return drop(item.id);
+    const out = box.current.animate({ opacity: 0, transform: "translateY(8px) scale(0.96)" }, 160);
+    out.onfinish = () => drop(item.id);
+  };
   useEffect(() => {
     if (held) return;
-    const t = setTimeout(() => drop(item.id), item.kind === "error" ? 9000 : 6000);
+    const t = setTimeout(leave, item.kind === "error" ? 9000 : 6000);
     return () => clearTimeout(t);
-  }, [held, item]);
+  }, [held, item]); // eslint-disable-line react-hooks/exhaustive-deps
   const Icon = ICON[item.kind];
   return (
     <div
+      ref={box}
       className="toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg bg-surface py-3 pl-4 pr-2 shadow-lift"
       onPointerEnter={() => hold(true)}
       onPointerLeave={() => hold(false)}
@@ -51,7 +67,7 @@ function Toast({ item }: { item: Item }) {
       </div>
       <button
         type="button"
-        onClick={() => drop(item.id)}
+        onClick={leave}
         aria-label="Dismiss message"
         className="grid size-9 shrink-0 place-items-center rounded-full text-soft hover:bg-tint hover:text-ink"
       >

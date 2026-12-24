@@ -11,12 +11,14 @@ import { corpusTexts } from "@/parts/DemandMap";
 import { SeatNotice } from "@/parts/live";
 import { ModelStatus } from "@/parts/match";
 import { resetDemo } from "@/parts/Shell";
+import { whenSeen } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 import { formatINR, formatNum, timeAgo } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Coins, Done, Factory, People, Phone, Reset, Spinner, type Icon } from "@/ui/icons";
-import { PageHead, Problem, Section } from "@/ui/bits";
+import { PageHead, Problem, Section, Tally } from "@/ui/bits";
+import { cheer } from "@/ui/threads";
 import { toast } from "@/ui/toast";
 
 function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
@@ -38,6 +40,7 @@ function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
         `Accepted at ${formatINR(win.quote.price)}`,
         `${win.maker.name} makes ${formatNum(units)} ${pool.units}.`,
       );
+      cheer();
     } catch (e) {
       toast.error("Could not accept", (e as Error).message);
     }
@@ -267,7 +270,9 @@ function Total({ icon: Picture, value, children }: { icon: Icon; value: string; 
         </span>
         {children}
       </dt>
-      <dd className="num text-[1.6rem] font-bold leading-tight">{value}</dd>
+      <dd className="text-[1.6rem] font-bold leading-tight">
+        <Tally>{value}</Tally>
+      </dd>
     </div>
   );
 }
@@ -304,7 +309,7 @@ export default function Admin() {
         Accept bids, see what is not counted and why, and regroup every message with the model.
       </PageHead>
       <SeatNotice need="admin" />
-      <dl className="panel grid grid-cols-2 gap-x-5 gap-y-7 p-5 sm:p-7 xl:grid-cols-4">
+      <dl ref={whenSeen} className="part panel grid grid-cols-2 gap-x-5 gap-y-7 p-5 sm:p-7 xl:grid-cols-4">
         <Total icon={People} value={formatNum(sum(unitsOf, open))}>
           verified units in {open.length} open pools
         </Total>

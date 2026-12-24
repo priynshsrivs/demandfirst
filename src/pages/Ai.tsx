@@ -116,7 +116,7 @@ function Try() {
         </div>
       )}
       {r && (
-        <div className="enter mt-8">
+        <div className="cascade mt-8">
           <p role="status" className="display-2 max-w-[24ch]">
             {to ? (
               <>
@@ -136,7 +136,7 @@ function Try() {
               : "Keyword matching only, because the model could not load."}
           </p>
           {to && <Differs text={r.text} poolId={to.id} className="mt-4" />}
-          <div className="mt-7 grid gap-x-12 gap-y-9 md:grid-cols-2">
+          <div className="cascade mt-7 grid gap-x-12 gap-y-9 md:grid-cols-2">
             <div>
               <h3 className="display-4 mb-1">Why</h3>
               <ScoreSum result={r} />

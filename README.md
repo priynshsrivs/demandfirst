@@ -18,6 +18,8 @@ People ask for the same thing in different words and in different places. Demand
 2. **[Try to fool the matcher](https://priynshsrivs.github.io/demandfirst/#/ai).** Type any demand. You see where it goes, why, and what would have changed the answer.
 3. **[Share it live](https://priynshsrivs.github.io/demandfirst/#/live).** Start a session, scan the code with a phone, and bid from the phone. The ranking on the laptop moves. Then press "Send all" to attack the server and read its refusals.
 
+Six more things are hidden on the site. The hoodie on the start page is ticklish.
+
 ## What is real, and what is not
 
 | Real | Made up or simulated |
@@ -88,6 +90,7 @@ flowchart LR
 - **Normal demo:** everything runs on your device. After the first load it works offline.
 - **Shared session:** the same rules, written again in SQL. The browser may ask, only the database decides. A test checks that both versions give the same answers.
 - **The product pictures** are original 3D models, built and rendered by the scripts in [art/](art).
+- **The movement** is CSS and a little code of our own, without an animation library. Only transform, opacity and clip-path move, so a phone keeps up. With reduced motion every page is simply finished. Tests check both.
 
 ## Security in short
 
@@ -111,7 +114,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
-| `npm test` | 166 unit and server tests. The attacks run against a throwaway Postgres in memory. |
+| `npm test` | 178 unit and server tests. The attacks run against a throwaway Postgres in memory. |
 | `npm run test:e2e` | Every flow in Chrome, Firefox and WebKit. Run `npx playwright install` and `npm run build` first. |
 | `npm run test:devices` | One laptop and two phones, as three browsers, sharing a live session on the real server |
 | `npm run test:live` | Attacks the real server over the internet |
@@ -160,6 +163,7 @@ A bid placed on a phone moves the ranking on the laptop:
 src/ai/        tokenizer, model, scoring, grouping, and the worker they run in
 src/data/      the rules, prices, ranking, costs, and the demo's data
 src/demo/      the guided demo
+src/eggs/      what is hidden on the site (no peeking)
 src/landing/   the hoodie and the scroll story
 src/live/      the shared session
 src/pages/     one file per screen

@@ -12,6 +12,7 @@ import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Choice, Input, Select } from "@/ui/Field";
 import { Done, Message } from "@/ui/icons";
+import { cheer } from "@/ui/threads";
 import { toast } from "@/ui/toast";
 
 const DEMO_NUMBER = "98765 43210";
@@ -186,9 +187,10 @@ export function useJoin() {
       const s = store.get(),
         m = s.memberships.find((x) => x.poolId === poolId),
         pool = s.pools.find((p) => p.id === poolId)!;
-      if (m?.standing === "verified")
+      if (m?.standing === "verified") {
         toast.success(`You are in: ${pool.title}`, "You pay nothing until a bid is accepted.");
-      else toast.info("Listed, not counted", m ? `${FLAG_TEXT[m.standing]}.` : undefined);
+        cheer();
+      } else toast.info("Listed, not counted", m ? `${FLAG_TEXT[m.standing]}.` : undefined);
     } catch (e) {
       toast.error("Could not join", (e as Error).message);
     }
@@ -377,6 +379,7 @@ export function PayDialog({ pool, m, onClose }: { pool: Pool; m: Membership; onC
     try {
       const r = await api.pay(pool.id);
       toast.success(`Paid ${formatINR(r.total)}, simulated`, `Receipt ${r.ref}`);
+      cheer();
       onClose();
     } catch (e) {
       setError((e as Error).message);

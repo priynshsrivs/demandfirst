@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import mapPoints from "@/data/map-points.json";
 import profiles from "@/ai/profiles.json";
+import { onceSeen, still } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const XY = mapPoints.xy as [number, number][];
@@ -28,6 +29,11 @@ export const corpusTexts = () =>
     (m.default.rows as unknown as [number, string][]).map((r) => r[1]),
   ));
 
+/** Before they are read, the messages lie anywhere. The same anywhere each time. */
+const anywhere = (n: number) => (Math.abs(Math.sin(n) * 43758.5453) % 1) * 1000;
+const LOOSE = XY.map((_, i) => [anywhere(i * 12.9898 + 1), anywhere(i * 78.233 + 2)]);
+const GATHER = 1400;
+
 /** Where the tag can sit around the new dot, best first. */
 const SIDES = [
   { up: false, left: false },
@@ -54,6 +60,30 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
   const [pos, setPos] = useState<[number, number]>([40, 40]);
   const [side, setSide] = useState(SIDES[0]);
   const lit = landing?.poolId ?? null;
+  /** 0 to 1: how far the messages have moved from anywhere to the place their meaning gives them */
+  const sorted = useRef(1);
+  const redraw = useRef(() => {});
+  useEffect(() => {
+    if (still()) return;
+    let frame = 0,
+      from = 0;
+    const step = (now: number) => {
+      from ||= now;
+      sorted.current = Math.min(1, (now - from) / GATHER);
+      redraw.current();
+      if (sorted.current < 1) frame = requestAnimationFrame(step);
+    };
+    sorted.current = 0;
+    redraw.current();
+    const stop = onceSeen(box.current!, () => {
+      frame = requestAnimationFrame(step);
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+      sorted.current = 1;
+    };
+  }, []);
 
   // draw the dots; again when the size, theme or highlighted pool changes
   useEffect(() => {
@@ -64,20 +94,26 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
         h = el.clientHeight,
         dpr = Math.min(devicePixelRatio || 1, 2);
       if (!w) return;
-      c.width = w * dpr;
-      c.height = h * dpr;
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+      }
       const g = c.getContext("2d")!,
         css = getComputedStyle(document.documentElement),
         r = Math.max(1.7, w / 270);
+      const t = sorted.current;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
       const dots = (colour: string, alpha: number, keep: (i: number) => boolean) => {
         g.fillStyle = css.getPropertyValue(colour);
         g.globalAlpha = alpha;
         g.beginPath();
         XY.forEach(([x, y], i) => {
           if (keep(i)) {
-            const px = r + (x / 1000) * (w - 2 * r),
-              py = r + (y / 1000) * (h - 2 * r);
+            // each sets off at its own moment and slows down on arrival
+            const k = (1 - Math.min(1, Math.max(0, t * 1.45 - (i % 45) / 100))) ** 4,
+              px = r + ((x + (LOOSE[i][0] - x) * k) / 1000) * (w - 2 * r),
+              py = r + ((y + (LOOSE[i][1] - y) * k) / 1000) * (h - 2 * r);
             g.moveTo(px + r, py);
             g.arc(px, py, r, 0, 7);
           }
@@ -87,6 +123,7 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
       dots("--dot", 1, (i) => poolOfRow(i) !== lit || lit === null);
       if (lit) dots("--strong", 1, (i) => poolOfRow(i) === lit);
     };
+    redraw.current = draw;
     draw();
     const size = new ResizeObserver(draw);
     size.observe(el);
@@ -102,7 +139,7 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
     if (!landing) return;
     setArrived(false);
     const go = requestAnimationFrame(() => requestAnimationFrame(() => setPos(landing.at)));
-    const t = setTimeout(() => setArrived(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250);
+    const t = setTimeout(() => setArrived(true), still() ? 0 : 1250);
     return () => {
       cancelAnimationFrame(go);
       clearTimeout(t);
@@ -198,7 +235,7 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
               data-name
               aria-hidden
               className={cn(
-                "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--bubble)] px-2.5 py-1.5 text-sm leading-none @max-md:px-2 @max-md:text-xs",
+                "named absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--bubble)] px-2.5 py-1.5 text-sm leading-none @max-md:px-2 @max-md:text-xs",
                 l.id ? "font-semibold" : "text-soft @max-md:hidden",
                 l.id && l.id === lit && "bg-strong text-on-strong",
               )}

@@ -55,6 +55,7 @@ const DUO: Record<string, string> = {
   Ruler: "ruler",
   Search: "magnifying-glass",
   Lock: "lock-key",
+  Egg: "egg",
 };
 
 const root = path.join(process.argv[2] ?? "", "assets");
@@ -85,10 +86,11 @@ writeFileSync(
 // Written by scripts/build-icons.ts. Do not edit by hand.
 import type { SVGProps } from "react";
 
-const icon = (line: string, fill?: string) =>
+/** The name is there for the style sheet: an arrow moves differently from a bin. */
+const icon = (name: string, line: string, fill?: string) =>
   function Icon(p: SVGProps<SVGSVGElement>) {
     return (
-      <svg viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" aria-hidden {...p}>
+      <svg data-i={name} viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" aria-hidden {...p}>
         {fill && <path className="duo" d={fill} />}
         <path d={line} />
       </svg>
@@ -96,7 +98,7 @@ const icon = (line: string, fill?: string) =>
   };
 export type Icon = ReturnType<typeof icon>;
 
-${rows.map(([as, p]) => `export const ${as} = /*#__PURE__*/ icon(\n  "${p.line}",${p.fill ? `\n  "${p.fill}",` : ""}\n);`).join("\n")}
+${rows.map(([as, p]) => `export const ${as} = /*#__PURE__*/ icon(\n  "${as}",\n  "${p.line}",${p.fill ? `\n  "${p.fill}",` : ""}\n);`).join("\n")}
 `,
 );
 console.log(`${rows.length} icons`);

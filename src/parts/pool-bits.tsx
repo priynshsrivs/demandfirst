@@ -1,17 +1,19 @@
 import { Link } from "react-router-dom";
 import { Product } from "@/ui/Product";
-import { Countdown, Status, Tape } from "@/ui/bits";
+import { Countdown, Status, Tally, Tape } from "@/ui/bits";
 import { ArrowRight } from "@/ui/icons";
 import { allIn, isOpen, unitsOf } from "@/data/pricing";
 import { rankedOf } from "@/data/rules";
 import { useStore } from "@/data/store";
 import type { Pool } from "@/data/types";
+import { useBump } from "@/lib/motion";
 import { cn, formatINR, formatNum } from "@/lib/utils";
 
 /** What a buyer pays now, on a marigold chip. The one number people look for first. */
 export function PriceChip({ price, className }: { price: number; className?: string }) {
   return (
     <span
+      ref={useBump<HTMLSpanElement>(price)}
       className={cn(
         "num inline-block rounded-md bg-accent px-2.5 py-1.5 text-xl font-bold leading-none text-on-accent",
         className,
@@ -38,6 +40,7 @@ export function PoolCard({ pool, wide }: { pool: Pool; wide?: boolean }) {
     >
       <Product
         icon={pool.icon}
+        glide={`pool-${pool.id}`}
         eager={wide}
         sizes={wide ? "(min-width: 640px) 30rem, 90vw" : "(min-width: 416px) 11rem, 90vw"}
         crop={wide}
@@ -55,7 +58,7 @@ export function PoolCard({ pool, wide }: { pool: Pool; wide?: boolean }) {
         </h2>
         {wide && <p className="mt-2 max-w-[54ch] text-soft">{pool.summary}</p>}
         <p className={cn("leading-tight", wide ? "mt-6" : "mt-3")}>
-          <span className={cn("num font-bold", wide ? "text-[2rem]" : "text-[1.4rem]")}>{formatNum(units)}</span>{" "}
+          <Tally className={cn("font-bold", wide ? "text-[2rem]" : "text-[1.4rem]")}>{formatNum(units)}</Tally>{" "}
           <span className="text-soft">
             {wide && "verified "}
             {pool.units}, target {formatNum(pool.target)}
@@ -76,7 +79,7 @@ export function PoolCard({ pool, wide }: { pool: Pool; wide?: boolean }) {
           {wide && (
             <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-ink max-sm:hidden">
               See the order
-              <ArrowRight className="transition-transform group-hover:translate-x-1" />
+              <ArrowRight />
             </span>
           )}
         </p>

@@ -52,7 +52,8 @@ for (const [, f] of body.matchAll(/\.\/(assets\/[\w.-]+)/g)) read(f); // every p
 // 2. index.html: policy first, then fonts early
 const assets = readdirSync(path.join(DIST, "assets"));
 const fonts = assets
-  .filter((f) => f.endsWith(".woff2"))
+  // The rupee signs have a file of their own (1 kB). Not every page needs them, and browsers warn about a preload nobody used.
+  .filter((f) => f.endsWith(".woff2") && !f.includes("rupee"))
   .map((f) => `<link rel="preload" as="font" type="font/woff2" href="./assets/${f}" crossorigin />`);
 const html = read("index.html")
   .replace(

@@ -6,6 +6,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
+import { Pill } from "./bits";
 import { ChevronDown } from "./icons";
 
 const BOX =
@@ -131,8 +132,9 @@ export function Choice<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
-            className="relative grid min-h-10 cursor-pointer place-items-center rounded-full px-4 text-[0.9375rem] font-semibold text-soft transition-colors hover:text-ink has-checked:bg-strong has-checked:text-on-strong has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="relative isolate grid min-h-10 cursor-pointer place-items-center rounded-full px-4 text-[0.9375rem] font-semibold text-soft transition-colors hover:text-ink has-checked:text-on-strong has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
+            {o.value === value && <Pill group={name} className="bg-strong" />}
             <input
               type="radio"
               name={name}

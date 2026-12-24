@@ -36,6 +36,7 @@ Every row has an automated test that plays the attacker: [supabase/tests/attacks
 | Network address | Keyed hash, to count guests | About a day |
 | Guest account | A random id and a random password. No name, no email address that works. | Two days |
 | Everything in the demo on your device | That browser only, with the last two digits of any number typed | Until you reset it |
+| Light or dark, if you chose one | That browser only | Until you clear its data |
 
 No analytics, no cookies, no third-party scripts, fonts or maps. The language model runs on your device, so a demand is not sent anywhere to be matched.
 

@@ -1,6 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { expect, settled, sideways, test } from "./app";
+import { audit, expect, readThrough, settled, sideways, test } from "./app";
 
 const PAGES: [path: string, heading: RegExp][] = [
   ["/", /Find buyers, then manufacture/],
@@ -26,25 +24,12 @@ const SOURCES =
 /** What the two bundled fonts contain. Anything else would fall back to a different typeface. */
 const DRAWN = /^[\x20-\x7e\n\t\u00a0§°±²·½×é–—‘’“”•…₹]*$/;
 
-async function audit(page: Page) {
-  await settled(page);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  return violations.map(
-    (v) =>
-      `${v.id}: ${v.nodes
-        .slice(0, 3)
-        .map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`)
-        .join(" | ")}`,
-  );
-}
-
 for (const [path, heading] of PAGES) {
   test(`${path} is accessible, fits the screen, and has no dead links`, async ({ app, page }) => {
     await app.open(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await readThrough(page);
     expect(await sideways(page), "the page scrolls sideways").toBe(0);
     expect(await audit(page)).toEqual([]);
 
@@ -144,6 +129,7 @@ test("the page does not move under the reader when the model becomes ready", asy
   });
   await app.open("/ai");
   await expect(page.getByText(/^Loading the language model/)).toBeVisible();
+  await settled(page);
   const below = app.section("The result"),
     before = (await below.boundingBox())!.y;
   go();
@@ -157,7 +143,7 @@ test("the menu and the theme switch work, and the choice is remembered", async (
   const was = await dark();
   if (app.narrow) await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("button", { name: /^Switch to (light|dark) mode$/ }).click();
-  expect(await dark()).toBe(!was);
+  await expect.poll(dark).toBe(!was);
   if (app.narrow) {
     await expect(app.dialog("Menu")).toBeVisible();
     expect(await audit(page)).toEqual([]);

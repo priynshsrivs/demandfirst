@@ -1,0 +1,710 @@
+/*
+  Movement. The rules for all of it:
+  - it says something: what arrived, what changed, where a thing went;
+  - only transform, opacity and clip-path move, so a mid-range phone keeps up;
+  - nothing goes on for ever, and nothing has to be waited for;
+  - without JavaScript, in print, and when less movement is wanted, the page is simply finished.
+*/
+:root {
+  /* arrives fast and settles slowly */
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* goes a little too far, then comes back */
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(
+      0,
+      0.083,
+      0.277,
+      0.511,
+      0.734,
+      0.916,
+      1.044,
+      1.118,
+      1.146,
+      1.142,
+      1.117,
+      1.083,
+      1.049,
+      1.02,
+      0.999,
+      0.985,
+      0.979,
+      0.978,
+      0.981,
+      0.986,
+      0.991,
+      0.996,
+      0.999,
+      1.002,
+      1.003,
+      1.003,
+      1
+    );
+  }
+}
+/* Its place in a row. Classes, because the start page's HTML may not carry inline styles. */
+:is(.part, .cascade, .follow, tbody) > :nth-child(1),
+.i-0 {
+  --i: 0;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(2),
+.i-1 {
+  --i: 1;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(3),
+.i-2 {
+  --i: 2;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(4),
+.i-3 {
+  --i: 3;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(5),
+.i-4 {
+  --i: 4;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(6),
+.i-5 {
+  --i: 5;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(7),
+.i-6 {
+  --i: 6;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(8),
+.i-7 {
+  --i: 7;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(9),
+.i-8 {
+  --i: 8;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(10),
+.i-9 {
+  --i: 9;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(11),
+.i-10 {
+  --i: 10;
+}
+:is(.part, .cascade, .follow, tbody) > :nth-child(12),
+.i-11 {
+  --i: 11;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 28px));
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* A word comes up from behind the line it stands on. The clip moves with it, so the line itself stays put. */
+@keyframes word {
+  from {
+    transform: translateY(105%);
+    clip-path: inset(-20% -10% 105%);
+  }
+  to {
+    clip-path: inset(-20% -10% -25%);
+  }
+}
+
+/* ---------- the start page, first screen: buyers first, then the hoodie ---------- */
+.w {
+  display: inline-block;
+}
+.opening .w {
+  animation: word 0.7s calc(var(--i, 0) * 35ms) var(--out) backwards;
+}
+.opening .idea .w {
+  animation-delay: calc(0.2s + var(--i, 0) * 70ms);
+}
+/* "then manufacture" arrives together with the hoodie */
+.opening .idea :is(.i-2, .i-3) {
+  animation-delay: calc(0.66s + var(--i, 0) * 70ms);
+}
+.opening h1 ~ * {
+  --rise: 18px;
+  animation: rise 0.7s 0.28s var(--out) backwards;
+}
+.opening form {
+  animation-delay: 0.36s;
+}
+.opening form ~ div {
+  animation-delay: 0.44s;
+}
+.crowd::before {
+  animation: disc 0.9s var(--out) backwards;
+}
+@keyframes disc {
+  from {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+}
+.say > span {
+  transform-origin: 0 100%;
+  animation: say 0.8s var(--spring) backwards;
+}
+.say.right > span {
+  transform-origin: 100% 100%;
+}
+/* from wherever their writers are */
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx, 0), var(--fy, 26px)) rotate(var(--turn, 0deg)) scale(0.5);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.say-1 > span {
+  --fx: -64px;
+  --fy: -34px;
+  --turn: -9deg;
+  animation-delay: 0.22s;
+}
+.say-2 > span {
+  --fx: 70px;
+  --fy: -40px;
+  --turn: 8deg;
+  animation-delay: 0.34s;
+}
+.say-3 > span {
+  --fx: -84px;
+  --fy: 18px;
+  --turn: 6deg;
+  animation-delay: 0.46s;
+}
+.say-4 > span {
+  --fx: 80px;
+  --fy: 30px;
+  --turn: -7deg;
+  animation-delay: 0.58s;
+}
+.say-5 > span {
+  --fx: -60px;
+  --fy: 56px;
+  --turn: -6deg;
+  animation-delay: 0.7s;
+}
+/* Until it is made the hoodie is only an outline. Then it comes off the machine from the hem up. */
+.wish {
+  opacity: 0;
+  filter: brightness(0);
+  animation: wish 1.8s linear;
+}
+@keyframes wish {
+  from,
+  85% {
+    opacity: 0.13;
+  }
+}
+.made {
+  animation: made 0.9s 0.82s cubic-bezier(0.6, 0, 0.25, 1) backwards;
+}
+@keyframes made {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.loom {
+  position: absolute;
+  inset-inline: 14%;
+  bottom: -6%;
+  height: 4px;
+  border-radius: 999px;
+  background: #ffffff;
+  opacity: 0;
+  animation:
+    loom 0.9s 0.82s cubic-bezier(0.6, 0, 0.25, 1) both,
+    loom-shown 0.9s 0.82s linear;
+}
+@keyframes loom {
+  to {
+    transform: translateY(-112cqw);
+  }
+}
+@keyframes loom-shown {
+  from,
+  88% {
+    opacity: 1;
+  }
+}
+.say-sum {
+  --fy: 40px;
+  transform-origin: 50% 100%;
+  animation: say 0.8s 1.5s var(--spring) backwards;
+}
+/* Depth: the pointer moves near things a little, and the hoodie the other way. */
+.say,
+.garment {
+  transition: translate 0.7s var(--out);
+}
+.say {
+  translate: calc(var(--x, 0) * 9px) calc(var(--y, 0) * 7px);
+}
+:is(.say-2, .say-3) {
+  translate: calc(var(--x, 0) * 14px) calc(var(--y, 0) * 11px);
+}
+.garment {
+  translate: calc(var(--x, 0) * -7px) calc(var(--y, 0) * -5px);
+}
+
+/* ---------- the start page, on the way down ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* On leaving, the messages fall towards the wall of messages below. The lower one goes first, so none lands on another. */
+    .crowd {
+      view-timeline: --crowd block;
+    }
+    .say {
+      animation: fall linear both;
+      animation-timeline: --crowd;
+      animation-range: exit;
+    }
+    .say-1 {
+      --fall: 30px;
+      --turn: -7deg;
+    }
+    .say-2 {
+      --fall: 50px;
+      --turn: 6deg;
+    }
+    .say-3 {
+      --fall: 90px;
+      --turn: 5deg;
+    }
+    .say-4 {
+      --fall: 120px;
+      --turn: -6deg;
+    }
+    .say-5 {
+      --fall: 160px;
+      --turn: -5deg;
+    }
+  }
+  /* A thread under the header shows how much of the story is left. */
+  @supports (animation-timeline: scroll()) {
+    .thread {
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 3px;
+      transform-origin: 0 50%;
+      background: var(--strong);
+      animation: grow-x linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes fall {
+  to {
+    transform: translateY(var(--fall)) rotate(var(--turn));
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(.words, .rises, .opens)[data-in="wait"] {
+    opacity: 0;
+  }
+  .words[data-in="yes"] .w {
+    animation: word 0.75s calc(var(--i, 0) * 45ms) var(--out) backwards;
+  }
+  /* "Different words, same order": they start out of line and fall into place */
+  .scattered[data-in="yes"] .w {
+    animation: scatter 0.95s calc(var(--i, 0) * 38ms) var(--out) backwards;
+  }
+  .scattered .w:nth-child(3n + 1) {
+    --fx: -26px;
+    --fy: 34px;
+    --turn: -13deg;
+  }
+  .scattered .w:nth-child(3n + 2) {
+    --fx: 18px;
+    --fy: -30px;
+    --turn: 9deg;
+  }
+  .scattered .w:nth-child(3n) {
+    --fx: 34px;
+    --fy: 22px;
+    --turn: 15deg;
+  }
+  /* "Reverse commerce": the last word comes first */
+  .reversed[data-in="yes"] .w {
+    animation-delay: calc((11 - var(--i, 0)) * 45ms);
+  }
+  .rises[data-in="yes"] {
+    animation: rise 0.8s var(--out) backwards;
+  }
+  /* each message comes in, gets its score, and goes to its pool */
+  .sorted[data-in="yes"] .asked {
+    --fx: -44px;
+    --fy: 0px;
+    transform-origin: 0 100%;
+    animation: say 0.7s calc(0.2s + var(--i, 0) * 110ms) var(--out) backwards;
+  }
+  .sorted[data-in="yes"] .scored {
+    animation: pop 0.6s calc(0.5s + var(--i, 0) * 110ms) var(--spring) backwards;
+  }
+  .sorted[data-in="yes"] .goes {
+    animation: arrive 0.6s calc(0.68s + var(--i, 0) * 110ms) var(--out) backwards;
+  }
+  /* the others first; then the row that was missing */
+  .compared[data-in="yes"] tbody tr {
+    --rise: 18px;
+    animation: rise 0.6s calc(0.05s + var(--i, 0) * 90ms) var(--out) backwards;
+  }
+  .compared[data-in="yes"] tbody tr:first-child {
+    animation: unroll 1s 0.6s var(--out) backwards;
+  }
+  /* the range opens, and the score slides up the scale to its place */
+  [data-in="yes"] .band {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    animation: grow-x 0.9s calc(0.35s + var(--i, 0) * 160ms) var(--out) backwards;
+  }
+  [data-in="yes"] .mark {
+    animation: slide 1.1s calc(0.25s + var(--i, 0) * 160ms) var(--out) backwards;
+  }
+  [data-in="yes"] .read {
+    animation: arrive 0.6s calc(0.75s + var(--i, 0) * 160ms) var(--out) backwards;
+  }
+  .opens[data-in="yes"] {
+    animation: open 1s var(--out) backwards;
+  }
+}
+@keyframes scatter {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(var(--turn));
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-190px);
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes open {
+  from {
+    clip-path: inset(42% 30% round 2rem);
+    transform: translateY(40px);
+  }
+  to {
+    clip-path: inset(0 round 2rem);
+  }
+}
+
+/* ---------- the scroll story ---------- */
+/* The bill is added up line by line, and the total comes last. */
+.price-tag.pop tr {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.price-tag.pop[data-on="true"] tr {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s calc(0.1s + var(--i, 0) * 50ms) ease-out,
+    transform 0.5s calc(0.1s + var(--i, 0) * 50ms) var(--out);
+}
+.price-tag.pop:not([data-on="true"]) tr:last-child {
+  transform: scale(0.8);
+}
+.price-tag.pop[data-on="true"] tr:last-child {
+  transition-timing-function: ease-out, var(--spring);
+}
+/* the winning bid is stamped */
+.bid-line[data-locked="true"] [data-bid] {
+  animation: stamp 0.55s var(--spring);
+}
+@keyframes stamp {
+  from {
+    transform: scale(1.5) rotate(-6deg);
+  }
+}
+/* the last line waits until the sum above it is complete */
+.price-tag.pop[data-on="true"] tr:last-child {
+  transition-delay: 0.68s;
+}
+
+/* ---------- the app: quieter, and quicker ---------- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* A part of a page comes in when it is on the screen, piece by piece. A cascade hands that on to what is in it. */
+  .part[data-in="wait"] {
+    opacity: 0;
+  }
+  .part[data-in="wait"] * {
+    animation-play-state: paused;
+  }
+  .part[data-in="yes"] > :not(.cascade),
+  .part[data-in="yes"] .cascade > :not(.cascade) {
+    --rise: 18px;
+    animation: rise 0.6s calc(var(--i, 0) * 55ms) var(--out) backwards;
+  }
+  /* answers that arrive while you watch */
+  .follow > * {
+    --rise: 10px;
+    animation: rise 0.5s calc(var(--i, 0) * 70ms) var(--out) backwards;
+  }
+}
+/* Bars fill from nothing. A pool first reaches its target; what goes past it follows in marigold. */
+.bar > i,
+.tape > i {
+  animation: grow-x 0.9s calc(0.15s + var(--i, 0) * 45ms) var(--out) backwards;
+}
+.tape > i:first-child {
+  animation-delay: 0.6s;
+}
+/* three parts that add up to a score */
+.adds-up tr {
+  --rise: 10px;
+  animation: rise 0.5s calc(0.2s + var(--i, 0) * 130ms) var(--out) backwards;
+}
+.adds-up .total {
+  animation: pop 0.6s 0.75s var(--spring) backwards;
+}
+.pops {
+  animation: pop 0.6s 0.3s var(--spring) backwards;
+}
+.place {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pop 0.7s calc(0.2s + var(--i, 0) * 70ms) var(--spring) backwards;
+}
+/* group names on the map, once the groups are there */
+.named {
+  animation: fade-in 0.4s 0.95s ease-out backwards;
+}
+.stamped {
+  display: inline-block;
+  animation: stamp 0.45s var(--spring);
+}
+.enter {
+  --rise: 14px;
+  animation: rise 0.5s var(--out) backwards;
+}
+.pill {
+  animation: pill 0.4s var(--out);
+}
+/* it passes behind the other choices, not over them */
+.isolate:not(:has(> .pill)) {
+  z-index: 1;
+}
+@keyframes pill {
+  from {
+    transform: scaleX(0.6);
+  }
+}
+
+/* ---------- controls ---------- */
+dialog.sheet[open] {
+  animation: sheet-in 0.4s var(--out) backwards;
+}
+@media (max-width: 40rem) {
+  dialog.sheet[open] {
+    animation-name: sheet-up;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.toast {
+  transform-origin: 50% 100%;
+  animation: toast-in 0.55s var(--spring) backwards;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.9);
+  }
+}
+.toast > svg {
+  animation: pop 0.6s 0.18s var(--spring) backwards;
+}
+/* an icon answers the pointer in its own way */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-i] {
+    transition: transform 0.45s var(--spring);
+  }
+  /* the product comes a little closer when its card is pointed at */
+  .group .tile img {
+    transition: scale 0.6s var(--out);
+  }
+  .group:hover .tile img {
+    scale: 1.06;
+  }
+  :is(a, button):hover > [data-i="ArrowRight"],
+  .group:hover [data-i="ArrowRight"],
+  :is(a, button):hover > [data-i="SignOut"] {
+    transform: translateX(4px);
+  }
+  :is(a, button):hover > :is([data-i="ArrowLeft"], [data-i="ChevronLeft"]) {
+    transform: translateX(-4px);
+  }
+  :is(a, button):hover > :is([data-i="Play"], [data-i="QrCode"], [data-i="Copy"]) {
+    transform: scale(1.18);
+  }
+  :is(a, button):hover > :is([data-i="Bag"], [data-i="Factory"], [data-i="Shield"], [data-i="ShieldAlert"]) {
+    transform: translateY(-2px) rotate(-6deg);
+  }
+  :is(a, button):hover > [data-i="Lower"] {
+    transform: translateY(3px);
+  }
+  :is(a, button):hover > [data-i="Pencil"] {
+    transform: rotate(-14deg);
+  }
+  :is(a, button):hover > :is([data-i="X"], [data-i="Sun"]) {
+    transform: rotate(90deg);
+  }
+  :is(a, button):hover > [data-i="Moon"] {
+    transform: rotate(-20deg);
+  }
+  button:hover > [data-i="Reset"] {
+    transform: rotate(-360deg);
+    transition-duration: 0.7s;
+  }
+}
+/* The lamp: theme.ts opens the new light as a circle over the old one. In the menu on a phone, only the lamp itself moves. */
+dialog [data-egg="lamp"] > svg {
+  animation: pop 0.5s var(--spring);
+}
+.lamp::view-transition {
+  pointer-events: none;
+}
+.lamp::view-transition-old(root),
+.lamp::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* the canvas of ui/threads.ts */
+.threads {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- hidden extras (src/eggs) ---------- */
+[data-egg] {
+  -webkit-tap-highlight-color: transparent;
+}
+/* an iPhone only reports taps on things that look clickable */
+@media (hover: none) {
+  [data-egg] {
+    cursor: pointer;
+  }
+}
+/* the other colours a hoodie could have had */
+.garment img[data-dye] {
+  filter: none;
+}
+.garment img[data-dye="maroon"] {
+  filter: hue-rotate(128deg) saturate(1.5) brightness(1.15);
+}
+.garment img[data-dye="green"] {
+  filter: hue-rotate(-72deg) saturate(1.1) brightness(1.1);
+}
+.tickled {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: max-content;
+  max-width: 82%;
+  padding: 0.7rem 1.15rem;
+  border-radius: 1.25rem;
+  background: var(--deep);
+  color: var(--on-deep);
+  font-weight: 600;
+  translate: -50% 0;
+  box-shadow: 0 18px 32px -16px rgb(20 32 58 / 0.7);
+  animation: say 0.55s var(--spring) backwards;
+}
+/* beside a small picture's last message, not over it */
+@container (max-width: 33rem) {
+  .tickled {
+    left: auto;
+    right: 0;
+    top: 57%;
+    max-width: 54%;
+    translate: none;
+  }
+}
+[data-egg="hope"] {
+  position: relative;
+}
+[data-struck]::after {
+  content: "";
+  position: absolute;
+  inset: 56% -0.1em auto;
+  height: 0.11em;
+  border-radius: 1em;
+  background: currentColor;
+  transform-origin: 0 50%;
+  animation: grow-x 0.45s var(--out);
+}
+.belt {
+  --ink: #14203a;
+  --surface: #ffffff;
+  isolation: isolate;
+  background: #dfe7f8;
+  color: var(--ink);
+  animation: sheet-up 0.5s var(--out);
+}
+.belt ul {
+  position: relative;
+  padding-bottom: 1.5rem;
+  background: repeating-linear-gradient(90deg, #4d5f92 0 4px, transparent 4px 2.5rem) 0 100% / 100% 1.5rem no-repeat;
+}
+.belt::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 1.5rem;
+  background: #14203a;
+}

@@ -1,8 +1,8 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
-import { Loading } from "@/ui/bits";
+import { Loading, Pill } from "@/ui/bits";
 import {
   Bag,
   Coins,
@@ -19,6 +19,7 @@ import {
   Test,
   type Icon,
 } from "@/ui/icons";
+import { forgetSecrets } from "@/eggs/secrets";
 import { toast, Toaster } from "@/ui/toast";
 import { useTour, useTourActive } from "@/demo/context";
 import { api, store, useMode } from "@/data/store";
@@ -27,6 +28,7 @@ import { paintBrowserBar, useTheme } from "@/lib/theme";
 import { useScrollMemory } from "@/lib/useScrollMemory";
 import { resumeSession, useSession } from "@/live/session";
 import { LiveBadge } from "./live";
+import { appRuns } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** A message bubble in the shape of a D. */
@@ -62,9 +64,13 @@ const ROLES: (Item & { role: Role })[] = [
 ];
 const SHARE: Item = { to: "/live", label: "Share it live", icon: QrCode };
 
+/** The hidden extras. If they cannot be loaded, nothing is missing. */
+const Eggs = lazy<ComponentType>(() => import("@/eggs/Eggs").catch(() => ({ default: () => null })));
+
 export async function resetDemo() {
   try {
     await api.reset();
+    forgetSecrets();
     toast.success("Demo reset", "The hoodie pool is back to 500 verified buyers and three bids.");
   } catch (e) {
     toast.error("Could not reset", (e as Error).message);
@@ -92,7 +98,8 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      onClick={toggle}
+      data-egg="lamp"
+      onClick={(e) => toggle(e.currentTarget)}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       className="grid size-11 shrink-0 place-items-center rounded-full text-[1.4rem] text-ink hover:bg-tint"
     >
@@ -103,6 +110,7 @@ function ThemeButton() {
 
 export function Shell() {
   const [menu, setMenu] = useState(false);
+  const [settled, setSettled] = useState(false);
   const { pathname } = useLocation();
   const mode = useMode();
   const touring = useTourActive();
@@ -129,7 +137,10 @@ export function Shell() {
   }, [role]);
   useEffect(() => store.onNotice((n) => toast[n.kind](n.title, n.body)), []);
   useEffect(() => {
+    appRuns();
     void resumeSession();
+    const t = setTimeout(() => setSettled(true), 1500);
+    return () => clearTimeout(t);
   }, []);
 
   return (
@@ -148,7 +159,7 @@ export function Shell() {
         className={cn("sticky top-0 z-30 border-b", home ? "on-hero border-transparent bg-hero" : "border-line bg-bg")}
       >
         <div className="sheet-w flex h-16 items-center gap-3">
-          <Link to="/" aria-label="DemandFirst, home" className="flex items-center gap-2.5">
+          <Link to="/" aria-label="DemandFirst, home" data-egg="logo" className="flex items-center gap-2.5">
             <Mark />
             <span className="font-display text-[1.25rem] font-bold leading-none tracking-[-0.035em]">DemandFirst</span>
           </Link>
@@ -159,13 +170,19 @@ export function Shell() {
                 to={p.to}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex h-11 items-center rounded-full px-3 text-base font-medium text-soft hover:text-ink xl:px-4",
-                    isActive &&
-                      "font-semibold text-ink after:absolute after:inset-x-3 after:bottom-0.5 after:h-1 after:rounded-full after:bg-accent xl:after:inset-x-4",
+                    "relative isolate flex h-11 items-center rounded-full px-3 text-base font-medium text-soft hover:text-ink xl:px-4",
+                    isActive && "font-semibold text-ink",
                   )
                 }
               >
-                {p.label}
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <Pill group="pages" className="inset-x-3 bottom-0.5 top-auto h-1 bg-accent xl:inset-x-4" />
+                    )}
+                    {p.label}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -177,13 +194,18 @@ export function Shell() {
                   to={r.to}
                   className={({ isActive }) =>
                     cn(
-                      "flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold transition-colors xl:px-3.5",
-                      isActive ? "bg-strong text-on-strong dark:[--duo:#fff]" : "text-soft hover:text-ink",
+                      "relative isolate flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold transition-colors xl:px-3.5",
+                      isActive ? "text-on-strong dark:[--duo:#fff]" : "text-soft hover:text-ink",
                     )
                   }
                 >
-                  <r.icon className="text-[1.2rem] max-xl:hidden" />
-                  {r.label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <Pill group="roles" className="bg-strong" />}
+                      <r.icon className="text-[1.2rem] max-xl:hidden" />
+                      {r.label}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </nav>
@@ -202,6 +224,7 @@ export function Shell() {
             </button>
           </div>
         </div>
+        {home && <span aria-hidden className="thread" />}
       </header>
 
       {menu && (
@@ -261,7 +284,8 @@ export function Shell() {
         >
           <div>
             <p className="display-3 max-w-[22ch]">
-              Don’t manufacture and hope people buy. <span className="text-accent">Find buyers, then manufacture.</span>
+              Don’t manufacture and <span data-egg="hope">hope</span> people buy.{" "}
+              <span className="text-accent">Find buyers, then manufacture.</span>
             </p>
             <p className="mt-4 max-w-[48ch] text-[0.9375rem] text-on-deep-soft">
               A hackathon prototype. Buyers, manufacturers, payments and text messages are simulated. The language
@@ -296,6 +320,7 @@ export function Shell() {
                 Source code
               </a>
             </li>
+            <li id="secrets" className="empty:hidden" />
           </ul>
         </div>
       </footer>
@@ -311,18 +336,33 @@ export function Shell() {
               to={r.to}
               className={({ isActive }) =>
                 cn(
-                  "group flex min-h-17 flex-col items-center justify-center gap-0.5 text-[0.8125rem] font-semibold",
+                  "flex min-h-17 flex-col items-center justify-center gap-0.5 text-[0.8125rem] font-semibold",
                   isActive ? "text-ink" : "text-soft",
                 )
               }
             >
-              <span className="grid h-8 w-14 place-items-center rounded-full text-[1.45rem] group-aria-[current=page]:bg-accent group-aria-[current=page]:text-on-accent group-aria-[current=page]:[--duo:#fff]">
-                <r.icon />
-              </span>
-              {r.label}
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={cn(
+                      "relative isolate grid h-8 w-14 place-items-center text-[1.45rem]",
+                      isActive && "text-on-accent [--duo:#fff]",
+                    )}
+                  >
+                    {isActive && <Pill group="quick" className="bg-accent" />}
+                    <r.icon />
+                  </span>
+                  {r.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
+      )}
+      {settled && (
+        <Suspense fallback={null}>
+          <Eggs />
+        </Suspense>
       )}
       <Toaster />
     </div>

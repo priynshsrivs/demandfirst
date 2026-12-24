@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Pool, PoolStatus } from "@/data/types";
+import { curve, still, useBump, useGlide, whenSeen } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 import { cn, formatNum, timeLeft } from "@/lib/utils";
 import { Button } from "./Button";
@@ -7,8 +8,11 @@ import { Alert, Done, Lock, Package, People, Tag, Tray, type Icon } from "./icon
 
 export function PageHead({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="grid gap-x-10 gap-y-5 pb-7 pt-8 md:grid-cols-[1fr_auto] md:items-end md:pb-9 md:pt-12 [&+section]:mt-0">
-      <div>
+    <div
+      ref={whenSeen}
+      className="part grid gap-x-10 gap-y-5 pb-7 pt-8 md:grid-cols-[1fr_auto] md:items-end md:pb-9 md:pt-12 [&+section]:mt-0"
+    >
+      <div className="cascade">
         <h1 className="display-2">{title}</h1>
         {children && <div className="mt-3 max-w-[60ch] text-[1.125rem] leading-relaxed text-soft">{children}</div>}
       </div>
@@ -16,6 +20,11 @@ export function PageHead({ title, children, actions }: { title: string; children
     </div>
   );
 }
+
+/** The highlight behind the chosen one of a group. Choose another, and it slides over. The item needs relative and isolate. */
+export const Pill = ({ group, className }: { group: string; className?: string }) => (
+  <span ref={useGlide(group)} aria-hidden className={cn("pill absolute inset-0 -z-10 rounded-full", className)} />
+);
 
 /** Two smaller topics side by side on wide screens, with sheets of the same height. */
 export const Pair = ({ children }: { children: ReactNode }) => (
@@ -44,10 +53,16 @@ export function Section({
   bare?: boolean;
 }) {
   return (
-    <section aria-label={title} id={id} data-tour={tour} className={cn("mt-10 md:mt-12", className)}>
+    <section
+      ref={whenSeen}
+      aria-label={title}
+      id={id}
+      data-tour={tour}
+      className={cn("part mt-10 md:mt-12", className)}
+    >
       <h2 className="display-3">{title}</h2>
       {note && <div className="mt-1.5 max-w-[68ch] text-soft">{note}</div>}
-      <div className={cn("mt-4 min-w-0 md:mt-5", !bare && "panel p-4 xs:p-5 sm:p-7")}>{children}</div>
+      <div className={cn("mt-4 min-w-0 md:mt-5", bare ? "cascade" : "panel p-4 xs:p-5 sm:p-7")}>{children}</div>
     </section>
   );
 }
@@ -129,12 +144,23 @@ export function Countdown({
   );
 }
 
+/** A number or a price that others can change. It jumps when they do. */
+export function Tally({ children, className }: { children: string; className?: string }) {
+  return (
+    <span ref={useBump<HTMLSpanElement>(children)} className={cn("num inline-block origin-left", className)}>
+      {children}
+    </span>
+  );
+}
+
 /** One figure with its name. The name comes second to the number, not above it in small capitals. */
 export function Figure({ value, children, className }: { value: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col-reverse justify-end", className)}>
       <dt className="mt-1 text-[0.9375rem] leading-snug text-soft">{children}</dt>
-      <dd className="num text-[1.5rem] font-bold leading-none">{value}</dd>
+      <dd className="num text-[1.5rem] font-bold leading-none">
+        {typeof value === "string" ? <Tally>{value}</Tally> : value}
+      </dd>
     </div>
   );
 }
@@ -190,18 +216,18 @@ export function useFlip<T extends HTMLElement>(key: string) {
   const ref = useRef<T>(null);
   const was = useRef(new Map<string, number>());
   useLayoutEffect(() => {
-    const next = new Map<string, number>();
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = new Map<string, number>(),
+      stay = still();
     for (const el of ref.current?.querySelectorAll<HTMLElement>("[data-flip]") ?? []) {
       const id = el.dataset.flip!,
         y = el.offsetTop,
         old = was.current.get(id);
       next.set(id, y);
-      if (still) continue;
+      if (stay) continue;
       if (old !== undefined && old !== y)
         el.animate([{ transform: `translateY(${old - y}px)` }, { transform: "none" }], {
-          duration: 420,
-          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          duration: 600,
+          easing: curve("out"),
         });
       else if (old === undefined && was.current.size) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
     }

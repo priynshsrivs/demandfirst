@@ -4,14 +4,15 @@ import { useStore } from "@/data/store";
 import type { LiveInfo } from "@/data/types";
 import { joinLink, spoken } from "@/live/config";
 import { leaveSession, openSession, probe, useSession } from "@/live/session";
+import { whenSeen } from "@/lib/motion";
 import { LinkStatus, Opening, useFlash } from "@/parts/live";
 import { Qr } from "@/parts/Qr";
 import { resetDemo } from "@/parts/Shell";
-import { formatNum } from "@/lib/utils";
+import { cn, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Field";
 import { ArrowRight, Check, Copy, Phone, QrCode, Reset, ShieldAlert, SignOut } from "@/ui/icons";
-import { PageHead, Problem, Section } from "@/ui/bits";
+import { PageHead, Problem, Section, Tally } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 
 export function CodeForm({
@@ -151,10 +152,10 @@ function Attacks({ admin }: { admin: boolean }) {
                     <span className="text-warn">No answer. Check the connection.</span>
                   ) : (
                     <>
-                      <span className={r.refused ? "font-semibold text-good" : "font-semibold text-bad"}>
+                      <span className={cn("stamped font-semibold", r.refused ? "text-good" : "text-bad")}>
                         {r.refused ? "Refused" : "Accepted"}, <span className="num">{r.status}</span>
                       </span>
-                      <span className="block text-[0.9375rem] leading-snug text-soft">{r.message}</span>
+                      <span className="enter block text-[0.9375rem] leading-snug text-soft">{r.message}</span>
                     </>
                   )}
                 </td>
@@ -215,13 +216,16 @@ function Running({ live }: { live: LiveInfo }) {
       </PageHead>
       <div className="panel flex flex-wrap items-center gap-x-8 gap-y-1.5 px-5 py-3.5 sm:px-6">
         <p>
-          <span className="num text-xl font-bold">{formatNum(people)}</span> {people === 1 ? "person" : "people"} here
+          <Tally className="text-xl font-bold">{formatNum(people)}</Tally> {people === 1 ? "person" : "people"} here
         </p>
         <LinkStatus />
         <p className="text-[0.9375rem] text-soft">Deleted 24 hours after it was opened</p>
       </div>
       {codes ? (
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-[19rem_19rem_minmax(0,1fr)]">
+        <div
+          ref={whenSeen}
+          className="part mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-[19rem_19rem_minmax(0,1fr)]"
+        >
           <Invite code={codes.buyer} title="As a buyer">
             Post a demand, join a pool, pay.
           </Invite>
@@ -288,7 +292,7 @@ export default function Live() {
         Start a shared session and people can join it by scanning a code. A bid placed on a phone moves the ranking on
         this screen.
       </PageHead>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
+      <div ref={whenSeen} className="part grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
         <section aria-labelledby="host" className="panel p-5 sm:p-8">
           <span className="mb-5 grid size-16 place-items-center rounded-full bg-tint text-[2.1rem]">
             <QrCode />

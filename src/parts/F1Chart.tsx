@@ -58,7 +58,7 @@ function Plot({ W, className }: { W: number; className: string }) {
           main = m.id === "hybrid",
           c = main ? "var(--strong)" : "var(--edge)";
         return (
-          <g key={m.id}>
+          <g key={m.id} className={`i-${i}`}>
             <text
               x={L}
               y={y - 18}
@@ -73,6 +73,7 @@ function Plot({ W, className }: { W: number; className: string }) {
               {m.name}
             </text>
             <path
+              className="band"
               d={`M${x(r.f1ci[0])} ${y}H${x(r.f1ci[1])}`}
               stroke={c}
               strokeWidth={8}
@@ -80,6 +81,7 @@ function Plot({ W, className }: { W: number; className: string }) {
               opacity={main ? 0.3 : 0.35}
             />
             <circle
+              className="mark"
               cx={x(r.f1)}
               cy={y}
               r={main ? 10 : 8}
@@ -87,7 +89,15 @@ function Plot({ W, className }: { W: number; className: string }) {
               stroke={main ? "var(--ink)" : "var(--plot, var(--surface))"}
               strokeWidth={main ? 3 : 2}
             />
-            <text x={W} y={y + 7} textAnchor="end" fontSize={24} fontWeight={700} fill="var(--ink)" className="num">
+            <text
+              x={W}
+              y={y + 7}
+              textAnchor="end"
+              fontSize={24}
+              fontWeight={700}
+              fill="var(--ink)"
+              className="num read"
+            >
               {r.f1.toFixed(2)}
             </text>
           </g>

@@ -10,6 +10,7 @@ import { DemandMap } from "@/parts/DemandMap";
 import { PlaceBars } from "@/parts/asked";
 import { landingOf, ModelStatus, Nearest, useMatcher } from "@/parts/match";
 import { PlaceMap } from "@/parts/PlaceMap";
+import { whenSeen } from "@/lib/motion";
 import { formatNum } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Input, Select } from "@/ui/Field";
@@ -63,7 +64,10 @@ export default function MapPage() {
         Nobody sorted these into groups. The model read each message, and the ones that mean the same thing landed
         together. Add yours and watch where it goes.
       </PageHead>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]">
+      <div
+        ref={whenSeen}
+        className="part grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]"
+      >
         <div className="panel h-fit p-5 sm:p-6">
           <form
             onSubmit={(e: FormEvent) => {

@@ -12,6 +12,7 @@ import { BidTable } from "@/parts/bids";
 import { DepthBook } from "@/parts/DepthBook";
 import { JoinDialog, useJoin } from "@/parts/flows";
 import { PriceChip } from "@/parts/pool-bits";
+import { whenSeen } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 import { cn, formatINR, formatNum, timeAgo } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
@@ -156,9 +157,13 @@ function PoolDetail({ id }: { id: string }) {
         <ChevronLeft />
         All pools
       </Link>
-      <div className="panel mt-2 grid gap-x-10 gap-y-6 p-3.5 sm:p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div
+        ref={whenSeen}
+        className="part panel mt-2 grid gap-x-10 gap-y-6 p-3.5 sm:p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      >
         <Product
           icon={pool.icon}
+          glide={`pool-${pool.id}`}
           eager
           sizes="(min-width: 768px) 32rem, 92vw"
           className={cn(
@@ -166,7 +171,7 @@ function PoolDetail({ id }: { id: string }) {
             pool.id === "vit-hoodie" && "bg-accent",
           )}
         />
-        <div className="self-center px-1.5 pb-2 md:py-5 md:pr-5">
+        <div className="cascade self-center px-1.5 pb-2 md:py-5 md:pr-5">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Status pool={pool} />
             {open && <Countdown until={pool.closesAt} className="text-soft" />}
