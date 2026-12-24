@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown } from "lucide-react";
 import { allIn, feeOn, isOpen, maxBid, orderValue, unitsAt, unitsOf } from "@/data/pricing";
 import { priceToWin, rankQuotes } from "@/data/ranking";
 import { rankedOf } from "@/data/rules";
@@ -16,7 +15,8 @@ import { cn, formatINR, formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Input } from "@/ui/Field";
-import { Flat } from "@/ui/Flat";
+import { Factory, Lower, Tray, Trophy } from "@/ui/icons";
+import { Product } from "@/ui/Product";
 import { Countdown, Empty, Figure, PageHead, Section, Status, Tape } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 
@@ -105,12 +105,12 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
           />
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-[0.9375rem] text-bad">
+          <p role="alert" className="mt-3 font-medium text-bad">
             {error}
           </p>
         )}
         <dl
-          className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-4"
+          className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 rounded-lg bg-tint px-5 py-4 sm:grid-cols-4"
           aria-live="polite"
         >
           <Figure value={rank ? `#${rank}` : "n/a"}>your rank at this price</Figure>
@@ -130,7 +130,7 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
           </Figure>
           <Figure value={good ? formatINR(orderValue({ price: p }, kept)) : "n/a"}>order value to you</Figure>
         </dl>
-        <p className="mt-3 text-[0.9375rem] text-soft">
+        <p className="mt-3 text-soft">
           {!good && price ? (
             ceilingNote(pool)
           ) : kept < pool.target && unitsOf(pool) >= pool.target ? (
@@ -152,11 +152,11 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
           {good ? ` at ${formatINR(p)}` : ""}
         </Button>
       </form>
-      <div className="mt-7 border-t border-edge pt-4">
-        <h3 className="display-4 mb-1">How the ranking would look</h3>
+      <div className="mt-8">
+        <h3 className="display-4 mb-3">How the ranking would look</h3>
         <BidTable pool={pool} mine={makerId} extra={preview ?? undefined} />
-        <details className="mt-4">
-          <summary className="link inline-block text-[0.9375rem]">Show who stays at each price</summary>
+        <details className="mt-5">
+          <summary className="link inline-block">Show who stays at each price</summary>
           <div className="mt-3">
             <DepthBook
               pool={pool}
@@ -168,7 +168,7 @@ function BidDialog({ pool, preset, onClose }: { pool: Pool; preset?: number; onC
         </details>
         {askedFor(pool.id).length > 0 && (
           <details className="mt-3">
-            <summary className="link inline-block text-[0.9375rem]">Show what they asked for</summary>
+            <summary className="link inline-block">Show what they asked for</summary>
             <div className="mt-4">
               <AskedFor pool={pool} />
             </div>
@@ -186,47 +186,52 @@ function OrderRow({ pool, onBid }: { pool: Pool; onBid: () => void }) {
     best = ranked[0],
     units = unitsOf(pool);
   return (
-    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-5 gap-y-4 border-t border-edge py-6 first:border-t-0 first:pt-0 md:grid-cols-[5rem_minmax(0,1fr)_auto]">
-      <Flat icon={pool.icon} className="h-auto w-full" />
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <Status pool={pool} />
-          <Countdown until={pool.closesAt} className="text-sm text-soft" />
+    <li className="panel grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 p-4 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-x-6 sm:p-5 lg:grid-cols-[11rem_minmax(0,1fr)_auto]">
+      <Product icon={pool.icon} sizes="11rem" className="w-full sm:row-span-2 lg:row-span-1" />
+      <div className="min-w-0 self-center max-sm:contents">
+        <div className="max-sm:self-center">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <Status pool={pool} />
+            <Countdown until={pool.closesAt} className="text-[0.9375rem] text-soft" />
+          </div>
+          <h3 className="display-3 mt-2">
+            <Link to={`/pools/${pool.id}`} className="hover:underline">
+              {pool.title}
+            </Link>
+          </h3>
         </div>
-        <h3 className="display-3 mt-1.5">
-          <Link to={`/pools/${pool.id}`} className="hover:underline">
-            {pool.title}
-          </Link>
-        </h3>
-        <Tape value={units} target={pool.target} unit={pool.units} className="mt-3 max-w-xl" />
-        <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
-          <Figure value={formatNum(units)}>verified, target {formatNum(pool.target)}</Figure>
-          <Figure value={best ? formatINR(best.quote.price) : "None"}>best bid</Figure>
-          {mine && (
-            <Figure
-              value={
-                <>
-                  {formatINR(mine.quote.price)}{" "}
-                  <span className={cn("text-lg", mine.rank === 1 ? "text-good" : "text-warn")}>#{mine.rank}</span>
-                </>
-              }
-            >
-              your bid and rank
-            </Figure>
-          )}
-        </dl>
+        <div className="max-sm:col-span-2">
+          <Tape value={units} target={pool.target} unit={pool.units} className="max-w-xl sm:mt-4" />
+          <dl className="mt-4 flex flex-wrap gap-x-9 gap-y-3">
+            <Figure value={formatNum(units)}>verified, target {formatNum(pool.target)}</Figure>
+            <Figure value={best ? formatINR(best.quote.price) : "None"}>best bid</Figure>
+            {mine && (
+              <Figure
+                value={
+                  <>
+                    {formatINR(mine.quote.price)}{" "}
+                    <span className={cn("text-lg", mine.rank === 1 ? "text-good" : "text-warn")}>#{mine.rank}</span>
+                  </>
+                }
+              >
+                your bid and rank
+              </Figure>
+            )}
+          </dl>
+        </div>
       </div>
-      <div className="col-start-2 self-center md:col-start-3">
+      <div className="self-center max-sm:col-span-2 sm:col-start-2 lg:col-start-3 lg:pr-2">
         <Button
           kind={mine ? "line" : "solid"}
-          className="max-sm:w-full"
+          size={mine ? "md" : "lg"}
+          className="max-sm:w-full lg:min-w-28"
           onClick={onBid}
           aria-label={`${mine ? "Lower your bid" : "Bid"} on ${pool.title}`}
         >
           {mine ? (
             <>
-              <ArrowDown aria-hidden />
-              Lower bid
+              <Lower />
+              Lower your bid
             </>
           ) : (
             "Bid"
@@ -284,37 +289,52 @@ export default function Maker() {
       <Section
         title="Open orders"
         tour="orders"
+        bare
         note="Bids only go down. The price includes delivery to campus. Your rank updates as rivals answer."
       >
         {open.length ? (
-          <ul>
+          <ul className="space-y-4">
             {open.map((p) => (
               <OrderRow key={p.id} pool={p} onBid={() => setBidding({ id: p.id })} />
             ))}
           </ul>
         ) : (
-          <Empty title="No open orders">Every pool has closed or been awarded. Reset the demo to start again.</Empty>
+          <div className="panel">
+            <Empty icon={Factory} title="No open orders">
+              Every pool has closed or been awarded. Reset the demo to start again.
+            </Empty>
+          </div>
         )}
       </Section>
       {(won.length > 0 || lost.length > 0) && (
         <Section title="Decided">
-          <ul className="space-y-4">
+          <ul className="space-y-6">
             {won.map((p) => (
-              <li key={p.id} className="border-l-[3px] border-good pl-4">
-                <p className="font-semibold">You won {p.title}</p>
-                <p className="mt-0.5 text-[0.9375rem] text-soft">
-                  {formatNum(p.award!.units)} {p.units} at {formatINR(p.award!.price)}, worth{" "}
-                  <span className="num text-base text-ink">
-                    {formatINR(orderValue({ price: p.award!.price }, p.award!.units))}
-                  </span>{" "}
-                  to you. Buyers pay the {formatINR(feeOn(p.award!.price))} fee on top.
-                </p>
+              <li key={p.id} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4">
+                <span className="grid size-12 place-items-center rounded-full bg-accent-tint text-[1.6rem]">
+                  <Trophy />
+                </span>
+                <div>
+                  <p className="font-semibold">You won {p.title}</p>
+                  <p className="mt-0.5 text-soft">
+                    {formatNum(p.award!.units)} {p.units} at {formatINR(p.award!.price)}, worth{" "}
+                    <span className="num text-base text-ink">
+                      {formatINR(orderValue({ price: p.award!.price }, p.award!.units))}
+                    </span>{" "}
+                    to you. Buyers pay the {formatINR(feeOn(p.award!.price))} fee on top.
+                  </p>
+                </div>
               </li>
             ))}
             {lost.map((p) => (
-              <li key={p.id} className="border-l-[3px] border-edge pl-4">
-                <p className="font-semibold">{p.title} went to another bid</p>
-                <p className="mt-0.5 text-[0.9375rem] text-soft">Accepted at {formatINR(p.award!.price)}.</p>
+              <li key={p.id} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4">
+                <span className="grid size-12 place-items-center rounded-full bg-tint text-[1.6rem]">
+                  <Tray />
+                </span>
+                <div>
+                  <p className="font-semibold">{p.title} went to another bid</p>
+                  <p className="mt-0.5 text-soft">Accepted at {formatINR(p.award!.price)}.</p>
+                </div>
               </li>
             ))}
           </ul>

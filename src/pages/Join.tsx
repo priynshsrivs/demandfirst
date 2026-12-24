@@ -64,7 +64,7 @@ export default function Join() {
           </ButtonLink>
         </div>
         {error && (
-          <p role="alert" className="mt-4 text-bad">
+          <p role="alert" className="mt-4 font-medium text-bad">
             {error}
           </p>
         )}
@@ -80,15 +80,17 @@ export default function Join() {
   return (
     <div className="sheet-w pb-16">
       <PageHead title="Join a session">Type the code from the host’s screen.</PageHead>
-      <CodeForm
-        error={error}
-        onCode={(c) => {
-          if (c === code) void enter(c);
-          else void go(`/join/${c}`);
-        }}
-        busy={session.kind === "opening"}
-      />
-      <p className="mt-8">
+      <div className="panel max-w-xl p-5 sm:p-8">
+        <CodeForm
+          error={error}
+          onCode={(c) => {
+            if (c === code) void enter(c);
+            else void go(`/join/${c}`);
+          }}
+          busy={session.kind === "opening"}
+        />
+      </div>
+      <p className="mt-6">
         <ButtonLink to="/pools" kind="line">
           Use the demo on this device
         </ButtonLink>

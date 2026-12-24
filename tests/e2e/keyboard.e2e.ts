@@ -12,7 +12,7 @@ async function tabTo(page: Page, target: Locator, by: "Tab" | "Shift+Tab" = "Tab
       page.evaluate(() => {
         const e = document.activeElement as HTMLElement | null;
         if (!e || e === document.body || e.id === "main") return null;
-        const ring = [e, e.closest("label"), e.closest(".lens")?.querySelector("button")].some((x) => {
+        const ring = [e, e.closest("label")].some((x) => {
           if (!x) return false;
           const s = getComputedStyle(x);
           return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
@@ -52,16 +52,14 @@ test("the whole story with nothing but a keyboard", async ({ app, page }) => {
   // the first thing Tab offers is a way past the menu
   await press(page.getByRole("link", { name: "Skip to content" }));
   await expect(page.locator("#main")).toBeFocused();
-  await tabTo(page, page.getByRole("button", { name: /^X-ray lens/ }));
-  await page.keyboard.press("ArrowUp");
-  await expect(page.locator(".lens ~ [role=status]")).toHaveText(/₹\d+ of ₹610/);
-  await tabTo(page, page.getByRole("link", { name: "Write a demand" }), "Shift+Tab");
+  await tabTo(page, page.getByRole("button", { name: "Run the demo" }).last());
+  await tabTo(page, page.getByLabel("What do you want made?"), "Shift+Tab");
+  await type(page, "VIT hoodie size M");
   await page.keyboard.press("Enter");
 
-  // buyer: write, match, join, confirm
+  // buyer: the words came along; set a limit, match, join, confirm
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want made?");
-  await tabTo(page, page.getByLabel("Your demand"));
-  await type(page, "VIT hoodie size M");
+  await expect(page.getByLabel("Your demand")).toHaveValue("VIT hoodie size M");
   await tabTo(page, page.getByLabel("Most you would pay, each"));
   await type(page, "800");
   await page.keyboard.press("Enter");

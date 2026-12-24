@@ -1,23 +1,30 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { Check, CircleAlert, Inbox, PackageCheck } from "lucide-react";
 import type { Pool, PoolStatus } from "@/data/types";
 import { useNow } from "@/lib/useNow";
 import { cn, formatNum, timeLeft } from "@/lib/utils";
 import { Button } from "./Button";
+import { Alert, Done, Lock, Package, People, Tag, Tray, type Icon } from "./icons";
 
 export function PageHead({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="grid gap-x-10 gap-y-5 pb-8 pt-9 md:grid-cols-[1fr_auto] md:items-end md:pt-14">
+    <div className="grid gap-x-10 gap-y-5 pb-7 pt-8 md:grid-cols-[1fr_auto] md:items-end md:pb-9 md:pt-12 [&+section]:mt-0">
       <div>
         <h1 className="display-2">{title}</h1>
-        {children && <div className="mt-3 max-w-[62ch] text-soft">{children}</div>}
+        {children && <div className="mt-3 max-w-[60ch] text-[1.125rem] leading-relaxed text-soft">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }
 
-/** A ruled section with its heading in the margin, like the sheets of a tech pack. */
+/** Two smaller topics side by side on wide screens, with sheets of the same height. */
+export const Pair = ({ children }: { children: ReactNode }) => (
+  <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 lg:grid-cols-2 [&>section]:flex [&>section]:flex-col [&>section>.panel]:grow">
+    {children}
+  </div>
+);
+
+/** One topic: its heading, a line of help, and a white sheet that holds the rest. */
 export function Section({
   title,
   note,
@@ -25,6 +32,7 @@ export function Section({
   id,
   className,
   tour,
+  bare,
 }: {
   title: string;
   note?: ReactNode;
@@ -32,49 +40,37 @@ export function Section({
   id?: string;
   className?: string;
   tour?: string;
+  /** what is inside brings its own sheets */
+  bare?: boolean;
 }) {
   return (
-    <section
-      aria-label={title}
-      id={id}
-      data-tour={tour}
-      className={cn("border-t border-edge py-8 md:py-10", className)}
-    >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <div>
-          <h2 className="display-3">{title}</h2>
-          {note && <div className="mt-2 max-w-[44ch] text-sm text-soft">{note}</div>}
-        </div>
-        <div className="min-w-0">{children}</div>
-      </div>
+    <section aria-label={title} id={id} data-tour={tour} className={cn("mt-10 md:mt-12", className)}>
+      <h2 className="display-3">{title}</h2>
+      {note && <div className="mt-1.5 max-w-[68ch] text-soft">{note}</div>}
+      <div className={cn("mt-4 min-w-0 md:mt-5", !bare && "panel p-4 xs:p-5 sm:p-7")}>{children}</div>
     </section>
   );
 }
 
-const STATUS: Record<PoolStatus, { text: string; mark: ReactNode; tone: string }> = {
-  pooling: {
-    text: "Gathering buyers",
-    mark: <span className="size-2.5 border-[1.5px] border-current" />,
-    tone: "text-soft",
-  },
-  bidding: { text: "Open for bids", mark: <span className="size-2.5 bg-current" />, tone: "text-accent" },
-  awarded: { text: "Awarded", mark: <Check className="size-4" strokeWidth={2.6} />, tone: "text-good" },
-  delivered: { text: "Sample, finished", mark: <PackageCheck className="size-4" />, tone: "text-soft" },
+const STATUS: Record<PoolStatus | "closed", { text: string; icon: Icon; tone: string }> = {
+  pooling: { text: "Gathering buyers", icon: People, tone: "bg-tint text-ink" },
+  bidding: { text: "Open for bids", icon: Tag, tone: "bg-accent-tint text-ink" },
+  awarded: { text: "Awarded", icon: Done, tone: "bg-good-tint text-good [--duo:transparent]" },
+  delivered: { text: "Sample, finished", icon: Package, tone: "bg-tint text-ink" },
+  closed: { text: "Closed", icon: Lock, tone: "bg-tint text-ink" },
 };
 export function Status({ pool, className }: { pool: Pick<Pool, "status" | "closesAt">; className?: string }) {
   const closed = (pool.status === "pooling" || pool.status === "bidding") && pool.closesAt <= Date.now();
-  const s = closed ? { ...STATUS.pooling, text: "Closed" } : STATUS[pool.status];
+  const s = STATUS[closed ? "closed" : pool.status];
   return (
-    <span className={cn("inline-flex items-baseline gap-2 whitespace-nowrap text-sm font-medium", s.tone, className)}>
-      <span aria-hidden className="grid size-4 place-items-center self-center">
-        {s.mark}
-      </span>
+    <span className={cn("chip", s.tone, className)}>
+      <s.icon />
       {s.text}
     </span>
   );
 }
 
-/** Progress as a measuring tape, with the target marked on it. */
+/** How far a pool has come. Past the target, the rest of the bar is marigold. */
 export function Tape({
   value,
   target,
@@ -100,8 +96,9 @@ export function Tape({
         aria-valuetext={`${formatNum(value)} of ${formatNum(target)} ${unit}`}
       >
         <i style={{ transform: `scaleX(${value / max})` }} />
+        <i style={{ transform: `scaleX(${Math.min(value, target) / max})` }} />
         {at < 1 && (
-          <span className="absolute inset-y-0 w-0.5 bg-on-accent" style={{ left: `${at * 100}%` }} aria-hidden />
+          <span className="absolute inset-y-0 w-[3px] bg-surface" style={{ left: `${at * 100}%` }} aria-hidden />
         )}
       </div>
     </div>
@@ -133,61 +130,56 @@ export function Countdown({
 }
 
 /** One figure with its name. The name comes second to the number, not above it in small capitals. */
-export function Figure({
-  value,
-  children,
-  size = "md",
-  className,
-}: {
-  value: ReactNode;
-  children: ReactNode;
-  size?: "md" | "lg";
-  className?: string;
-}) {
+export function Figure({ value, children, className }: { value: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col-reverse justify-end", className)}>
-      <dt className="mt-1 text-sm leading-snug text-soft">{children}</dt>
-      <dd
-        className={cn(
-          "num leading-none",
-          size === "lg" ? "text-[clamp(2.4rem,1.9rem+1.8vw,3.4rem)] font-bold" : "text-[1.85rem] font-bold",
-        )}
-      >
-        {value}
-      </dd>
+      <dt className="mt-1 text-[0.9375rem] leading-snug text-soft">{children}</dt>
+      <dd className="num text-[1.5rem] font-bold leading-none">{value}</dd>
     </div>
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({
+  title,
+  children,
+  action,
+  icon: Picture = Tray,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+  icon?: Icon;
+}) {
   return (
-    <div className="border border-dashed border-edge px-5 py-8 sm:px-8">
-      <Inbox className="size-5 text-soft" aria-hidden />
-      <p className="mt-3 font-semibold">{title}</p>
-      {children && <p className="mt-1 max-w-[52ch] text-[0.9375rem] text-soft">{children}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="flex flex-col items-center px-4 py-8 text-center">
+      <span className="grid size-16 place-items-center rounded-full bg-tint text-[2rem]">
+        <Picture />
+      </span>
+      <p className="display-4 mt-4">{title}</p>
+      {children && <p className="mt-1 max-w-[46ch] text-soft">{children}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 export function Problem({ title, children, onRetry }: { title: string; children?: ReactNode; onRetry?: () => void }) {
   return (
-    <div role="alert" className="border-l-2 border-bad py-1 pl-4">
-      <p className="flex items-center gap-2 font-semibold text-bad">
-        <CircleAlert className="size-4 shrink-0" aria-hidden />
-        {title}
-      </p>
-      {children && <p className="mt-1 text-[0.9375rem] text-soft">{children}</p>}
-      {onRetry && (
-        <Button kind="line" size="sm" className="mt-3" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
+    <div role="alert" className="note bg-bad-tint">
+      <Alert className="text-bad [--duo:transparent]" />
+      <div>
+        <p className="font-semibold text-bad">{title}</p>
+        {children && <p className="mt-0.5">{children}</p>}
+        {onRetry && (
+          <Button kind="line" size="sm" className="mt-3" onClick={onRetry}>
+            Try again
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
 export const Loading = ({ label, className }: { label: string; className?: string }) => (
   <div role="status" className={cn("space-y-3", className)}>
-    <p className="text-sm text-soft">{label}</p>
+    <p className="text-soft">{label}</p>
     <div className="scan h-3 w-full" aria-hidden />
     <div className="scan h-3 w-2/3" aria-hidden />
   </div>

@@ -1,3 +1,4 @@
+# Turns the seam lines into the 500 stitches the page draws, one per buyer.
 import json, numpy as np, random
 from PIL import Image, ImageDraw
 L=json.load(open("out/lines.json")); a=Image.open("out/photo.png").convert("RGBA").getchannel("A").resize((1000,1250),Image.LANCZOS); m=np.asarray(a)>110
@@ -36,7 +37,7 @@ for (n,p),c,l in zip(lines,cnt,ln):
         t=(i+.5)*l/c; x,y=np.interp(t,s,p[:,0]),np.interp(t,s,p[:,1]); x2,y2=np.interp(t+3,s,p[:,0]),np.interp(t+3,s,p[:,1]); x1,y1=np.interp(t-3,s,p[:,0]),np.interp(t-3,s,p[:,1]); marks.append([round(float(x),1),round(float(y),1),round(float(np.degrees(np.arctan2(y2-y1,x2-x1))),0)])
 print(len(marks),"step",tot/N,dict(zip([n for n,_ in lines],cnt)))
 json.dump({"marks":marks,"points":L["points"]},open("out/marks.json","w"))
-im=Image.new("RGB",(1000,1250),"#F6F8F7"); dr=ImageDraw.Draw(im); h=tot/N*.36
-for x,y,g in marks: c,s=np.cos(np.radians(g))*h,np.sin(np.radians(g))*h; dr.line([(x-c,y-s),(x+c,y+s)],fill="#0F5C4D",width=4)
+im=Image.new("RGB",(1000,1250),"#F4F6FB"); dr=ImageDraw.Draw(im); h=tot/N*.36
+for x,y,g in marks: c,s=np.cos(np.radians(g))*h,np.sin(np.radians(g))*h; dr.line([(x-c,y-s),(x+c,y+s)],fill="#14203A",width=4)
 for k,(x,y,v) in L["points"].items(): dr.ellipse([x-5,y-5,x+5,y+5],fill="#B3261E"); dr.text((x+8,y-6),k,fill="#B3261E")
 im.save("out/marks.png")

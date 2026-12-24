@@ -5,11 +5,11 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChevronDown } from "./icons";
 
 const BOX =
-  "w-full min-h-11 rounded-sm border border-edge bg-surface px-3 text-base text-ink transition-colors hover:border-ink aria-invalid:border-bad disabled:opacity-60";
+  "w-full min-h-12 rounded-md border-[1.5px] border-edge bg-surface px-3.5 text-[1.0625rem] text-ink transition-colors hover:border-ink focus-visible:border-ink focus-visible:outline-accent focus-visible:outline-offset-0 aria-invalid:border-bad disabled:opacity-60";
 
 interface Wrap {
   label: string;
@@ -30,17 +30,17 @@ function Shell({
   const note = [error && `${id}-e`, help && `${id}-h`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-[0.9375rem] font-semibold">
         {label}
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": note })}
       {error && (
-        <p id={`${id}-e`} className="mt-1.5 text-sm text-bad">
+        <p id={`${id}-e`} className="mt-1.5 text-[0.9375rem] font-medium text-bad">
           {error}
         </p>
       )}
       {help && (
-        <p id={`${id}-h`} className="mt-1.5 text-sm text-soft">
+        <p id={`${id}-h`} className="mt-1.5 text-[0.9375rem] text-soft">
           {hint}
         </p>
       )}
@@ -62,7 +62,7 @@ export function Input({
       {(a) =>
         prefix ? (
           <div className="flex">
-            <span className="num grid min-h-11 place-items-center rounded-l-sm border border-r-0 border-edge bg-tint px-3 text-soft">
+            <span className="num grid min-h-12 place-items-center rounded-l-md border-[1.5px] border-r-0 border-edge bg-tint px-3.5 text-ink">
               {prefix}
             </span>
             <input {...a} {...p} className={cn(BOX, "rounded-l-none", inputClass)} />
@@ -83,7 +83,7 @@ export function Textarea({
 }: Wrap & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">) {
   return (
     <Shell {...{ label, hint, error, className }}>
-      {(a) => <textarea {...a} rows={3} {...p} className={cn(BOX, "block resize-y py-2.5 leading-normal")} />}
+      {(a) => <textarea {...a} rows={3} {...p} className={cn(BOX, "block resize-y py-3 leading-normal")} />}
     </Shell>
   );
 }
@@ -102,10 +102,7 @@ export function Select({
           <select {...a} {...p} className={cn(BOX, "appearance-none pr-10")}>
             {children}
           </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-soft"
-            aria-hidden
-          />
+          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-ink" />
         </div>
       )}
     </Shell>
@@ -129,12 +126,12 @@ export function Choice<T extends string>({
   const name = useId();
   return (
     <fieldset className="min-w-0">
-      <legend className={hideLegend ? "sr-only" : "mb-1.5 text-sm font-medium"}>{legend}</legend>
-      <div className="inline-flex max-w-full flex-wrap rounded-sm border border-edge">
+      <legend className={hideLegend ? "sr-only" : "mb-1.5 text-[0.9375rem] font-semibold"}>{legend}</legend>
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-[1.4rem] bg-tint p-1">
         {options.map((o) => (
           <label
             key={o.value}
-            className="relative grid min-h-10 cursor-pointer place-items-center border-r border-edge px-3.5 text-sm font-medium text-soft last:border-r-0 hover:text-ink has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="relative grid min-h-10 cursor-pointer place-items-center rounded-full px-4 text-[0.9375rem] font-semibold text-soft transition-colors hover:text-ink has-checked:bg-strong has-checked:text-on-strong has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"

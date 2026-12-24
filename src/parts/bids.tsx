@@ -1,5 +1,5 @@
-import { ArrowDown } from "lucide-react";
 import { useFlip } from "@/ui/bits";
+import { ArrowDown, Done } from "@/ui/icons";
 import { allIn, unitsAt, unitsOf } from "@/data/pricing";
 import { rankQuotes } from "@/data/ranking";
 import { useStore } from "@/data/store";
@@ -20,8 +20,8 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
       <caption className="sr-only">Bids for {pool.title}, best ranked first</caption>
       <thead>
         <tr>
-          <th scope="col" className="w-8 pl-1!">
-            #
+          <th scope="col" className="w-12">
+            Rank
           </th>
           <th scope="col">Manufacturer</th>
           <th scope="col" className="r">
@@ -44,26 +44,38 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
           const won = pool.award?.quoteId === r.quote.id;
           const first = r.quote.history[0]?.price;
           return (
-            <tr
-              key={r.maker.id}
-              data-flip={r.maker.id}
-              className={cn(mine === r.maker.id && "bg-tint", won && "font-medium")}
-            >
-              <td className="num pl-1 text-lg">{r.rank}</td>
+            <tr key={r.maker.id} data-flip={r.maker.id}>
               <td>
-                <span className="font-medium">{r.maker.name}</span>
-                {mine === r.maker.id && <span className="text-soft"> (you)</span>}
-                <span className="block text-[0.8125rem] leading-snug text-soft">
-                  {won ? <span className="font-medium text-good">Accepted. </span> : null}
+                <span
+                  className={cn(
+                    "num grid size-9 place-items-center rounded-full text-base font-bold",
+                    r.rank === 1 ? "bg-accent text-on-accent" : "bg-tint",
+                  )}
+                >
+                  {r.rank}
+                </span>
+              </td>
+              <td>
+                <span className="font-semibold">{r.maker.name}</span>
+                {mine === r.maker.id && (
+                  <span className="ml-1.5 rounded-full bg-tint px-2 py-0.5 text-sm font-semibold">(you)</span>
+                )}
+                <span className="block text-sm leading-snug text-soft">
+                  {won ? (
+                    <span className="mr-1 inline-flex items-center gap-1 font-semibold text-good [--duo:var(--good-tint)]">
+                      <Done className="text-base" />
+                      Accepted.
+                    </span>
+                  ) : null}
                   {r.maker.city}, rated {r.maker.rating}
                   <span className="md:hidden">, {r.quote.days} days</span>
                 </span>
               </td>
               <td className="r">
-                <span className="num text-lg">{formatINR(r.quote.price)}</span>
+                <span className={cn("num text-lg", r.rank === 1 && "font-bold")}>{formatINR(r.quote.price)}</span>
                 {first !== undefined && first > r.quote.price && (
-                  <span className="flex items-baseline justify-end gap-0.5 text-[0.8125rem] text-soft">
-                    <ArrowDown className="size-3 self-center" aria-hidden />
+                  <span className="flex items-center justify-end gap-1 text-sm text-soft">
+                    <ArrowDown className="size-3" />
                     <span className="sr-only">down </span>from <span className="num">{formatINR(first)}</span>
                   </span>
                 )}
@@ -72,9 +84,7 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
               <td className="r num hidden text-lg md:table-cell">{r.quote.days}</td>
               <td className="r">
                 <span className="num text-lg">{formatNum(kept)}</span>
-                <span
-                  className={cn("block text-[0.8125rem] leading-snug", kept < pool.target ? "text-warn" : "text-soft")}
-                >
+                <span className={cn("block text-sm leading-snug", kept < pool.target ? "text-warn" : "text-soft")}>
                   {total < pool.target
                     ? `of ${formatNum(total)}`
                     : kept < pool.target

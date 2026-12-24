@@ -1,11 +1,11 @@
-# Photo render, X-ray render and projected seam lines of the draped hoodie.
-# One mesh, one camera, one texture space, so every layer registers exactly.
+# Photo render of the draped hoodie, and its seam lines projected to the page.
+# One mesh and one camera, so the drawn outline fits the photo exactly.
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from bpy_extras.object_utils import world_to_camera_view
-argv = sys.argv[1:]; SCALE = float(argv[0]) if argv else 0.4; WHAT = argv[1] if len(argv) > 1 else "photo,xray,lines"; HERE = os.path.dirname(os.path.abspath(__file__)); OUTD = os.path.join(HERE, "out")
+argv = sys.argv[1:]; SCALE = float(argv[0]) if argv else 0.4; WHAT = argv[1] if len(argv) > 1 else "photo,lines"; HERE = os.path.dirname(os.path.abspath(__file__)); OUTD = os.path.join(HERE, "out")
 d = np.load("final.npz"); A = json.load(open("atlas.json")); names = json.loads(str(d["names"])); edges = json.loads(str(d["edges"])); uv = d["uv"].astype(float); pid = d["pid"]; weld = d["weld"]; faces = d["faces"]
 wc = np.zeros((weld.max()+1, 3)); wc[weld] = d["co"]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -20,7 +20,7 @@ def make(name, verts, tris, uvs, mats, matidx):
 # ---------------------------------------------------------------- materials
 def img(path, colour=False):
     i = bpy.data.images.load(os.path.join(HERE, path)); i.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'; return i
-MASK, HGT, XR = img("mask.png"), img("height.png"), img("xray.png")
+MASK, HGT = img("mask.png"), img("height.png")
 def srgb(h): c = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]; return tuple(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in c)+(1,)
 def fabric(name, base, thread, letter, rib=1.0, sheen=.16, inside=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]
@@ -43,17 +43,7 @@ def fabric(name, base, thread, letter, rib=1.0, sheen=.16, inside=False):
     else: L.new(bump2.outputs[0], b.inputs["Normal"])
     L.new(col, b.inputs["Base Color"]); return m
 def plain(name, colour, rough, metal=0): m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = srgb(colour); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; return m
-def xray(name, text, seams=1.0, density=.030):
-    m = bpy.data.materials.new(name); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); out = N.new("ShaderNodeOutputMaterial"); g = N.new("ShaderNodeNewGeometry")
-    dt = N.new("ShaderNodeVectorMath"); dt.operation = 'DOT_PRODUCT'; L.new(g.outputs["Normal"], dt.inputs[0]); L.new(g.outputs["Incoming"], dt.inputs[1]); ab = N.new("ShaderNodeMath"); ab.operation = 'ABSOLUTE'; L.new(dt.outputs["Value"], ab.inputs[0]); mx = N.new("ShaderNodeMath"); mx.operation = 'MAXIMUM'; mx.inputs[1].default_value = .13; L.new(ab.outputs[0], mx.inputs[0]); dv = N.new("ShaderNodeMath"); dv.operation = 'DIVIDE'; dv.inputs[0].default_value = density; L.new(mx.outputs[0], dv.inputs[1])
-    cc = N.new("ShaderNodeCombineColor"); L.new(dv.outputs[0], cc.inputs[0])
-    if seams or text:
-        u = N.new("ShaderNodeUVMap"); u.uv_map = "UV"; t = N.new("ShaderNodeTexImage"); t.image = XR; t.interpolation = 'Cubic'; L.new(u.outputs[0], t.inputs[0]); s = N.new("ShaderNodeSeparateColor"); L.new(t.outputs[0], s.inputs[0])
-        a = N.new("ShaderNodeMath"); a.operation = 'MULTIPLY'; a.inputs[1].default_value = .34*seams; L.new(s.outputs[0], a.inputs[0]); b = N.new("ShaderNodeMath"); b.operation = 'MULTIPLY_ADD'; b.inputs[1].default_value = .75*seams; L.new(s.outputs[1], b.inputs[0]); L.new(a.outputs[0], b.inputs[2]); L.new(b.outputs[0], cc.inputs[1])
-        if text: f = N.new("ShaderNodeMath"); f.operation = 'SUBTRACT'; f.inputs[0].default_value = 1; L.new(g.outputs["Backfacing"], f.inputs[1]); k = N.new("ShaderNodeMath"); k.operation = 'MULTIPLY'; L.new(f.outputs[0], k.inputs[0]); L.new(s.outputs[2], k.inputs[1]); k2 = N.new("ShaderNodeMath"); k2.operation = 'MULTIPLY'; k2.inputs[1].default_value = .7*text; L.new(k.outputs[0], k2.inputs[0]); L.new(k2.outputs[0], cc.inputs[2])
-    e = N.new("ShaderNodeEmission"); L.new(cc.outputs[0], e.inputs[0]); tr = N.new("ShaderNodeBsdfTransparent"); ad = N.new("ShaderNodeAddShader"); L.new(e.outputs[0], ad.inputs[0]); L.new(tr.outputs[0], ad.inputs[1]); L.new(ad.outputs[0], out.inputs[0]); return m
 NAVY = "#1D2740"; mats = {"body": fabric("body", NAVY, "#46547A", "#ECEAE1"), "inside": fabric("inside", "#2C3853", NAVY, NAVY, sheen=.35, inside=True), "cord": plain("cord", "#D9D6CB", .85), "metal": plain("metal", "#B9BDBD", .28, 1)}
-xm = {"front": xray("xf", 1.0), "back": xray("xb", 0, .35, .022), "sleeve": xray("xs", .9), "hood": xray("xh", .9), "rib": xray("xr", 0, .8, .055), "pocket": xray("xp", 0, 1.0, .035), "cord": xray("xc", 0, 0, .10), "metal": xray("xm", 0, 0, .55)}
 # ---------------------------------------------------------------- meshes
 F = weld[faces]; ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F, UF = F[ok], faces[ok]; fp = pid[UF[:, 0]]
 # outward normals: compare each panel with the direction away from its own axis
@@ -115,15 +105,6 @@ sc.cycles.device = 'GPU'; sc.render.film_transparent = True; sc.render.image_set
 if "photo" in WHAT:
     sc.cycles.samples = 220 if SCALE > .8 else 96; sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .62
     sc.render.filepath = os.path.join(OUTD, "photo.png"); bpy.ops.render.render(write_still=True)
-if "xray" in WHAT:
-    for s in sol: s.show_viewport = s.show_render = False
-    body.data.materials.clear()
-    for n in order: body.data.materials.append(xm[n])
-    body.data.polygons.foreach_set("material_index", midx.astype(np.int32)); body.data.update(); pocket.data.materials.clear(); pocket.data.materials.append(xm["pocket"])
-    for c in cords: c.data.materials.clear(); c.data.materials.append(xm["cord"])
-    for m in metals: m.data.materials.clear(); m.data.materials.append(xm["metal"])
-    sc.cycles.samples = 48; sc.cycles.use_denoising = False; sc.cycles.transparent_max_bounces = 64; sc.view_settings.view_transform = 'Raw'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; w.node_tree.nodes["Background"].inputs[1].default_value = 0; sc.render.film_transparent = False; sc.render.image_settings.color_mode = 'RGB'
-    sc.render.filepath = os.path.join(OUTD, "xray_raw.png"); bpy.ops.render.render(write_still=True)
 if "lines" in WHAT:
     for s in sol: s.show_viewport = False
     dg = bpy.context.evaluated_depsgraph_get(); trees = []

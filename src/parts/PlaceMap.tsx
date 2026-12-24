@@ -32,7 +32,7 @@ export function PlaceMap({ places, unit }: { places: Partial<Record<PlaceName, n
         role="img"
         aria-label={`Map of India with verified ${unit} by place. ${rows.map(([n, v]) => `${n} ${v}`).join(", ")}.`}
       >
-        <g fill="var(--tint)" stroke="var(--edge)" strokeWidth={0.7} strokeLinejoin="round">
+        <g fill="var(--land)" stroke="var(--surface)" strokeWidth={1.4} strokeLinejoin="round">
           {india.states.map((s) => (
             <path key={s.name} d={s.d} />
           ))}
@@ -46,9 +46,9 @@ export function PlaceMap({ places, unit }: { places: Partial<Record<PlaceName, n
               cy={y}
               r={Math.max(3.5, 30 * Math.sqrt(n / max))}
               fill="var(--accent)"
-              fillOpacity={0.45}
-              stroke="var(--accent)"
-              strokeWidth={1.5}
+              fillOpacity={0.8}
+              stroke="var(--pin)"
+              strokeWidth={2}
             />
           );
         })}
@@ -62,21 +62,19 @@ export function PlaceMap({ places, unit }: { places: Partial<Record<PlaceName, n
               x={x + dx * (r + 6)}
               y={y + dy + 5}
               textAnchor={a}
-              fontSize={16}
+              className="text-[1rem] max-sm:text-[1.4rem]"
               fill="var(--ink)"
-              stroke="var(--bg)"
-              strokeWidth={4}
+              stroke="var(--surface)"
+              strokeWidth={5}
+              strokeLinejoin="round"
               paintOrder="stroke"
             >
-              {name}{" "}
-              <tspan className="num" fontSize={18}>
-                {formatNum(n)}
-              </tspan>
+              {name} <tspan className="num text-[1.1em]">{formatNum(n)}</tspan>
             </text>
           );
         })}
       </svg>
-      <figcaption className="mt-3 text-sm text-soft">
+      <figcaption className="mt-3 text-[0.9375rem] text-soft">
         Circle area shows verified {unit}. Outline:{" "}
         <a className="link" href="https://mapsvg.com/maps/india">
           MapSVG

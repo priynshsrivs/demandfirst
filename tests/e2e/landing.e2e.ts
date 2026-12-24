@@ -1,40 +1,57 @@
 import { expect, settled, sideways, test } from "./app";
 
-const lensAt = `getComputedStyle(document.querySelector(".lens")).transform`;
-
-test("the X-ray lens moves by pointer, keyboard and from the cost list", async ({ app, page, hasTouch }) => {
+test("the first box takes your words to the buyer page", async ({ app, page }) => {
   await app.open("/");
-  const lens = page.getByRole("button", { name: /^X-ray lens/ }),
-    costs = page.getByRole("button", { pressed: true });
-  await page.waitForTimeout(2300); // the opening pass
-  const start = await page.evaluate(lensAt);
-  if (!hasTouch) {
-    const box = (await page.locator(".lens").locator("..").boundingBox())!;
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2, { steps: 6 });
-    await expect.poll(() => page.evaluate(lensAt)).not.toBe(start);
-  }
-  await page.getByRole("button", { name: /^Embroidered lettering/ }).click();
-  await expect(costs).toHaveText(/^Embroidered lettering/);
-  await lens.focus();
-  const before = await page.evaluate(lensAt);
-  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
-  await expect.poll(() => page.evaluate(lensAt)).not.toBe(before);
-  await expect(page.locator(".lens ~ [role=status]")).toHaveText(/₹\d+ of ₹610/);
-  await page.getByText("Read the X-ray as text").click();
-  await expect(page.getByText(/A front view of a pullover hoodie/)).toBeVisible();
+  await page.getByLabel("What do you want made?").fill("navy hoodie with our batch year, L");
+  await page.getByRole("button", { name: "Ask for it" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want made?");
+  await expect(page.getByLabel("Your demand")).toHaveValue("navy hoodie with our batch year, L");
 });
 
-test("both hoodie pictures load and share one shape", async ({ app, page }) => {
+test("words typed before the script has arrived are kept", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/assets\/[^/]+\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.goto("", { waitUntil: "commit" });
+  const box = page.getByLabel("What do you want made?");
+  await box.fill("warm hoodie for early labs, size M");
+  release();
+  // React marks the elements it has taken over
+  await expect
+    .poll(() => box.evaluate((e) => Object.keys(e).some((k) => k.startsWith("__react"))), { timeout: 15_000 })
+    .toBe(true);
+  await expect(box).toHaveValue("warm hoodie for early labs, size M");
+  await page.getByRole("button", { name: "Ask for it" }).click();
+  await expect(page.getByLabel("Your demand")).toHaveValue("warm hoodie for early labs, size M");
+});
+
+test("the hoodie loads, with five whole messages around it that never cover each other", async ({ app, page }) => {
   await app.open("/");
-  const sizes = await page.locator('[data-tour="hero"] img').evaluateAll(async (all) =>
-    Promise.all(
-      (all as HTMLImageElement[]).map(async (i) => {
-        await i.decode();
-        return (i.naturalWidth / i.naturalHeight).toFixed(2);
-      }),
-    ),
+  await settled(page);
+  const hero = page.locator('[data-tour="hero"]'),
+    picture = hero.locator("img");
+  await expect(picture).toHaveCount(1);
+  expect(await picture.evaluate(async (i: HTMLImageElement) => (await i.decode(), i.naturalWidth))).toBeGreaterThan(
+    200,
   );
-  expect(sizes).toEqual(["0.80", "0.80"]);
+  await expect(hero.getByRole("listitem")).toHaveCount(5);
+  await picture.scrollIntoViewIfNeeded();
+  const boxes = await hero.locator(".say, .say-sum").evaluateAll((all) =>
+    all.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { what: e.textContent!, x: r.x, y: r.y, r: r.right, b: r.bottom };
+    }),
+  );
+  const width = page.viewportSize()!.width;
+  for (const [i, a] of boxes.entries()) {
+    expect(a.x, a.what).toBeGreaterThanOrEqual(0);
+    expect(a.r, a.what).toBeLessThanOrEqual(width);
+    for (const b of boxes.slice(i + 1))
+      expect(a.r <= b.x || b.r <= a.x || a.b <= b.y || b.b <= a.y, `"${a.what}" and "${b.what}" overlap`).toBe(true);
+  }
 });
 
 test("the scroll story runs forward and back without taking over scrolling", async ({ app, page }) => {
@@ -146,13 +163,10 @@ test("Back returns to the place you left", async ({ app, page }) => {
 
 test("each call to action goes where it says", async ({ app, page }) => {
   await app.open("/");
-  await page.getByRole("link", { name: "Write a demand" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want made?");
-  await page.goBack();
   await page.getByRole("link", { name: "See every result, and the mistakes" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Is the AI really needed/);
   await page.goBack();
-  await page.getByLabel("What do you want made?").fill("sardi ke liye hooded sweatshirt");
+  await page.getByLabel("Type any message").fill("sardi ke liye hooded sweatshirt");
   await page.getByRole("button", { name: "See where it goes" }).click();
   await expect(page.getByText("Goes to the VIT custom batch hoodie pool.")).toBeVisible({ timeout: 25_000 });
   await page.goBack();
@@ -160,13 +174,13 @@ test("each call to action goes where it says", async ({ app, page }) => {
   await expect(page.getByRole("button", { name: "Start a shared session" })).toBeVisible();
 });
 
-test("the opening screen shows the headline, the hoodie and both buttons", async ({ app, page }) => {
+test("the opening screen shows the headline, the box to type in and the demo button", async ({ app, page }) => {
   await app.open("/");
   await settled(page);
   const height = page.viewportSize()!.height;
   for (const el of [
     page.locator("#hero-h"),
-    page.getByRole("link", { name: "Write a demand" }),
+    page.getByLabel("What do you want made?"),
     page.locator('[data-tour="hero"]').getByRole("button", { name: "Run the demo" }),
   ])
     expect((await el.boundingBox())!.y).toBeLessThan(height);

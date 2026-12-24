@@ -1,42 +1,66 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Factory, Menu, Moon, Play, RotateCcw, ShieldCheck, ShoppingBag, Sun, LayoutList } from "lucide-react";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Loading } from "@/ui/bits";
+import {
+  Bag,
+  Coins,
+  Factory,
+  MapFold,
+  Menu,
+  Moon,
+  People,
+  Play,
+  QrCode,
+  Reset,
+  Shield,
+  Sun,
+  Test,
+  type Icon,
+} from "@/ui/icons";
 import { toast, Toaster } from "@/ui/toast";
 import { useTour, useTourActive } from "@/demo/context";
 import { api, store, useMode } from "@/data/store";
 import type { Role } from "@/data/types";
-import { useTheme } from "@/lib/theme";
+import { paintBrowserBar, useTheme } from "@/lib/theme";
 import { useScrollMemory } from "@/lib/useScrollMemory";
 import { resumeSession, useSession } from "@/live/session";
 import { LiveBadge } from "./live";
 import { cn } from "@/lib/utils";
 
+/** A message bubble in the shape of a D. */
 export function Mark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-8", className)} aria-hidden>
-      <rect width="32" height="32" rx="3" fill="var(--accent)" />
-      <path d="M12.5 6.5h4.2a9.5 9.5 0 0 1 0 19h-4.2" fill="none" stroke="var(--on-accent)" strokeWidth="4" />
-      <path d="M5 10.5h9M8 16h6M4 21.5h10" stroke="var(--on-accent)" strokeWidth="2.6" />
+    <svg viewBox="0 0 32 32" className={cn("size-9", className)} aria-hidden>
+      <rect width="32" height="32" rx="9" className="fill-ink dark:fill-accent" />
+      <path
+        d="M9.5 8H16a8 8 0 0 1 0 16h-3l-3.6 3.2c-.5.5-1.4.1-1.4-.6V9.5C8 8.7 8.7 8 9.5 8Z"
+        className="fill-accent dark:fill-on-accent"
+      />
+      <path
+        d="M12.4 13.6h5.4M12.4 18.4h3.2"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        className="stroke-ink dark:stroke-accent"
+      />
     </svg>
   );
 }
 
-const PAGES = [
-  { to: "/pools", label: "Pools" },
-  { to: "/map", label: "Demand map" },
-  { to: "/ai", label: "The AI, tested" },
-  { to: "/pitch", label: "Business" },
+type Item = { to: string; label: string; icon: Icon };
+const PAGES: Item[] = [
+  { to: "/pools", label: "Pools", icon: People },
+  { to: "/map", label: "Map", icon: MapFold },
+  { to: "/ai", label: "The AI", icon: Test },
+  { to: "/pitch", label: "Business", icon: Coins },
 ];
-const ROLES: { to: string; label: string; role: Role; icon: typeof Factory }[] = [
-  { to: "/buyer", label: "Buyer", role: "buyer", icon: ShoppingBag },
+const ROLES: (Item & { role: Role })[] = [
+  { to: "/buyer", label: "Buyer", role: "buyer", icon: Bag },
   { to: "/maker", label: "Manufacturer", role: "maker", icon: Factory },
-  { to: "/admin", label: "Admin", role: "admin", icon: ShieldCheck },
+  { to: "/admin", label: "Admin", role: "admin", icon: Shield },
 ];
-
-const SHARE = { to: "/live", label: "Share it live" };
+const SHARE: Item = { to: "/live", label: "Share it live", icon: QrCode };
 
 export async function resetDemo() {
   try {
@@ -52,13 +76,13 @@ function DemoButton({ onStart, className }: { onStart?: () => void; className?: 
   return (
     <Button
       size="sm"
-      className={className}
+      className={cn("rounded-full", className)}
       onClick={() => {
         onStart?.();
         start("full");
       }}
     >
-      <Play aria-hidden />
+      <Play />
       Run the demo
     </Button>
   );
@@ -70,9 +94,9 @@ function ThemeButton() {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="grid size-11 place-items-center rounded-sm text-ink hover:bg-tint"
+      className="grid size-11 shrink-0 place-items-center rounded-full text-[1.4rem] text-ink hover:bg-tint"
     >
-      {dark ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
+      {dark ? <Sun /> : <Moon />}
     </button>
   );
 }
@@ -83,8 +107,10 @@ export function Shell() {
   const mode = useMode();
   const touring = useTourActive();
   const session = useSession();
+  const { dark } = useTheme();
   const first = useRef(true);
-  const role = ROLES.find((r) => pathname.startsWith(r.to));
+  const role = ROLES.find((r) => pathname.startsWith(r.to)),
+    home = pathname === "/";
 
   const demoRuns = () => !!sessionStorage.getItem("df-tour"); // it does its own scrolling
   useScrollMemory(demoRuns);
@@ -97,6 +123,7 @@ export function Shell() {
     if (demoRuns()) return;
     document.getElementById("main")?.focus({ preventScroll: true }); // a new page starts at its top for keyboards and screen readers too
   }, [pathname]);
+  useEffect(() => paintBrowserBar(home, dark), [home, dark]);
   useEffect(() => {
     if (role && store.get().role !== role.role) api.setRole(role.role);
   }, [role]);
@@ -105,11 +132,6 @@ export function Shell() {
     void resumeSession();
   }, []);
 
-  const link = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      "relative flex h-14 items-center px-1 text-[0.9375rem] font-medium text-soft hover:text-ink",
-      isActive && "text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-accent",
-    );
   return (
     <div className={cn("flex min-h-dvh flex-col", touring && "pb-52 md:pb-32")}>
       <a
@@ -118,27 +140,49 @@ export function Shell() {
           e.preventDefault();
           document.getElementById("main")?.focus();
         }}
-        className="sr-only z-50 bg-surface px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-edge bg-bg">
-        <div className="sheet-w flex h-14 items-center gap-6">
+      <header
+        className={cn("sticky top-0 z-30 border-b", home ? "on-hero border-transparent bg-hero" : "border-line bg-bg")}
+      >
+        <div className="sheet-w flex h-16 items-center gap-3">
           <Link to="/" aria-label="DemandFirst, home" className="flex items-center gap-2.5">
             <Mark />
-            <span className="font-display text-[1.45rem] font-bold leading-none [font-stretch:80%]">DemandFirst</span>
+            <span className="font-display text-[1.25rem] font-bold leading-none tracking-[-0.035em]">DemandFirst</span>
           </Link>
-          <nav aria-label="Pages" className="ml-2 hidden items-center gap-6 lg:flex">
+          <nav aria-label="Pages" className="hidden items-center lg:flex xl:ml-4">
             {PAGES.map((p) => (
-              <NavLink key={p.to} to={p.to} className={link}>
+              <NavLink
+                key={p.to}
+                to={p.to}
+                className={({ isActive }) =>
+                  cn(
+                    "relative flex h-11 items-center rounded-full px-3 text-base font-medium text-soft hover:text-ink xl:px-4",
+                    isActive &&
+                      "font-semibold text-ink after:absolute after:inset-x-3 after:bottom-0.5 after:h-1 after:rounded-full after:bg-accent xl:after:inset-x-4",
+                  )
+                }
+              >
                 {p.label}
               </NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <nav aria-label="Roles" className="mr-3 hidden items-center gap-5 border-l border-line pl-6 lg:flex">
+            <nav aria-label="Roles" className="mr-1 hidden items-center rounded-full bg-tint p-1 lg:flex">
               {ROLES.map((r) => (
-                <NavLink key={r.to} to={r.to} className={link}>
+                <NavLink
+                  key={r.to}
+                  to={r.to}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold transition-colors xl:px-3.5",
+                      isActive ? "bg-strong text-on-strong dark:[--duo:#fff]" : "text-soft hover:text-ink",
+                    )
+                  }
+                >
+                  <r.icon className="text-[1.2rem] max-xl:hidden" />
                   {r.label}
                 </NavLink>
               ))}
@@ -152,9 +196,9 @@ export function Shell() {
               type="button"
               onClick={() => setMenu(true)}
               aria-label="Open menu"
-              className="-mr-2 grid size-11 place-items-center rounded-sm hover:bg-tint lg:hidden"
+              className="-mr-2 grid size-11 place-items-center rounded-full text-[1.6rem] hover:bg-tint lg:hidden"
             >
-              <Menu className="size-6" aria-hidden />
+              <Menu />
             </button>
           </div>
         </div>
@@ -162,35 +206,36 @@ export function Shell() {
 
       {menu && (
         <Dialog title="Menu" onClose={() => setMenu(false)}>
-          <nav aria-label="All pages" className="border-t border-line">
-            {[...PAGES, ...ROLES, SHARE].map((p) => (
+          <nav aria-label="All pages" className="grid grid-cols-2 gap-2.5">
+            {[...ROLES, ...PAGES, SHARE].map((p) => (
               <NavLink
                 key={p.to}
                 to={p.to}
                 onClick={() => setMenu(false)}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-12 items-center border-b border-line text-lg font-medium",
-                    isActive ? "text-accent" : "text-ink",
+                    "flex min-h-14 items-center gap-2.5 rounded-lg px-3.5 font-semibold leading-tight",
+                    isActive ? "bg-accent text-on-accent [--duo:#fff]" : "bg-tint text-ink",
                   )
                 }
               >
+                <p.icon className="shrink-0 text-[1.6rem]" />
                 {p.label}
               </NavLink>
             ))}
           </nav>
-          <div className="mt-5 flex items-center gap-2">
-            <DemoButton onStart={() => setMenu(false)} className="flex-1" />
+          <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+            <DemoButton onStart={() => setMenu(false)} />
             <Button
               kind="line"
               size="sm"
-              className="flex-1"
+              className="rounded-full"
               onClick={() => {
                 setMenu(false);
                 void resetDemo();
               }}
             >
-              <RotateCcw aria-hidden />
+              <Reset />
               Reset demo
             </Button>
             <ThemeButton />
@@ -198,7 +243,7 @@ export function Shell() {
         </Dialog>
       )}
 
-      <main id="main" tabIndex={-1} className={cn("flex-1 outline-none", pathname !== "/" && "max-lg:pb-20")}>
+      <main id="main" tabIndex={-1} className={cn("flex-1 outline-none", !home && "max-lg:pb-20")}>
         <Suspense
           fallback={
             <div className="sheet-w min-h-[80vh] py-16">
@@ -210,47 +255,44 @@ export function Shell() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-edge">
+      <footer className={cn("on-deep bg-deep text-on-deep", !home && "mt-6")}>
         <div
-          className={cn(
-            "sheet-w grid gap-x-10 gap-y-8 py-10 md:grid-cols-[1.4fr_1fr_1fr]",
-            pathname !== "/" && "max-lg:pb-28",
-          )}
+          className={cn("sheet-w grid gap-x-12 gap-y-9 py-12 md:grid-cols-[1.7fr_1fr_1fr]", !home && "max-lg:pb-32")}
         >
           <div>
-            <p className="display-4 max-w-[24ch]">
-              Don’t manufacture and hope people buy. Find buyers, then manufacture.
+            <p className="display-3 max-w-[22ch]">
+              Don’t manufacture and hope people buy. <span className="text-accent">Find buyers, then manufacture.</span>
             </p>
-            <p className="mt-4 max-w-[48ch] text-sm text-soft">
+            <p className="mt-4 max-w-[48ch] text-[0.9375rem] text-on-deep-soft">
               A hackathon prototype. Buyers, manufacturers, payments and text messages are simulated. The language
               model, the matching and the rules are real, and run{" "}
               {mode === "live" ? "on this device and our server" : "on this device"}.
             </p>
           </div>
-          <ul className="space-y-2 text-[0.9375rem]">
+          <ul className="space-y-2.5">
             {[...PAGES, { to: "/pools/vit-hoodie", label: "The hoodie order" }, SHARE].map((p) => (
               <li key={p.to}>
-                <Link to={p.to} className="link text-ink">
+                <Link to={p.to} className="link">
                   {p.label}
                 </Link>
               </li>
             ))}
           </ul>
-          <ul className="space-y-2 text-[0.9375rem]">
+          <ul className="space-y-2.5">
             {ROLES.map((r) => (
               <li key={r.to}>
-                <Link to={r.to} className="link text-ink">
+                <Link to={r.to} className="link">
                   {r.label} view
                 </Link>
               </li>
             ))}
             <li>
-              <button type="button" onClick={() => void resetDemo()} className="link text-ink">
+              <button type="button" onClick={() => void resetDemo()} className="link">
                 Reset the demo
               </button>
             </li>
             <li>
-              <a href="https://github.com/priynshsrivs/demandfirst" className="link text-ink">
+              <a href="https://github.com/priynshsrivs/demandfirst" className="link">
                 Source code
               </a>
             </li>
@@ -258,23 +300,25 @@ export function Shell() {
         </div>
       </footer>
 
-      {pathname !== "/" && !touring && (
+      {!home && !touring && (
         <nav
           aria-label="Roles, quick switch"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-edge bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface px-1 pb-[env(safe-area-inset-bottom)] shadow-lift lg:hidden"
         >
-          {[{ to: "/pools", label: "Pools", icon: LayoutList }, ...ROLES].map((r) => (
+          {[PAGES[0], ...ROLES].map((r) => (
             <NavLink
               key={r.to}
               to={r.to}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-15 flex-col items-center justify-center gap-1 border-t-[3px] text-[0.8125rem] font-medium",
-                  isActive ? "border-accent text-ink" : "border-transparent text-soft",
+                  "group flex min-h-17 flex-col items-center justify-center gap-0.5 text-[0.8125rem] font-semibold",
+                  isActive ? "text-ink" : "text-soft",
                 )
               }
             >
-              <r.icon className="size-5" aria-hidden />
+              <span className="grid h-8 w-14 place-items-center rounded-full text-[1.45rem] group-aria-[current=page]:bg-accent group-aria-[current=page]:text-on-accent group-aria-[current=page]:[--duo:#fff]">
+                <r.icon />
+              </span>
               {r.label}
             </NavLink>
           ))}

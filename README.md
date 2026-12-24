@@ -8,7 +8,7 @@ People ask for the same thing in different words and in different places. Demand
 
 [![Tests in seven browser setups](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml) [![Daily attack on the live server](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml)
 
-![A hoodie on the landing page. A lens shows its inside: stitches, seams and the messages of the people who asked for it](docs/screenshots/landing.webp)
+![The landing page: a navy VIT hoodie on marigold, with five of the messages that asked for it and the price they add up to, ₹640.50 each](docs/screenshots/landing.webp)
 
 [Is the AI needed? What we measured](docs/EVALUATION.md) · [Twenty hard questions](docs/JUDGE_QA.md) · [Security](docs/SECURITY.md) · [Limitations](docs/LIMITATIONS.md) · [Ten slides](docs/PITCH_OUTLINE.md)
 
@@ -87,7 +87,7 @@ flowchart LR
 
 - **Normal demo:** everything runs on your device. After the first load it works offline.
 - **Shared session:** the same rules, written again in SQL. The browser may ask, only the database decides. A test checks that both versions give the same answers.
-- **The hoodie** is an original 3D model, built and rendered by the scripts in [art/](art). The threads in the X-ray are the demo's own messages.
+- **The product pictures** are original 3D models, built and rendered by the scripts in [art/](art).
 
 ## Security in short
 
@@ -160,12 +160,12 @@ A bid placed on a phone moves the ranking on the laptop:
 src/ai/        tokenizer, model, scoring, grouping, and the worker they run in
 src/data/      the rules, prices, ranking, costs, and the demo's data
 src/demo/      the guided demo
-src/landing/   the X-ray hoodie and the scroll story
+src/landing/   the hoodie and the scroll story
 src/live/      the shared session
 src/pages/     one file per screen
 src/parts/     pieces shared by several screens
 src/ui/        buttons, fields, dialogs, messages
-art/           scripts that model and render the hoodie in Blender
+art/           scripts that model and render the products in Blender
 scripts/       build steps, the evaluation, and the generators for the demo data
 supabase/      database migrations and the tests that attack them
 tests/         browser tests
@@ -176,6 +176,6 @@ docs/          evaluation, security, limitations, judge questions, slides
 
 - Language model: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache 2.0, run by [ONNX Runtime Web](https://onnxruntime.ai), MIT
 - Outline of India: [MapSVG](https://mapsvg.com/maps/india) through [svg-maps](https://www.npmjs.com/package/@svg-maps/india), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified
-- Type: Anek Latin and Archivo, SIL Open Font License
-- Icons: [Lucide](https://lucide.dev), ISC
+- Type: [Geologica](https://fonts.google.com/specimen/Geologica) and [Figtree](https://fonts.google.com/specimen/Figtree), SIL Open Font License
+- Icons: [Phosphor](https://phosphoricons.com), MIT
 - Student numbers: [AISHE 2021-22](https://pib.gov.in/PressReleasePage.aspx?PRID=1999713). Every other market figure is our guess, and is labelled as one.

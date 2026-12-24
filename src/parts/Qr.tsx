@@ -22,7 +22,7 @@ export function Qr({ text, label, className }: { text: string; label: string; cl
       className={className}
     >
       <rect x="-4" y="-4" width={size + 8} height={size + 8} fill="#fff" />
-      <path d={d} fill="#14201d" />
+      <path d={d} fill="#14203a" />
     </svg>
   );
 }

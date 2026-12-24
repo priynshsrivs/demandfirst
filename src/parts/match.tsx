@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Loader2, X } from "lucide-react";
 import { attributeTokens } from "@/ai/attributes";
 import { retryModel, useEngineStatus } from "@/ai/engine";
 import { findPool, oneOf, whatIfs, type MatchResult, type WhatIf } from "@/ai/match";
-import { WEIGHTS } from "@/ai/scoring";
 import { difference } from "@/data/order-sheet";
 import { store, useStore } from "@/data/store";
 import { cn, formatINR } from "@/lib/utils";
+import { Check, Info, Spinner, X } from "@/ui/icons";
 import { corpusTexts, type Landing } from "./DemandMap";
 
 const READY = "Language model ready. It runs on this device; your text is not sent anywhere for matching.";
@@ -19,21 +18,21 @@ export function ModelStatus({ className }: { className?: string }) {
       role="status"
       data-hold={READY}
       className={cn(
-        "grid text-sm text-soft *:col-start-1 *:row-start-1 before:invisible before:col-start-1 before:row-start-1 before:pl-6 before:content-[attr(data-hold)]",
+        "grid text-[0.9375rem] leading-snug text-soft *:col-start-1 *:row-start-1 before:invisible before:col-start-1 before:row-start-1 before:pl-6 before:content-[attr(data-hold)]",
         className,
       )}
     >
       <span className="flex items-start gap-2 [&>svg]:mt-0.5 [&>svg]:shrink-0">
         {s.phase === "ready" && (
           <>
-            <Check className="size-4 text-good" aria-hidden />
+            <Check className="size-4 text-good" />
             <span>{READY}</span>
           </>
         )}
         {s.phase === "idle" && <>The language model loads when you first need it. It is about 20 MB, once.</>}
         {s.phase === "loading" && (
           <>
-            <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
+            <Spinner className="size-4 animate-spin text-ink" />
             {s.total > 1 && s.loaded >= s.total ? (
               <span>Starting the language model</span>
             ) : (
@@ -51,7 +50,7 @@ export function ModelStatus({ className }: { className?: string }) {
         )}
         {s.phase === "failed" && (
           <>
-            <X className="size-4 text-bad" aria-hidden />
+            <X className="size-4 text-bad" />
             <span>
               The model could not load ({s.reason}). Using keyword matching instead.{" "}
               <button type="button" onClick={retryModel} className="link">
@@ -117,10 +116,13 @@ export function Differs({
 }) {
   const said = difference(text, poolId);
   return said ? (
-    <p className={cn("max-w-[70ch] border-l-[3px] border-warn bg-tint px-4 py-3 text-[0.9375rem]", className)}>
-      {said}
-      {children && <> {children}</>}
-    </p>
+    <div className={cn("note max-w-[70ch]", className)}>
+      <Info />
+      <p>
+        {said}
+        {children && <> {children}</>}
+      </p>
+    </div>
   ) : null;
 }
 
@@ -145,11 +147,20 @@ export function ScoreSum({ result }: { result: MatchResult }) {
         ))}
         {result.method === "model" && (
           <tr>
-            <th scope="row" className="border-0! font-semibold!">
+            <th scope="row" className="font-semibold!">
               Score
             </th>
             <td className="text-soft">needs {result.threshold.toFixed(2)} to match</td>
-            <td className="r num text-2xl font-bold">{top.score.toFixed(2)}</td>
+            <td className="r">
+              <span
+                className={cn(
+                  "num inline-block rounded-md px-2.5 py-1.5 text-xl font-bold leading-none",
+                  top.score >= result.threshold ? "bg-accent text-on-accent" : "bg-tint",
+                )}
+              >
+                {top.score.toFixed(2)}
+              </span>
+            </td>
           </tr>
         )}
       </tbody>
@@ -160,18 +171,20 @@ export function ScoreSum({ result }: { result: MatchResult }) {
 export function PoolScores({ result }: { result: MatchResult }) {
   const pools = useStore((s) => s.pools);
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {result.scores.map((s) => (
-        <li key={s.poolId} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-x-3 text-[0.9375rem]">
+        <li key={s.poolId} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-x-3">
           <span className="truncate">{pools.find((p) => p.id === s.poolId)?.title}</span>
           <span className="num text-right text-lg">{s.score.toFixed(2)}</span>
-          <span className="relative col-span-2 block h-2 bg-tint" aria-hidden>
-            <i
-              className={cn("absolute inset-0 origin-left", s.score >= result.threshold ? "bg-accent" : "bg-edge")}
-              style={{ transform: `scaleX(${Math.max(0, Math.min(1, s.score))})` }}
-            />
+          <span className="relative col-span-2 mt-0.5 block h-3" aria-hidden>
+            <span className="bar absolute inset-0 rounded-full bg-tint">
+              <i
+                className={cn("absolute inset-0 origin-left", s.score >= result.threshold ? "bg-strong" : "bg-edge")}
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, s.score))})` }}
+              />
+            </span>
             <span
-              className="absolute -inset-y-1 border-l-[1.5px] border-dashed border-ink"
+              className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-accent dark:bg-ink"
               style={{ left: `${result.threshold * 100}%` }}
             />
           </span>
@@ -194,20 +207,22 @@ export function WhatIfs({ result }: { result: MatchResult }) {
       live = false;
     };
   }, [result]);
-  if (result.method !== "model")
-    return <p className="text-[0.9375rem] text-soft">Available once the language model is running.</p>;
+  if (result.method !== "model") return <p className="text-soft">Available once the language model is running.</p>;
   if (!list) return <div className="scan h-3" aria-hidden />;
   return (
     <ul className="space-y-3">
       {list.map((w) => (
-        <li key={w.change} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 text-[0.9375rem]">
-          {w.matched ? (
-            <Check className="mt-1 size-4 text-good" aria-hidden />
-          ) : (
-            <X className="mt-1 size-4 text-soft" aria-hidden />
-          )}
-          <span>
-            <span className="font-medium">If {w.change}:</span>{" "}
+        <li key={w.change} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2.5 leading-snug">
+          <span
+            className={cn(
+              "grid size-7 place-items-center rounded-full text-sm",
+              w.matched ? "bg-good-tint text-good" : "bg-tint text-soft",
+            )}
+          >
+            {w.matched ? <Check /> : <X />}
+          </span>
+          <span className="pt-0.5">
+            <span className="font-semibold">If {w.change}:</span>{" "}
             <span className="text-soft">{w.outcome.charAt(0).toLowerCase() + w.outcome.slice(1)}.</span>
           </span>
         </li>
@@ -234,16 +249,14 @@ export function Nearest({ result, n = CLOSEST }: { result: MatchResult; n?: numb
       live = false;
     };
   }, []);
-  if (!result.neighbours.length)
-    return <p className="text-[0.9375rem] text-soft">Available once the language model is running.</p>;
+  if (!result.neighbours.length) return <p className="text-soft">Available once the language model is running.</p>;
   return (
-    <ul>
+    <ul className="space-y-2">
       {result.neighbours.slice(0, n).map((x) => (
-        <li
-          key={x.i}
-          className="flex items-baseline justify-between gap-4 border-b border-line py-2 text-[0.9375rem] last:border-0"
-        >
-          <span>{texts?.[x.i] ?? "…"}</span>
+        <li key={x.i} className="flex items-center justify-between gap-3">
+          <span className="rounded-lg rounded-bl-[0.25rem] bg-tint px-3.5 py-2 leading-snug">
+            {texts?.[x.i] ?? "…"}
+          </span>
           <span className="num text-base text-soft">{x.sim.toFixed(2)}</span>
         </li>
       ))}
@@ -276,19 +289,15 @@ export function ReadAs({ result }: { result: MatchResult }) {
       </span>,
     ]);
   if (!rows.length)
-    return (
-      <p className="text-[0.9375rem] text-soft">No product, size or colour named. The match rests on meaning alone.</p>
-    );
+    return <p className="text-soft">No product, size or colour named. The match rests on meaning alone.</p>;
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-[0.9375rem]">
+    <dl className="flex flex-wrap gap-2">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex gap-1.5">
+        <div key={k} className="flex gap-1.5 rounded-full bg-tint px-3.5 py-1.5 leading-snug">
           <dt className="text-soft">{k}</dt>
-          <dd className="font-medium">{v}</dd>
+          <dd className="font-semibold">{v}</dd>
         </div>
       ))}
     </dl>
   );
 }
-
-export const formula = `${WEIGHTS.cos} × meaning + ${WEIGHTS.product.toFixed(2)} × same product (or minus for a different one) + ${WEIGHTS.attr} × shared details`;

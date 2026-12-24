@@ -1,48 +1,33 @@
-import hoodieA720 from "@/assets/art/hoodie-720.avif";
-import hoodieA1200 from "@/assets/art/hoodie-1200.avif";
-import hoodieW720 from "@/assets/art/hoodie-720.webp";
-import hoodieW1200 from "@/assets/art/hoodie-1200.webp";
-import xrayA720 from "@/assets/art/xray-720.avif";
-import xrayA1200 from "@/assets/art/xray-1200.avif";
-import xrayW720 from "@/assets/art/xray-720.webp";
-import xrayW1200 from "@/assets/art/xray-1200.webp";
+import small from "@/assets/art/hoodie-720.avif";
+import large from "@/assets/art/hoodie-1200.avif";
+import smallWebp from "@/assets/art/hoodie-720.webp";
+import largeWebp from "@/assets/art/hoodie-1200.webp";
+import { cn } from "@/lib/utils";
 
-// Two renders of one 3D model from one camera: the finished garment, and the same
-// garment with its seams, stitches and the buyers' own words showing through.
-const SET = {
-  hoodie: {
-    avif: `${hoodieA720} 720w, ${hoodieA1200} 1200w`,
-    webp: `${hoodieW720} 720w, ${hoodieW1200} 1200w`,
-    src: hoodieW720,
-  },
-  xray: { avif: `${xrayA720} 720w, ${xrayA1200} 1200w`, webp: `${xrayW720} 720w, ${xrayW1200} 1200w`, src: xrayW720 },
-};
+/** The hoodie of the story, large. A 3D model made and rendered for this project (art/). */
 export function Garment({
-  layer,
   sizes,
   alt,
   eager,
   className,
 }: {
-  layer: keyof typeof SET;
   sizes: string;
   alt: string;
   eager?: boolean;
   className?: string;
 }) {
-  const s = SET[layer];
   return (
     <picture>
-      <source type="image/avif" srcSet={s.avif} sizes={sizes} />
-      <source type="image/webp" srcSet={s.webp} sizes={sizes} />
+      <source type="image/avif" srcSet={`${small} 720w, ${large} 1200w`} sizes={sizes} />
+      <source type="image/webp" srcSet={`${smallWebp} 720w, ${largeWebp} 1200w`} sizes={sizes} />
       <img
-        src={s.src}
+        src={smallWebp}
         width={1200}
         height={1500}
         alt={alt}
         draggable={false}
         loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager && layer === "hoodie" ? "high" : undefined}
+        fetchPriority={eager ? "high" : undefined}
         decoding="async"
         className={className}
       />
@@ -54,66 +39,73 @@ export function Garment({
 export interface CostLine {
   id: string;
   name: string;
-  short?: string;
   cost: number;
-  detail: string;
-  at: [number, number][];
+  /** for the parts you can see: a short name, and where on the picture it sits */
+  pin?: { name: string; at: string; left?: boolean };
 }
+// The places are classes, because the page's HTML may not carry inline styles.
 export const COSTS: CostLine[] = [
   {
     id: "fleece",
     name: "Brushed fleece, 320 GSM",
-    short: "Fleece",
     cost: 268,
-    detail: "Front, back, sleeves and hood",
-    at: [
-      [363, 749],
-      [172, 843],
-    ],
+    pin: { name: "Fleece", at: "left-[29%] top-[38%]", left: true },
   },
-  {
-    id: "sewing",
-    name: "Cutting and stitching",
-    short: "Stitching",
-    cost: 128,
-    detail: "504 overlock seams, 301 lockstitch pocket",
-    at: [
-      [284, 565],
-      [678, 830],
-      [601, 1010],
-      [712, 447],
-      [642, 897],
-      [594, 208],
-    ],
-  },
+  { id: "sewing", name: "Cutting and stitching", cost: 128, pin: { name: "Stitching", at: "left-[63%] top-[72.5%]" } },
   {
     id: "trim",
     name: "Rib, drawcord and label",
-    short: "Rib, cord",
     cost: 42,
-    detail: "2×2 rib at cuffs and hem",
-    at: [
-      [352, 1078],
-      [100, 1157],
-      [551, 690],
-      [505, 420],
-    ],
+    pin: { name: "Rib, cord", at: "left-[45.5%] top-[64.5%]", left: true },
   },
   {
     id: "lettering",
     name: "Embroidered lettering",
-    short: "Lettering",
     cost: 38,
-    detail: "Satin stitch, 22 cm wide",
-    at: [[506, 565]],
+    pin: { name: "Lettering", at: "left-[61%] top-[46%]" },
   },
-  {
-    id: "setup",
-    name: "Pattern and setup, shared by 500",
-    cost: 45,
-    detail: "₹22,500 once, split across the order",
-    at: [],
-  },
-  { id: "freight", name: "Packing and freight to campus", cost: 34, detail: "Packed by size, by campus", at: [] },
-  { id: "margin", name: "Factory margin", cost: 55, detail: "9% of the price", at: [] },
+  { id: "setup", name: "Pattern and setup, shared by 500", cost: 45 },
+  { id: "freight", name: "Packing and freight to campus", cost: 34 },
+  { id: "margin", name: "Factory margin", cost: 55 },
 ];
+/** From the top of the hoodie down, the order in which they appear. */
+export const PINS = COSTS.flatMap((c) => (c.pin ? [{ id: c.id, cost: c.cost, ...c.pin }] : [])).sort(
+  (a, b) => top(a.at) - top(b.at),
+);
+function top(at: string) {
+  return Number(/top-\[([\d.]+)%/.exec(at)![1]);
+}
+
+/** One part of the hoodie and what it costs. The parent holds the picture. */
+export function Pin({ name, cost, at, left, className }: (typeof PINS)[number] & { className?: string }) {
+  return (
+    <div data-pin className={cn("absolute", at, className)}>
+      <span className="absolute -left-2 -top-2 size-4 rounded-full border-[3px] border-white bg-accent" />
+      <span
+        className={cn(
+          "absolute flex -translate-y-1/2 items-baseline gap-2 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[0.9375rem] font-semibold leading-none text-on-accent shadow-lift max-sm:px-2.5 max-sm:py-1.5 max-sm:text-[0.8125rem]",
+          left ? "right-4" : "left-4",
+        )}
+      >
+        {name} <span className="num">₹{cost}</span>
+      </span>
+    </div>
+  );
+}
+
+/** The hoodie on its circle, with every visible part priced. */
+export function CostedHoodie() {
+  return (
+    <div className="relative mx-auto aspect-[4/5] w-full max-w-[27rem]">
+      <span className="absolute inset-x-0 top-1/2 aspect-square w-full -translate-y-1/2 rounded-full bg-accent" />
+      <Garment
+        sizes="(min-width: 768px) 432px, 90vw"
+        alt="The navy hoodie, with a price on each part."
+        className="absolute inset-0 size-full"
+      />
+      {PINS.map((p) => (
+        <Pin key={p.id} {...p} />
+      ))}
+    </div>
+  );
+}

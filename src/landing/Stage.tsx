@@ -3,13 +3,14 @@ import marksData from "@/data/hoodie-marks.json";
 import mapPoints from "@/data/map-points.json";
 import storyData from "@/data/story.json";
 import { allIn } from "@/data/pricing";
-import { formatINR } from "@/lib/utils";
-import { COSTS, Garment } from "./art";
+import { cn, formatINR } from "@/lib/utils";
+import { Done } from "@/ui/icons";
+import { Garment, Pin, PINS } from "./art";
 import { PriceTag } from "./PriceTag";
 
 // The moving half of the scroll story. One canvas draws every demand as a short
-// mark, because 1,735 separately composited elements would be slower than one
-// bitmap; everything else on the stage moves by transform and opacity only.
+// rounded mark, because 1,735 separately composited elements would be slower than
+// one bitmap; everything else on the stage moves by transform and opacity only.
 // Time runs from 0 to 6: one unit per scene, set by how far you have scrolled.
 
 const XY = mapPoints.xy as [number, number][];
@@ -29,6 +30,7 @@ const BIDS = [720, 650, 610].map((bid) => ({
 }));
 const TOP = 806,
   BOTTOM = 612;
+const FONT = "500 14px Figtree";
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
@@ -48,10 +50,9 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
     canvas = useRef<HTMLCanvasElement>(null),
     art = useRef<HTMLDivElement>(null),
     map = useRef<HTMLDivElement>(null);
-  const photo = useRef<HTMLDivElement>(null),
-    plate = useRef<HTMLDivElement>(null),
-    wipe = useRef<HTMLDivElement>(null),
-    wiped = useRef<HTMLDivElement>(null);
+  const sun = useRef<HTMLDivElement>(null),
+    photo = useRef<HTMLDivElement>(null),
+    pins = useRef<HTMLDivElement>(null);
   const counter = useRef<HTMLDivElement>(null),
     count = useRef<HTMLSpanElement>(null),
     goal = useRef<HTMLSpanElement>(null);
@@ -74,15 +75,19 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
       wait = new Float32Array(N),
       sway = new Float32Array(N),
       shown = new Uint8Array(N);
-    let words: { x: number; y: number; s: string; i: number }[] = [];
+    let words: { s: string; i: number; w: number }[] = [];
     let sw = 0,
       sh = 0,
       small = false,
+      aside = 0,
       lad = { x: 0, y: 0, w: 0, h: 0 };
-    const ink = { soft: "", ink: "", accent: "", warn: "" };
+    const ink = { dot: "", ink: "", strong: "", bubble: "", bad: "", "on-accent": "" };
     const paints = () => {
       const c = getComputedStyle(document.documentElement);
-      for (const k of ["soft", "ink", "accent", "warn"] as const) ink[k] = c.getPropertyValue(`--${k}`);
+      for (const k of Object.keys(ink) as (keyof typeof ink)[]) ink[k] = c.getPropertyValue(`--${k}`);
+    };
+    const type = () => {
+      g.font = `500 ${small ? 12 : 14.5}px Figtree, Arial, sans-serif`;
     };
 
     function layout() {
@@ -94,71 +99,66 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
       cv.width = Math.round(sw * dpr);
       cv.height = Math.round(sh * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.lineCap = "butt";
+      g.lineCap = "round";
       const rel = (e: HTMLElement) => {
         const r = e.getBoundingClientRect();
         return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
       };
       const a = rel(art.current!),
         m = rel(map.current!);
+      aside = a.w * -0.27;
       lad = rel(ladder.current!);
-      const rand = rng(7),
-        row = small ? 10 : 14;
+      const rand = rng(7);
 
-      // 1. a wall of messages: some legible, the rest set as grey lines of type
-      const font = small ? 12 : 14;
-      g.font = `500 ${font}px Archivo, Arial, sans-serif`;
-      const taken: [number, number, number, number][] = [];
+      // 1. a wall of messages: some near enough to read, the rest only small shapes
+      type();
+      const high = small ? 28 : 36,
+        pad = small ? 11 : 15,
+        rows = Math.floor(sh / (high + (small ? 16 : 24))),
+        pitch = sh / rows;
+      const taken: [number, number, number][] = [];
       words = [];
-      const lines = Math.floor(sh / (row * 3)),
-        want = small ? 15 : 46,
-        order = TEXTS.map((_, i) => i).sort((p, q) => ((p * 37) % 64) - ((q * 37) % 64));
-      for (let n = 0, tries = 0; n < want && tries < 900; tries++) {
-        const [i, s] = TEXTS[order[words.length % order.length]],
-          w = g.measureText(s).width;
-        if (words.length >= order.length) break;
-        const r = 1 + Math.floor(rand() * (lines - 1)),
-          x = -w * 0.25 + rand() * (sw - w * 0.5),
-          y = r * row * 3;
-        if (taken.some((t) => Math.abs(t[1] - y) < row * 2.2 && x < t[2] + 18 && x + w > t[0] - 18)) continue;
-        taken.push([x, y, x + w, 0]);
-        words.push({ x, y, s, i });
-        n++;
-      }
-      let cx = -rand() * 20,
-        r = 0;
-      const free: [number, number, number][] = [];
-      while (r * row < sh + row) {
-        const l = (small ? 5 : 8) + rand() * (small ? 11 : 20),
-          y = r * row + row * 0.5;
-        if (!taken.some((t) => Math.abs(t[1] - font * 0.35 - y) < row * 0.95 && cx < t[2] + 7 && cx + l > t[0] - 7))
-          free.push([cx + l / 2, y, l]);
-        cx += l + (small ? 6 : 8) + (rand() < 0.12 ? 26 * rand() : 0);
-        if (cx > sw) {
-          cx = -rand() * 24;
-          r++;
+      const order = TEXTS.map((_, i) => i).sort((p, q) => ((p * 37) % 64) - ((q * 37) % 64));
+      for (let r = 0; r < rows; r++) {
+        let x = -20 - rand() * (small ? 130 : 210);
+        while (x < sw - 40 && words.length < order.length) {
+          const [i, s] = TEXTS[order[words.length]],
+            w = g.measureText(s).width + pad * 2,
+            y = (r + 0.5) * pitch + (rand() - 0.5) * (small ? 5 : 9);
+          taken.push([x, y, x + w]);
+          words.push({ s, i, w });
+          A[i * 2] = x + w / 2;
+          A[i * 2 + 1] = y;
+          x += w + (small ? 34 : 60) + rand() * (small ? 70 : 150);
         }
       }
+      const free: [number, number, number][] = [],
+        row = small ? 11 : 15;
+      for (let y = row * 0.6; y < sh; y += row)
+        for (let x = -rand() * 24; x < sw;) {
+          const l = (small ? 4 : 6) + rand() * (small ? 9 : 16);
+          if (!taken.some((t) => Math.abs(t[1] - y) < high / 2 + 6 && x < t[2] + 9 && x + l > t[0] - 9))
+            free.push([x + l / 2, y, l]);
+          x += l + (small ? 11 : 16) + (rand() < 0.2 ? 30 * rand() : 0);
+        }
       for (let i = free.length - 1; i > 0; i--) {
         const j = Math.floor(rand() * (i + 1));
         [free[i], free[j]] = [free[j], free[i]];
       }
+      const read = new Set(words.map((w) => w.i));
       for (let i = 0; i < N; i++) {
         const f = free[i % free.length];
-        A[i * 2] = f[0];
-        A[i * 2 + 1] = f[1];
-        len[i] = f[2];
-        shown[i] = i < free.length ? 1 : 0;
+        if (!read.has(i)) {
+          A[i * 2] = f[0];
+          A[i * 2 + 1] = f[1];
+        }
+        len[i] = read.has(i) ? 1 : f[2];
+        shown[i] = i < free.length && !read.has(i) ? 1 : 0;
         // 2. where the model puts it
         B[i * 2] = m.x + (XY[i][0] / 1000) * m.w;
         B[i * 2 + 1] = m.y + (XY[i][1] / 1000) * m.h;
         wait[i] = rand();
         sway[i] = (rand() - 0.5) * (small ? 40 : 90);
-      }
-      for (const w of words) {
-        A[w.i * 2] = w.x + 20;
-        A[w.i * 2 + 1] = w.y;
-        shown[w.i] = 0;
       }
       // 3. its stitch in the hoodie
       for (let i = 0; i < BUYERS; i++) {
@@ -175,19 +175,14 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
           n = seen.get(p) ?? 0;
         seen.set(p, n + 1);
         D[i * 2] = lad.x + ((n % per) + 0.5) * dx;
-        D[i * 2 + 1] = priceY(p) + (Math.floor(n / per) + 0.9) * (small ? 4.6 : 7);
+        D[i * 2 + 1] = priceY(p) + (Math.floor(n / per) + 1) * (small ? 5.4 : 8.6);
       }
     }
     const priceY = (p: number) => lad.y + ((TOP - p) / (TOP - BOTTOM)) * lad.h;
 
     const mark = (x: number, y: number, half: number, deg: number) => {
-      if (!deg) {
-        g.moveTo(x - half, y);
-        g.lineTo(x + half, y);
-        return;
-      }
-      const c = Math.cos(deg * 0.0174533) * half,
-        s = Math.sin(deg * 0.0174533) * half;
+      const c = deg ? Math.cos(deg * 0.0174533) * half : half,
+        s = deg ? Math.sin(deg * 0.0174533) * half : 0;
       g.moveTo(x - c, y - s);
       g.lineTo(x + c, y + s);
     };
@@ -199,6 +194,11 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
       g.beginPath();
       path();
       g.stroke();
+    };
+    /** The same circle as .sun-box in the style sheet. */
+    const disc = () => {
+      g.beginPath();
+      g.arc(sw / 2, sh / 2, Math.min(sh * 0.84, sw * 0.92) / 2, 0, 7);
     };
     const on = (e: HTMLElement | null, v: boolean) => {
       if (e && e.dataset.on !== String(v)) e.dataset.on = String(v);
@@ -215,7 +215,7 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
 
     function draw(t: number) {
       g.clearRect(0, 0, sw, sh);
-      const thick = small ? 1.7 : 2.2;
+      const thick = small ? 3.4 : 5;
       const pos = (i: number): [number, number, number] => {
         const k = ease(clamp01((t - 0.62 - wait[i] * 0.34) / 0.5));
         const x = A[i * 2] + (B[i * 2] - A[i * 2]) * k,
@@ -223,95 +223,128 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
           bow = Math.sin(k * Math.PI) * sway[i];
         return [x + bow, y - bow * 0.6, k];
       };
+      // a message is a short bar in the wall and a round dot on the map
+      const half = (i: number, k: number) => (len[i] * (1 - k)) / 2 + 0.05;
+      const early = 0.55 + 0.45 * seg(t, 0.55, 0.95);
       // demands that belong to other pools
       const others = 1 - seg(t, 2, 2.28);
       if (others > 0) {
-        const faint = seg(t, 0.55, 0.9);
-        stroke(ink.soft, others * (0.5 + 0.2 * faint), thick, () => {
+        const all = seg(t, 0.55, 0.9) > 0.4;
+        stroke(ink.dot, others * early, thick, () => {
           for (let i = HOODIES; i < N; i++)
-            if (shown[i] || faint > 0.4) {
+            if (shown[i] || all) {
               const [x, y, k] = pos(i);
-              mark(x, y, (len[i] * (1 - k) + (small ? 3 : 5) * k) / 2, 0);
+              mark(x, y, half(i, k), 0);
             }
         });
         // listed but never counted: unconfirmed phones and flagged sign-ups
         const left = seg(t, 2.02, 2.5);
-        stroke(left > 0.02 ? ink.warn : ink.soft, left > 0 ? 1 - seg(t, 2.3, 2.6) : 0.55, thick, () => {
+        stroke(left > 0.02 ? ink.bad : ink.dot, left > 0 ? 1 - seg(t, 2.3, 2.6) : early, thick, () => {
           for (let i = BUYERS; i < HOODIES; i++) {
             const [x, y, k] = pos(i);
-            mark(x, y + left * left * sh * 0.4, (len[i] * (1 - k) + 5 * k) / 2, 0);
+            mark(x, y + left * left * sh * 0.4, half(i, k), 0);
           }
         });
       }
+
+      // the circle the hoodie comes together on, and the hoodie itself
+      const sunny = seg(t, 2.08, 2.34),
+        off = seg(t, 3.93, 4.05),
+        last = small ? 0 : seg(t, 5.06, 5.24);
+      fade(sun.current, Math.min(sunny, 1 - off) || last);
+      fade(photo.current, Math.min(seg(t, 3.04, 3.26), 1 - off) || last);
+      const side = t > 4.5 ? `translate3d(${aside * ease(seg(t, 5.0, 5.2))}px, 0, 0) scale(0.68)` : "none";
+      photo.current!.style.transform = sun.current!.style.transform = side;
+
       // the 500 verified hoodie buyers
       const known = seg(t, 0.95, 1.4),
         hide = seg(t, 3.12, 3.34) - seg(t, 3.93, 4.04),
-        gone = seg(t, 4.98, 5.1);
-      const vis = (1 - hide) * (1 - gone);
+        vis = (1 - hide) * (1 - seg(t, 4.98, 5.1));
       if (vis > 0) {
-        const price = lineAt(t),
-          book = t > 4.2;
+        const price = lineAt(t);
         const path = (keep: (i: number) => boolean) => () => {
           for (let i = 0; i < BUYERS; i++) {
             if (!keep(i) || (!shown[i] && t < 0.75)) continue;
             let [x, y, k] = pos(i),
-              half = (len[i] * (1 - k) + (small ? 3 : 5) * k) / 2,
+              h = half(i, k),
               deg = 0;
             if (t > 2) {
               const q = ease(clamp01((t - 2.02 - wait[i] * 0.28) / 0.44));
               x += (C[i * 2] - x) * q;
               y += (C[i * 2 + 1] - y) * q;
-              half += ((small ? 2.4 : 5) - half) * q;
+              h += ((small ? 1.6 : 3) - h) * q;
               deg = STITCH[(i * 211) % BUYERS][2] * q;
             }
             if (t > 4) {
               const q = ease(clamp01((t - 4.03 - wait[i] * 0.1) / 0.22));
               x += (D[i * 2] - x) * q;
               y += (D[i * 2 + 1] - y) * q;
-              half += ((lad.w / 50) * 0.36 - half) * q;
+              h += (0.05 - h) * q;
               deg *= 1 - q;
             }
-            mark(x, y, half, deg);
+            mark(x, y, h, deg);
           }
         };
-        if (book) {
+        const everyone = path(() => true);
+        if (t > 4.2) {
+          const size = small ? 4 : 6.4;
           stroke(
-            ink.soft,
-            vis * 0.5,
-            thick,
+            ink.dot,
+            vis,
+            size,
             path((i) => LIMITS[i] < price),
           );
           stroke(
-            ink.accent,
+            ink.strong,
             vis,
-            thick,
+            size,
             path((i) => LIMITS[i] >= price),
           );
         } else {
-          stroke(
-            ink.soft,
-            vis * (1 - known) * 0.6,
-            thick,
-            path(() => true),
-          );
-          stroke(
-            ink.accent,
-            vis * known,
-            thick,
-            path(() => true),
-          );
+          const lit = sunny * (1 - off),
+            width = thick + ((small ? 3 : 4) - thick) * lit;
+          stroke(ink.dot, vis * (1 - known) * early, thick, everyone);
+          stroke(ink.strong, vis * known * (1 - lit), width, everyone);
+          if (lit > 0) {
+            // navy where the circle is behind it, in either theme
+            g.save();
+            disc();
+            g.clip();
+            stroke(ink["on-accent"], vis * known * lit, width, everyone);
+            g.restore();
+            g.save();
+            disc();
+            g.rect(0, 0, sw, sh);
+            g.clip("evenodd");
+            stroke(ink.strong, vis * known * lit, width, everyone);
+            g.restore();
+          }
         }
       }
-      // the legible messages, until they turn into marks
+
+      // the messages you can read, until they shrink into dots
       if (t < 1.05) {
-        g.font = `500 ${small ? 12 : 14}px Archivo, Arial, sans-serif`;
-        g.fillStyle = ink.ink;
+        type();
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        const high = small ? 28 : 36;
         for (const w of words) {
-          const a = 1 - seg(t, 0.55 + wait[w.i] * 0.24, 0.74 + wait[w.i] * 0.24);
-          if (a > 0) {
-            g.globalAlpha = a;
-            g.fillText(w.s, w.x, w.y);
-          }
+          const k = seg(t, 0.55 + wait[w.i] * 0.24, 0.78 + wait[w.i] * 0.24);
+          if (k === 1) continue;
+          const [x, y] = pos(w.i);
+          g.save();
+          g.translate(x, y);
+          g.scale(1 - 0.8 * k, 1 - 0.8 * k);
+          g.globalAlpha = 1 - k * k;
+          g.fillStyle = ink.bubble;
+          g.beginPath();
+          const r = high / 2;
+          if (g.roundRect) g.roundRect(-w.w / 2, -r, w.w, high, [r, r, r, 5]);
+          else g.rect(-w.w / 2, -r, w.w, high);
+          g.fill();
+          g.fillStyle = ink.ink;
+          g.fillText(w.s, 0, 1);
+          g.restore();
         }
       }
       g.globalAlpha = 1;
@@ -321,19 +354,12 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
       if (count.current!.textContent !== String(n)) count.current!.textContent = String(n);
       on(counter.current, t > 2.12 && t < 3.06);
       on(goal.current, n >= 400);
-      fade(photo.current, Math.min(seg(t, 3.04, 3.26), 1 - seg(t, 3.93, 4.05)) || (small ? 0 : seg(t, 5.06, 5.24)));
-      photo.current!.style.transform =
-        t > 4.5 ? `translate3d(${-19 * ease(seg(t, 5.0, 5.2))}%, 0, 0) scale(0.76)` : "none";
-      const sweep = seg(t, 3.3, 3.72);
-      fade(plate.current, sweep > 0 ? 1 - seg(t, 3.93, 4.05) : 0);
-      wipe.current!.style.transform = `translate3d(0, ${(sweep - 1) * 100}%, 0)`;
-      wiped.current!.style.transform = `translate3d(0, ${(1 - sweep) * 100}%, 0)`;
-      for (const c of plate.current!.querySelectorAll<HTMLElement>("[data-y]"))
-        on(c, sweep * 100 > Number(c.dataset.y));
+      fade(pins.current, t > 3.2 ? 1 - off : 0);
+      pins.current!.querySelectorAll<HTMLElement>("[data-pin]").forEach((e, i) => on(e, t > 3.3 + i * 0.1));
       on(ladder.current, t > 4.2 && t < 5.02);
       bidLine.current!.style.transform = `translate3d(0, ${priceY(lineAt(t)) - lad.y}px, 0)`;
-      const stage3 = t < 4.5 ? 0 : t < 4.68 ? 1 : 2;
-      bidLine.current!.querySelectorAll<HTMLElement>("[data-bid]").forEach((e, i) => on(e, i === stage3));
+      const which = t < 4.5 ? 0 : t < 4.68 ? 1 : 2;
+      bidLine.current!.querySelectorAll<HTMLElement>("[data-bid]").forEach((e, i) => on(e, i === which));
       on(bidLine.current, t > 4.3);
       bidLine.current!.dataset.locked = String(t > 4.84);
       on(tag.current, t > 5.14);
@@ -392,7 +418,7 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
     };
     paints();
     relayout();
-    if (!document.fonts.check("500 14px Archivo")) void document.fonts.load("500 14px Archivo").then(relayout);
+    if (!document.fonts.check(FONT)) void document.fonts.load(FONT).then(relayout);
     // The observer also reports once at the start, when there is nothing new to lay out.
     const ro = new ResizeObserver(() => {
       const box = el.getBoundingClientRect();
@@ -418,63 +444,48 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
 
   return (
     <div ref={stage} className="absolute inset-0">
-      <div ref={photo} className="art-box invisible origin-center">
-        <Garment layer="hoodie" sizes="(min-width: 1024px) 42vw, 70vw" alt="" className="size-full" />
+      <div ref={sun} className="sun-box invisible" />
+      <div ref={photo} className="art-box invisible">
+        <Garment sizes="(min-width: 1024px) 42vw, 70vw" alt="" className="size-full" />
       </div>
-      <div ref={plate} className="art-box invisible">
-        <div ref={wipe} className="absolute inset-0 overflow-hidden border-b-2 border-plate-hot">
-          <div ref={wiped} className="absolute inset-0">
-            <Garment layer="xray" sizes="(min-width: 1024px) 42vw, 70vw" alt="" className="size-full" />
-          </div>
-        </div>
-        {COSTS.filter((c) => c.at.length).map((c) => {
-          const [x, y] = c.at[c.id === "sewing" ? 1 : 0];
-          return (
-            <div
-              key={c.id}
-              data-y={y / 12.5 + 2}
-              className="pop absolute"
-              style={{ left: `${x / 10}%`, top: `${y / 12.5}%` }}
-            >
-              <span className="absolute -left-1.5 -top-1.5 size-3 rounded-full border-2 border-plate-hot bg-plate" />
-              <span className="absolute left-3 top-0 flex -translate-y-1/2 items-baseline gap-2 whitespace-nowrap border border-plate-line bg-plate px-2 py-1 text-[0.8125rem] leading-none text-plate-ink">
-                {c.short}
-                <span className="num text-base leading-none">₹{c.cost}</span>
-              </span>
-            </div>
-          );
-        })}
+      <div ref={pins} className="art-box invisible">
+        {PINS.map((p) => (
+          <Pin key={p.id} {...p} className="callout pop" />
+        ))}
       </div>
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div ref={map} className="map-box pop-group">
         {[
-          ["Hoodies", 517, 190, 178],
-          ["Bottles", 446, 852, 128],
-          ["Notebooks", 690, 838, 965],
+          ["Hoodies", 517, 190, 172],
+          ["Bottles", 446, 852, 122],
+          ["Notebooks", 690, 838, 972],
           ["Keyboards", 37, 452, 432],
           ["No pool yet", 45, 398, 706],
-        ].map(([name, n, x, y]) => (
+        ].map(([name, n, x, y], i) => (
           <span
             key={name}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-bg px-1.5 text-sm leading-none"
+            className={cn(
+              "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.9375rem] font-semibold leading-none max-sm:px-2.5 max-sm:text-[0.8125rem]",
+              i ? "bg-[var(--bubble)]" : "bg-accent text-on-accent",
+            )}
             style={{ left: `${Number(x) / 10}%`, top: `${Number(y) / 10}%` }}
           >
-            <span className={name === "Hoodies" ? "font-semibold text-accent" : "text-soft"}>{name}</span>{" "}
-            <span className="num text-base">{n}</span>
+            {name} <span className={cn("num", i > 0 && "text-soft")}>{n}</span>
           </span>
         ))}
       </div>
-      <div ref={art} className="art-box">
-        <div ref={counter} className="pop absolute left-[50.5%] top-[50.5%] w-[36%] -translate-x-1/2 text-center">
-          <span
-            ref={count}
-            className="num block text-[clamp(3.2rem,7.4vw,6.6rem)] font-extrabold leading-[0.8] text-accent"
-          >
+      <div ref={art} className="art-box text-on-accent">
+        <div ref={counter} className="pop absolute left-[50.5%] top-[50%] w-[40%] -translate-x-1/2 text-center">
+          <span ref={count} className="num block text-[clamp(3.2rem,7.2vw,6.4rem)] font-extrabold leading-[0.9]">
             0
           </span>
-          <span className="mt-1.5 block text-sm leading-tight">verified buyers</span>
-          <span ref={goal} className="pop block text-sm leading-tight text-soft max-sm:hidden">
-            target of 400 passed
+          <span className="mt-1 block font-semibold leading-tight max-sm:text-[0.8125rem]">verified buyers</span>
+          <span
+            ref={goal}
+            className="chip callout pop absolute left-1/2 top-[calc(100%+22cqh)] -ml-20 w-40 justify-center bg-white py-2 max-lg:hidden"
+          >
+            <Done className="text-[#1a7046] [--duo:#dcf3e5]" />
+            Target of 400
           </span>
         </div>
       </div>
@@ -482,25 +493,28 @@ export function Stage({ track }: { track: React.RefObject<HTMLOListElement | nul
         {LEVELS.map((l) => (
           <div
             key={l.price}
-            className="absolute inset-x-0 border-t border-line"
+            className="absolute inset-x-0 border-t-[1.5px] border-rim"
             style={{ top: `${((TOP - l.price) / (TOP - BOTTOM)) * 100}%` }}
           >
-            <span className="num absolute right-full top-0 -translate-y-1/2 pr-2.5 text-base text-soft">
+            <span className="num absolute right-full top-0 -translate-y-1/2 pr-2.5 text-[0.9375rem]">
               {formatINR(l.price)}
             </span>
           </div>
         ))}
+        <p className="absolute left-0 top-full pt-4 text-[0.9375rem] leading-snug max-sm:pt-1 max-sm:text-[0.8125rem]">
+          One dot is one buyer, at the most they would pay.
+        </p>
         <div ref={bidLine} className="bid-line absolute inset-x-0 top-0">
           {BIDS.map((b) => (
             <div
               key={b.bid}
               data-bid
-              className="pop absolute right-0 top-1.5 flex items-baseline gap-x-3 whitespace-nowrap bg-ink px-2.5 py-1.5 leading-none text-bg"
+              className="pop absolute right-0 top-2 flex items-baseline gap-x-3 whitespace-nowrap rounded-lg px-4 py-2.5 leading-none shadow-lift"
             >
-              <span className="num text-[clamp(1.25rem,2.4vw,1.9rem)] font-bold leading-none">
+              <span className="num text-[clamp(1.2rem,2.2vw,1.7rem)] font-bold leading-none">
                 {formatINR(b.bid)} bid
               </span>
-              <span className="text-[0.8125rem] sm:text-sm">
+              <span className="text-sm font-semibold sm:text-base">
                 {b.stay < 400 ? `only ${b.stay} stay` : b.stay === 500 ? "all 500 stay" : `${b.stay} stay`}
               </span>
             </div>

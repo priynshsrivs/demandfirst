@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import { guidePrice } from "@/data/catalog";
 import { sizesOf } from "@/data/order-sheet";
 import counts from "@/data/pool-counts.json";
@@ -8,16 +7,17 @@ import { allIn, isOpen, unitsOf } from "@/data/pricing";
 import { rankedOf } from "@/data/rules";
 import { useSeat, useStore } from "@/data/store";
 import type { Pool } from "@/data/types";
-import { Garment } from "@/landing/art";
 import { AskedFor, askedFor, PlaceBars } from "@/parts/asked";
 import { BidTable } from "@/parts/bids";
 import { DepthBook } from "@/parts/DepthBook";
 import { JoinDialog, useJoin } from "@/parts/flows";
+import { PriceChip } from "@/parts/pool-bits";
 import { useNow } from "@/lib/useNow";
-import { formatINR, formatNum, timeAgo } from "@/lib/utils";
+import { cn, formatINR, formatNum, timeAgo } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
-import { Flat } from "@/ui/Flat";
-import { Countdown, Empty, Figure, PageHead, Section, Status, Tape } from "@/ui/bits";
+import { Product } from "@/ui/Product";
+import { Countdown, Empty, Figure, PageHead, Pair, Section, Status, Tape } from "@/ui/bits";
+import { Check, ChevronLeft, Done, Search, Tag, X } from "@/ui/icons";
 
 function Counted({ pool }: { pool: Pool }) {
   const rows: [string, string, number, boolean][] = [
@@ -27,7 +27,7 @@ function Counted({ pool }: { pool: Pool }) {
     ["Flagged", "Repeated phone, or a price limit below half of the guide price", pool.excluded.flagged, false],
   ];
   return (
-    <table className="sheet-table max-w-2xl">
+    <table className="sheet-table">
       <caption className="sr-only">Which sign-ups count towards the target</caption>
       <thead>
         <tr>
@@ -44,11 +44,21 @@ function Counted({ pool }: { pool: Pool }) {
         {rows.map(([k, d, n, yes]) => (
           <tr key={k}>
             <td>
-              {k}
-              <span className="block text-sm text-soft">{d}</span>
+              <span className="font-medium">{k}</span>
+              <span className="block text-[0.9375rem] leading-snug text-soft">{d}</span>
             </td>
             <td className="r num text-lg">{formatNum(n)}</td>
-            <td className={yes ? "r font-medium text-good" : "r text-soft"}>{yes ? "Yes" : "No"}</td>
+            <td className="r">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 font-semibold [&>svg]:text-[0.85em]",
+                  yes ? "text-good" : "text-soft",
+                )}
+              >
+                {yes ? <Check /> : <X />}
+                {yes ? "Yes" : "No"}
+              </span>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -65,7 +75,7 @@ function Guide({ pool }: { pool: Pool }) {
     );
   const g = pool.guide;
   return (
-    <table className="sheet-table max-w-xl">
+    <table className="sheet-table">
       <caption className="sr-only">Guide price by order size</caption>
       <thead>
         <tr>
@@ -118,51 +128,66 @@ function PoolDetail({ id }: { id: string }) {
     return (
       <div className="sheet-w pb-20">
         <PageHead title="Pool not found" />
-        <Empty
-          title="This pool is not here any more"
-          action={
-            <ButtonLink to="/pools" kind="line">
-              See all pools
-            </ButtonLink>
-          }
-        >
-          It may have been removed when the demo was reset.
-        </Empty>
+        <div className="panel">
+          <Empty
+            icon={Search}
+            title="This pool is not here any more"
+            action={
+              <ButtonLink to="/pools" kind="line">
+                See all pools
+              </ButtonLink>
+            }
+          >
+            It may have been removed when the demo was reset.
+          </Empty>
+        </div>
       </div>
     );
   const units = unitsOf(pool),
     open = isOpen(pool, now),
-    sample = pool.status === "delivered";
+    sample = pool.status === "delivered",
+    bid = pool.award?.price ?? best?.quote.price;
   return (
     <div className="sheet-w pb-16">
-      <Link to="/pools" className="mt-6 inline-flex min-h-9 items-center gap-1 text-sm text-soft hover:text-ink">
-        <ChevronLeft className="size-4" aria-hidden />
+      <Link
+        to="/pools"
+        className="-ml-2 mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-semibold text-soft hover:bg-tint hover:text-ink"
+      >
+        <ChevronLeft />
         All pools
       </Link>
-      <div className="grid gap-x-12 gap-y-7 pb-10 pt-3 md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="self-center">
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+      <div className="panel mt-2 grid gap-x-10 gap-y-6 p-3.5 sm:p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Product
+          icon={pool.icon}
+          eager
+          sizes="(min-width: 768px) 32rem, 92vw"
+          className={cn(
+            "w-full max-md:aspect-[4/3] md:aspect-auto md:min-h-full",
+            pool.id === "vit-hoodie" && "bg-accent",
+          )}
+        />
+        <div className="self-center px-1.5 pb-2 md:py-5 md:pr-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Status pool={pool} />
-            {open && <Countdown until={pool.closesAt} className="text-sm text-soft" />}
+            {open && <Countdown until={pool.closesAt} className="text-soft" />}
           </div>
-          <h1 className="display-2 mt-3 max-w-[18ch]">{pool.title}</h1>
+          <h1 className="display-2 mt-4 max-w-[18ch]">{pool.title}</h1>
           <p className="mt-3 max-w-[58ch] text-soft">{pool.summary}</p>
-          <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:gap-x-12">
-            <Figure size="lg" value={formatNum(units)}>
-              verified {pool.units}
-            </Figure>
-            <Figure size="lg" value={formatINR(pool.ceiling)}>
-              price ceiling, fee included
-            </Figure>
-            <Figure
-              size="lg"
-              value={pool.award ? formatINR(pool.award.price) : best ? formatINR(best.quote.price) : "None"}
-            >
+          {bid && (
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-soft">
+              <PriceChip price={allIn(bid)} className="text-[1.75rem]" />
+              {pool.award ? "each, the final price" : "each, at the best bid so far"}
+            </p>
+          )}
+          <dl className="mt-6 grid grid-cols-3 gap-x-5 sm:flex sm:gap-x-10">
+            <Figure value={formatNum(units)}>verified {pool.units}</Figure>
+            <Figure value={formatINR(pool.ceiling)}>price ceiling, fee included</Figure>
+            <Figure value={pool.award ? formatINR(pool.award.price) : best ? formatINR(best.quote.price) : "None"}>
               {pool.award ? "accepted bid" : "best bid so far"}
             </Figure>
           </dl>
-          <Tape value={units} target={pool.target} unit={pool.units} className="mt-6 max-w-2xl" />
-          <p className="mt-2 text-sm text-soft">
+          <Tape value={units} target={pool.target} unit={pool.units} className="mt-5" />
+          <p className="mt-2 text-[0.9375rem] text-soft">
             Target {formatNum(pool.target)}.
             {sample
               ? ""
@@ -175,7 +200,10 @@ function PoolDetail({ id }: { id: string }) {
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             {mine ? (
               <>
-                <p className="font-medium">You are in this pool.</p>
+                <p className="mr-1 flex items-center gap-2 font-semibold">
+                  <Done className="text-2xl text-good [--duo:var(--good-tint)]" />
+                  You are in this pool.
+                </p>
                 <ButtonLink to="/buyer" kind="line">
                   See your order
                 </ButtonLink>
@@ -197,30 +225,17 @@ function PoolDetail({ id }: { id: string }) {
             )}
           </div>
         </div>
-        <div className="max-md:order-first max-md:max-w-52">
-          {pool.id === "vit-hoodie" ? (
-            <Garment
-              layer="hoodie"
-              eager
-              sizes="21rem"
-              alt="The hoodie: navy, with VIT embroidered across the chest."
-              className="h-auto w-full"
-            />
-          ) : (
-            <Flat icon={pool.icon} className="h-auto w-full" />
-          )}
-        </div>
       </div>
 
       <Section
         title="Bids"
         tour="bids"
-        note="Ranked 65% on price, 20% on rating, 15% on delivery time. The best ranked bid that still keeps enough buyers wins."
+        note="The best ranked bid that still keeps enough buyers wins. Price counts 65%, rating 20% and delivery time 15%."
       >
         {bids.length ? (
           <BidTable pool={pool} mine={makerId} />
         ) : (
-          <Empty title="No bids yet">
+          <Empty icon={Tag} title="No bids yet">
             Manufacturers can bid at any time. A bid can be accepted once the target is reached.
           </Empty>
         )}
@@ -232,23 +247,6 @@ function PoolDetail({ id }: { id: string }) {
       >
         <DepthBook pool={pool} bids={sample ? [] : bids} names={names} />
       </Section>
-      {pool.spec.length > 0 && (
-        <Section title="Specification">
-          <table className="sheet-table max-w-2xl">
-            <caption className="sr-only">What will be made</caption>
-            <tbody>
-              {pool.spec.map(([k, v]) => (
-                <tr key={k}>
-                  <th scope="row" className="w-36">
-                    {k}
-                  </th>
-                  <td>{v}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-      )}
       {askedFor(pool.id).length > 0 && (
         <Section
           title="What they asked for"
@@ -257,28 +255,44 @@ function PoolDetail({ id }: { id: string }) {
           <AskedFor pool={pool} />
         </Section>
       )}
-      <Section title="Who is counted" note="Listed people who are not counted never reach a manufacturer’s numbers.">
-        <Counted pool={pool} />
-      </Section>
-      <Section title="Where they are">
-        <PlaceBars places={pool.places} unit={pool.units} />
-      </Section>
-      <Section
-        title="Price guide"
-        note="Sample figures. Setup is paid once, so each unit’s share falls as the order grows."
-      >
-        <Guide pool={pool} />
-      </Section>
+      <Pair>
+        <Section title="Who is counted" note="People who are not counted never reach a manufacturer’s numbers.">
+          <Counted pool={pool} />
+        </Section>
+        <Section title="Price guide" note="Sample figures. Setup is paid once, so each share falls as the order grows.">
+          <Guide pool={pool} />
+        </Section>
+        {pool.spec.length > 0 && (
+          <Section title="Specification">
+            <table className="sheet-table">
+              <caption className="sr-only">What will be made</caption>
+              <tbody>
+                {pool.spec.map(([k, v]) => (
+                  <tr key={k}>
+                    <th scope="row" className="w-32 text-soft!">
+                      {k}
+                    </th>
+                    <td>{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        )}
+        <Section title="Where they are">
+          <PlaceBars places={pool.places} unit={pool.units} />
+        </Section>
+      </Pair>
       {activity.length > 0 && (
         <Section title="Recent">
-          <ul className="max-w-2xl">
+          <ul className="divide-y divide-line">
             {activity.map((a) => (
               <li
                 key={a.id}
-                className="flex items-baseline justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"
+                className="flex items-baseline justify-between gap-6 py-3 leading-snug first:pt-0 last:pb-0"
               >
                 <span>{a.text}</span>
-                <span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span>
+                <span className="shrink-0 text-[0.9375rem] text-soft">{timeAgo(a.at, now)}</span>
               </li>
             ))}
           </ul>

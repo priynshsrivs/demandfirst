@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Check, MessageSquareText } from "lucide-react";
 import { sizesOf, withSize } from "@/data/order-sheet";
 import { PLACE_NAMES, type PlaceName } from "@/data/places";
 import { allIn, DEPOSIT, feeOn, maxBid, paise } from "@/data/pricing";
@@ -7,10 +6,12 @@ import { rankedOf } from "@/data/rules";
 import { FLAG_TEXT } from "@/data/risk";
 import { api, store, useStore } from "@/data/store";
 import type { Membership, Pool, Receipt } from "@/data/types";
+import { PriceChip } from "@/parts/pool-bits";
 import { formatINR } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Choice, Input, Select } from "@/ui/Field";
+import { Done, Message } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 
 const DEMO_NUMBER = "98765 43210";
@@ -79,10 +80,12 @@ export function VerifyDialog({
       {via === "otp" ? (
         sent ? (
           <form onSubmit={confirm} className="mt-5 space-y-4" noValidate>
-            <div role="status" className="flex gap-3 border-l-[3px] border-accent bg-tint px-4 py-3 text-[0.9375rem]">
-              <MessageSquareText className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+            <div role="status" className="note">
+              <Message />
               <p>
-                <span className="block text-sm text-soft">Simulated text message to the number ending {sent.end}</span>
+                <span className="block text-[0.9375rem] text-soft">
+                  Simulated text message to the number ending {sent.end}
+                </span>
                 Your DemandFirst code is <span className="num text-xl font-bold">{sent.code}</span>
               </p>
             </div>
@@ -137,13 +140,13 @@ export function VerifyDialog({
         )
       ) : (
         <div className="mt-5 space-y-4">
-          <p className="text-[0.9375rem]">
+          <p>
             Set aside {formatINR(DEPOSIT)} to show you are serious. It comes back when you pay for the order, or if no
             bid is accepted.
           </p>
-          <p className="text-sm text-soft">Simulated. No card, no UPI and no money moves.</p>
+          <p className="text-[0.9375rem] text-soft">Simulated. No card, no UPI and no money moves.</p>
           {error && (
-            <p role="alert" className="text-sm text-bad">
+            <p role="alert" className="font-medium text-bad">
               {error}
             </p>
           )}
@@ -161,7 +164,7 @@ export function VerifyDialog({
         </div>
       )}
       {onSkip && (
-        <p className="mt-6 border-t border-line pt-4 text-sm text-soft">
+        <p className="mt-6 border-t border-line pt-4 text-[0.9375rem] text-soft">
           Not now?{" "}
           <button type="button" className="link" onClick={onSkip}>
             Join without confirming
@@ -336,9 +339,9 @@ export function JoinDialog({
   );
 }
 
-function Lines({ rows, total, label }: { rows: [ReactNode, string][]; total: string; label: string }) {
+function Lines({ rows, total, label }: { rows: [ReactNode, string][]; total: number; label: string }) {
   return (
-    <table className="w-full text-[0.9375rem]">
+    <table className="w-full">
       <caption className="sr-only">{label}</caption>
       <tbody>
         {rows.map(([k, v], i) => (
@@ -349,11 +352,13 @@ function Lines({ rows, total, label }: { rows: [ReactNode, string][]; total: str
             <td className="num py-1.5 text-right text-lg">{v}</td>
           </tr>
         ))}
-        <tr className="border-t border-ink">
-          <th scope="row" className="pt-2.5 text-left align-bottom font-semibold">
+        <tr className="border-t border-line">
+          <th scope="row" className="pt-3 text-left font-semibold">
             Total
           </th>
-          <td className="num pt-2.5 text-right text-3xl font-bold leading-none text-accent">{total}</td>
+          <td className="pt-3 text-right">
+            <PriceChip price={total} className="text-2xl" />
+          </td>
         </tr>
       </tbody>
     </table>
@@ -382,7 +387,7 @@ export function PayDialog({ pool, m, onClose }: { pool: Pool; m: Membership; onC
     <Dialog title="Pay for your order" intro={pool.title} onClose={onClose} width="27rem">
       <Lines
         label="What you pay"
-        total={formatINR(goods + fee)}
+        total={goods + fee}
         rows={[
           [`${m.qty} × ${formatINR(price)} to the manufacturer`, formatINR(goods)],
           ["DemandFirst fee, 5%", formatINR(fee)],
@@ -390,37 +395,39 @@ export function PayDialog({ pool, m, onClose }: { pool: Pool; m: Membership; onC
         ]}
       />
       {error && (
-        <p role="alert" className="mt-3 text-sm text-bad">
+        <p role="alert" className="mt-3 font-medium text-bad">
           {error}
         </p>
       )}
       <Button size="lg" className="mt-6 w-full" disabled={busy} onClick={() => void pay()}>
         Pay {formatINR(goods + fee)}, simulated
       </Button>
-      <p className="mt-3 text-sm text-soft">This is a demo. No payment provider is connected and no money moves.</p>
+      <p className="mt-3 text-[0.9375rem] text-soft">
+        This is a demo. No payment provider is connected and no money moves.
+      </p>
     </Dialog>
   );
 }
 
 export function ReceiptView({ receipt, deposit }: { receipt: Receipt; deposit: boolean }) {
   return (
-    <div className="max-w-md border border-edge bg-surface px-5 pb-4 pt-4">
-      <p className="mb-2 flex items-baseline justify-between gap-3 text-sm">
-        <span className="flex items-baseline gap-1.5 font-medium text-good">
-          <Check className="size-4 self-center" aria-hidden />
+    <div className="max-w-md rounded-lg bg-tint px-5 py-4">
+      <p className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <span className="chip bg-good-tint text-good [--duo:transparent]">
+          <Done />
           Paid, simulated
         </span>
-        <span className="num text-soft">{receipt.ref}</span>
+        <span className="num text-sm text-soft">{receipt.ref}</span>
       </p>
       <Lines
         label={`Receipt ${receipt.ref}`}
-        total={formatINR(receipt.total)}
+        total={receipt.total}
         rows={[
           [`${receipt.qty} × ${formatINR(receipt.unitPrice)} to the manufacturer`, formatINR(receipt.goods)],
           ["DemandFirst fee, 5%", formatINR(receipt.fee)],
         ]}
       />
-      {deposit && <p className="mt-3 text-sm text-soft">Your {formatINR(DEPOSIT)} commitment is returned.</p>}
+      {deposit && <p className="mt-3 text-[0.9375rem] text-soft">Your {formatINR(DEPOSIT)} commitment is returned.</p>}
     </div>
   );
 }

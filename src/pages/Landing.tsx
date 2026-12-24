@@ -1,114 +1,103 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Minus, Play } from "lucide-react";
 import { preloadModel } from "@/ai/engine";
 import { preloadPages } from "@/pages";
 import { useTour } from "@/demo/context";
+import type { PoolIcon } from "@/data/catalog";
 import evaluation from "@/data/evaluation.json";
 import scoreData from "@/data/landing-scores.json";
 import { RIVALS } from "@/data/rivals";
+import { MAX_TEXT } from "@/data/rules";
 import story from "@/data/story.json";
-import { COSTS } from "@/landing/art";
+import { Garment } from "@/landing/art";
 import { Story } from "@/landing/Story";
-import { XrayHoodie, type LensHandle } from "@/landing/XrayHoodie";
 import { F1Chart } from "@/parts/F1Chart";
 import { cn } from "@/lib/utils";
-import { Button, ButtonLink } from "@/ui/Button";
+import { Button } from "@/ui/Button";
+import { ArrowRight, People, Play } from "@/ui/icons";
+import { Product } from "@/ui/Product";
 
-const POOL_NAME: Record<string, string> = {
-  "vit-hoodie": "VIT hoodie pool",
-  "campus-bottles": "Campus bottle pool",
-  "bulk-notebooks": "Notebook pool",
-  "lab-keyboards": "Keyboard pool",
+const POOL: Record<string, { name: string; icon: PoolIcon }> = {
+  "vit-hoodie": { name: "VIT hoodie pool", icon: "hoodie" },
+  "campus-bottles": { name: "Campus bottle pool", icon: "bottle" },
+  "bulk-notebooks": { name: "Notebook pool", icon: "notebook" },
+  "lab-keyboards": { name: "Keyboard pool", icon: "keyboard" },
 };
+/** Five of the messages behind the hoodie order, all asking for the same thing. */
+const SAID = [368, 183, 256, 173, 424].map((id) => story.texts.find(([i]) => i === id)![1] as string);
+
+/** What is in a form's text box. Asked of the page, not of React, so words typed before the script arrived count too. */
+const typed = (e: FormEvent<HTMLFormElement>) => e.currentTarget.querySelector("input")!.value.trim();
 
 function Hero() {
-  const [part, setPart] = useState("sewing");
-  const lens = useRef<LensHandle>(null);
+  const go = useNavigate();
   const { start } = useTour();
-  const onPart = useCallback((id: string) => setPart(id), []);
+  const ask = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void go("/buyer", { state: { text: typed(e) } });
+  };
   return (
-    <section
-      aria-labelledby="hero-h"
-      data-tour="hero"
-      className="sheet-w grid gap-x-10 gap-y-10 pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:pt-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)_15.5rem] xl:gap-x-10"
-    >
-      <div className="lg:self-end xl:self-center">
-        <h1 id="hero-h" className="display-1 text-[clamp(2.75rem,1.4rem+4.4vw,4.7rem)]">
-          <span className="text-soft">Don’t manufacture and hope people buy.</span> Find buyers, then manufacture.
-        </h1>
-        <p className="mt-6 max-w-[46ch] text-lg text-soft">
-          People say what they want in their own words. DemandFirst finds everyone who wants the same thing, and lets
-          manufacturers bid to make it.
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3 max-sm:*:flex-1 max-sm:*:px-3">
-          <ButtonLink to="/buyer" size="lg">
-            Write a demand
-            <ArrowRight aria-hidden />
-          </ButtonLink>
-          <Button kind="line" size="lg" onClick={() => start("full")}>
-            <Play aria-hidden />
-            Run the demo
-          </Button>
-        </div>
-      </div>
-      <div className="lg:row-span-2 lg:self-center xl:-mx-9 xl:row-span-1">
-        <XrayHoodie part={part} onPart={onPart} handle={lens} />
-      </div>
-      <div className="xl:self-center">
-        <h2 className="display-4">What ₹610 pays for</h2>
-        <p id="xray-what" className="mt-1.5 text-sm text-soft">
-          Move the lens, or pick a line. In the <span className="whitespace-nowrap">X-ray</span> the cloth is woven from
-          the buyers’ own messages.
-        </p>
-        <ul className="mt-4 border-t border-edge">
-          {COSTS.map((c) => {
-            const row = (
-              <>
-                <span className="min-w-0 text-balance">{c.name}</span>
-                <span className="num text-lg leading-none">₹{c.cost}</span>
-              </>
-            );
-            const look =
-              "grid w-full grid-cols-[minmax(0,1fr)_auto] content-center items-baseline gap-3 border-b border-line py-2 text-left text-[0.9375rem] leading-tight";
-            return (
-              <li key={c.id}>
-                {c.at.length ? (
-                  <button
-                    type="button"
-                    aria-pressed={part === c.id}
-                    onClick={() => lens.current?.goTo(c.id)}
-                    className={cn(
-                      look,
-                      "min-h-11 border-l-[3px] border-l-transparent pl-2.5 pr-1 hover:bg-tint",
-                      part === c.id && "border-l-accent bg-tint font-medium",
-                    )}
-                  >
-                    {row}
-                  </button>
-                ) : (
-                  <div className={cn(look, "min-h-11 pl-[0.8rem] pr-1 text-soft")}>{row}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-2.5 text-[0.8125rem] text-soft">An example cost sheet, not a factory’s.</p>
-        <details className="group mt-3 text-sm">
-          <summary className="link inline-block">Read the X-ray as text</summary>
-          <div className="mt-2 space-y-2 text-soft">
-            <p>
-              A front view of a pullover hoodie. Overlock seams glow at the shoulders, armholes and sides, a double
-              lockstitch runs around the kangaroo pocket, and satin stitches fill the letters VIT. Ribbed bands close
-              the cuffs and hem. The fleece is covered in lines from the 500 demands behind the order, such as:
-            </p>
-            <ul className="space-y-1">
-              {[3, 9, 14, 21].map((i) => (
-                <li key={i}>“{story.texts[i][1]}”</li>
-              ))}
-            </ul>
+    <section aria-labelledby="hero-h" data-tour="hero" className="overflow-x-clip bg-hero">
+      <div className="sheet-w grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-9 pb-12 pt-6 lg:min-h-[min(46rem,calc(100svh-4rem))] lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] lg:py-8">
+        <div>
+          <h1 id="hero-h">
+            <span className="display-2 mb-2.5 block text-[clamp(1.4rem,1.1rem+1.3vw,2.05rem)] text-hero-soft lg:mb-4">
+              Don’t manufacture and hope people buy.
+            </span>{" "}
+            <span className="display-1 block">Find buyers, then manufacture.</span>
+          </h1>
+          <p className="mt-5 max-w-[44ch] text-[1.125rem] leading-relaxed lg:mt-6 lg:text-[1.1875rem]">
+            Say what you want in your own words. We find everyone who wants the same thing, and factories compete to
+            make it.
+          </p>
+          <form onSubmit={ask} className="mt-6 max-w-xl lg:mt-8">
+            <label htmlFor="hero-t" className="mb-2 block font-semibold">
+              What do you want made?
+            </label>
+            <div className="flex gap-2 rounded-xl bg-surface p-2 shadow-lift">
+              <input
+                id="hero-t"
+                maxLength={MAX_TEXT}
+                placeholder="Navy college hoodie"
+                autoComplete="off"
+                enterKeyHint="go"
+                className="min-h-12 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-[1.0625rem] text-ink"
+              />
+              <Button type="submit" className="rounded-lg max-sm:px-4">
+                Ask for it
+                <ArrowRight className="max-xs:hidden" />
+              </Button>
+            </div>
+          </form>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+            <Button kind="line" size="lg" className="max-xs:w-full" onClick={() => start("full")}>
+              <Play />
+              Run the demo
+            </Button>
+            <p className="text-[0.9375rem] font-medium">The whole idea in under 3 minutes</p>
           </div>
-        </details>
+        </div>
+        <div className="crowd">
+          <Garment eager sizes="(min-width: 1024px) 30rem, 74vw" alt="A navy hoodie with VIT across the chest" />
+          <ul aria-label="Some of the messages behind one order">
+            {SAID.map((t, i) => (
+              <li key={t} className={cn("say", `say-${i + 1}`, i % 2 === 1 && "right")}>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <p className="say-sum">
+            <People className="shrink-0 text-[2.1rem]" />
+            <span className="leading-tight">
+              <span className="block font-display text-[1.0625rem] font-bold tracking-[-0.02em]">
+                500 buyers, one order
+              </span>
+              <span className="mt-0.5 block text-[0.9375rem]">
+                <span className="num">₹640.50</span> each, fee included
+              </span>
+            </span>
+          </p>
+        </div>
       </div>
     </section>
   );
@@ -116,61 +105,69 @@ function Hero() {
 
 function Words() {
   return (
-    <section aria-labelledby="words-h" className="border-t border-edge">
-      <div className="sheet-w grid gap-x-12 gap-y-8 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:py-24">
-        <div>
-          <h2 id="words-h" className="display-2">
-            Different words, same order. Similar words, different order.
-          </h2>
-          <p className="mt-5 max-w-[44ch] text-soft">
-            Meaning alone would put a VIT t-shirt in the hoodie pool: it scores 0.65 of 1. So the score also checks
-            which product is being asked for. A message joins a pool at {scoreData.threshold} or more.
-          </p>
-          <p className="mt-3 max-w-[44ch] text-sm text-soft">
-            These are real outputs of all-MiniLM-L6-v2 and our scoring rule, saved by a script in the repository.
-          </p>
-        </div>
+    <section aria-labelledby="words-h" className="sheet-w pt-20 lg:pt-28">
+      <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end">
+        <h2 id="words-h" className="display-2">
+          Different words, same order. Similar words, different order.
+        </h2>
+        <p className="max-w-[56ch] text-soft">
+          Meaning alone would put a VIT t-shirt in the hoodie pool: it scores 0.65 of 1. So the score also checks which
+          product is being asked for. A message joins a pool at {scoreData.threshold} or more.
+        </p>
+      </div>
+      <div className="panel mt-8 p-4 xs:p-5 sm:p-8">
         <table className="sheet-table">
           <caption className="sr-only">Six messages and their real scores against the hoodie pool</caption>
           <thead>
             <tr>
               <th scope="col">Someone writes</th>
-              <th scope="col" className="r max-sm:hidden">
+              <th scope="col" className="r max-md:hidden">
                 Meaning
               </th>
               <th scope="col" className="r">
                 Hoodie score
               </th>
-              <th scope="col" className="max-sm:hidden sm:pl-4">
+              <th scope="col" className="max-md:hidden md:pl-10">
                 Goes to
               </th>
             </tr>
           </thead>
           <tbody>
             {scoreData.scores.map((s) => {
-              const here = s.matched && s.best.pool === "vit-hoodie";
-              const icon = s.matched ? (
-                <Check className={cn("size-4", here ? "text-good" : "text-soft")} aria-hidden />
-              ) : (
-                <Minus className="size-4 text-soft" aria-hidden />
-              );
+              const pool = s.matched ? POOL[s.best.pool] : null,
+                here = s.matched && s.best.pool === "vit-hoodie";
+              const picture = (size: string) =>
+                pool ? (
+                  <Product icon={pool.icon} sizes="4rem" className={cn(size, here && "bg-accent")} />
+                ) : (
+                  <span className={cn(size, "block rounded-lg border-2 border-dashed border-rim")} />
+                );
               return (
                 <tr key={s.text}>
-                  <td className="max-w-[34ch] sm:text-base">
-                    {s.text}
-                    <span className="mt-1 flex items-center gap-1.5 text-sm text-soft sm:hidden">
-                      {icon}
-                      {s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}
+                  <td className="align-middle!">
+                    <span className="inline-block max-w-[34ch] rounded-xl rounded-bl-[0.3rem] bg-tint px-4 py-2.5 leading-snug">
+                      {s.text}
+                    </span>
+                    <span className="mt-2.5 flex items-center gap-2.5 font-semibold md:hidden">
+                      {picture("size-10 rounded-md")}
+                      {pool?.name ?? "No pool yet"}
                     </span>
                   </td>
-                  <td className="r num text-lg text-soft max-sm:hidden">{s.cos.toFixed(2)}</td>
-                  <td className={cn("r num text-xl", here ? "font-bold text-accent" : "text-soft")}>
-                    {s.hoodie.toFixed(2)}
+                  <td className="r num align-middle! text-lg text-soft max-md:hidden">{s.cos.toFixed(2)}</td>
+                  <td className="r align-middle! max-md:align-top!">
+                    <span
+                      className={cn(
+                        "num inline-block rounded-md px-2.5 py-1.5 text-lg leading-none",
+                        here ? "bg-accent font-bold text-on-accent" : "text-soft",
+                      )}
+                    >
+                      {s.hoodie.toFixed(2)}
+                    </span>
                   </td>
-                  <td className="whitespace-nowrap max-sm:hidden sm:pl-4">
-                    <span className="flex items-baseline gap-2 *:[svg]:self-center">
-                      {icon}
-                      {s.matched ? POOL_NAME[s.best.pool] : "No pool yet"}
+                  <td className="align-middle! max-md:hidden md:pl-10">
+                    <span className="flex items-center gap-3.5 whitespace-nowrap font-semibold">
+                      {picture("size-14")}
+                      {pool?.name ?? "No pool yet"}
                     </span>
                   </td>
                 </tr>
@@ -178,6 +175,9 @@ function Words() {
             })}
           </tbody>
         </table>
+        <p className="mt-5 text-[0.9375rem] text-soft">
+          Real outputs of all-MiniLM-L6-v2 and our scoring rule, saved by a script in the repository.
+        </p>
       </div>
     </section>
   );
@@ -186,27 +186,29 @@ function Words() {
 function Tested() {
   const h = evaluation.methods.hybrid.routing;
   return (
-    <section aria-labelledby="tested-h" className="border-t border-edge bg-surface">
-      <div className="sheet-w grid gap-x-12 gap-y-8 py-16 lg:grid-cols-2 lg:py-24">
-        <div>
-          <h2 id="tested-h" className="display-2">
-            We tested it against plain keyword search.
-          </h2>
-          <p className="mt-5 max-w-[50ch] text-soft">
-            The test is {evaluation.total} labelled, synthetic messages: typos, Hinglish, vague wishes, near-misses and
-            noise. Half set the weights. These scores come from the other half, which the system had never seen.
-          </p>
-          <p className="mt-3 max-w-[50ch] text-soft">
-            Using both scores highest, with {h.tp} of {evaluation.testWithPool} messages sent to the right pool and{" "}
-            {h.fp} sent to a wrong one. The ranges overlap, so on this small set we cannot promise it always beats
-            keywords.
-          </p>
-          <Link to="/ai" className="link mt-5 inline-flex items-center gap-1.5 font-medium">
-            See every result, and the mistakes
-            <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-        <F1Chart className="[--plot:var(--surface)] lg:pt-2" />
+    <section
+      aria-labelledby="tested-h"
+      className="sheet-w grid gap-x-12 gap-y-8 pt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:pt-28"
+    >
+      <div>
+        <h2 id="tested-h" className="display-2">
+          We tested it against plain keyword search.
+        </h2>
+        <p className="mt-5 max-w-[54ch] text-soft">
+          The test is {evaluation.total} labelled, synthetic messages: typos, Hinglish, vague wishes, near-misses and
+          noise. Half set the weights. These scores come from the other half, which the system had never seen.
+        </p>
+        <p className="mt-3 max-w-[54ch] text-soft">
+          Using both scores highest, with {h.tp} of {evaluation.testWithPool} messages sent to the right pool and {h.fp}{" "}
+          sent to a wrong one. The ranges overlap, so on this small set we cannot promise it always beats keywords.
+        </p>
+        <Link to="/ai" className="link mt-5 inline-flex items-center gap-1.5 font-semibold">
+          See every result, and the mistakes
+          <ArrowRight />
+        </Link>
+      </div>
+      <div className="panel p-5 sm:p-8">
+        <F1Chart />
       </div>
     </section>
   );
@@ -214,16 +216,18 @@ function Tested() {
 
 function Compare() {
   return (
-    <section aria-labelledby="cmp-h" className="border-t border-edge">
-      <div className="sheet-w py-16 lg:py-24">
-        <h2 id="cmp-h" className="display-2 max-w-[22ch]">
-          Reverse commerce is not new. Reading scattered demand is our part.
-        </h2>
-        <table className="sheet-table mt-9 max-md:block">
+    <section aria-labelledby="cmp-h" className="sheet-w pt-20 lg:pt-28">
+      <h2 id="cmp-h" className="display-2 max-w-[24ch]">
+        Reverse commerce is not new. Reading scattered demand is our part.
+      </h2>
+      <div className="panel mt-8 p-2 sm:p-3">
+        <table className="sheet-table max-md:block md:[&_tr>*:first-child]:pl-5 md:[&_tr>*:last-child]:pr-5">
           <caption className="sr-only">How similar services bring buyers and makers together</caption>
           <thead className="max-md:sr-only">
             <tr>
-              <th scope="col">Service</th>
+              <th scope="col" className="pt-4!">
+                Service
+              </th>
               <th scope="col">Who starts</th>
               <th scope="col">How buyers come together</th>
               <th scope="col">How the price is set</th>
@@ -234,20 +238,15 @@ function Compare() {
               <tr
                 key={r.name}
                 className={cn(
-                  "max-md:block max-md:border-b max-md:border-line max-md:py-4 max-md:last:border-0",
-                  !r.source && "font-medium",
+                  "max-md:block max-md:border-b max-md:border-line max-md:px-4 max-md:py-4 max-md:last:border-0",
+                  !r.source &&
+                    "font-medium max-md:rounded-lg max-md:border-0 max-md:bg-accent-tint md:[&>*]:border-0! md:[&>*]:bg-accent-tint md:[&>*:first-child]:rounded-l-lg md:[&>*:last-child]:rounded-r-lg",
                 )}
               >
-                <th
-                  scope="row"
-                  className={cn(
-                    "md:w-48 max-md:block max-md:border-0! text-base! font-semibold! md:py-4!",
-                    !r.source && "text-accent!",
-                  )}
-                >
-                  {r.name}
+                <th scope="row" className="max-md:block max-md:border-0! max-md:pt-0! md:w-52 md:py-4!">
+                  <span className="display-4 block">{r.name}</span>
                   {r.source && (
-                    <a href={r.source.url} className="link block text-[0.8125rem] font-normal">
+                    <a href={r.source.url} className="link text-[0.9375rem] font-normal">
                       {r.source.label}
                     </a>
                   )}
@@ -261,9 +260,9 @@ function Compare() {
                 ).map(([k, v]) => (
                   <td
                     key={k}
-                    className="md:py-4! max-md:grid max-md:grid-cols-[5.5rem_1fr] max-md:gap-3 max-md:border-0! max-md:py-1!"
+                    className="leading-snug max-md:grid max-md:grid-cols-[5.5rem_1fr] max-md:gap-3 max-md:border-0! max-md:py-1! md:py-4!"
                   >
-                    <span className="text-sm text-soft md:hidden">{k}</span>
+                    <span className="text-[0.9375rem] text-soft md:hidden">{k}</span>
                     {v}
                   </td>
                 ))}
@@ -278,14 +277,13 @@ function Compare() {
 
 function TryIt() {
   const go = useNavigate();
-  const [text, setText] = useState("");
   return (
-    <section aria-labelledby="try-h" className="border-t border-edge bg-accent text-on-accent">
+    <section aria-labelledby="try-h" className="px-2 pb-2 pt-20 sm:sheet-w sm:pb-16 lg:pt-28">
       <form
-        className="sheet-w grid gap-x-12 gap-y-7 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:py-24"
+        className="on-sun grid gap-x-12 gap-y-7 rounded-2xl bg-accent px-5 py-10 text-on-accent sm:p-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:p-16"
         onSubmit={(e) => {
           e.preventDefault();
-          void go("/ai", { state: { text: text.trim() } });
+          void go("/ai", { state: { text: typed(e) } });
         }}
       >
         <div>
@@ -298,32 +296,26 @@ function TryIt() {
           </p>
         </div>
         <div>
-          <label htmlFor="try-t" className="mb-2 block font-medium">
-            What do you want made?
+          <label htmlFor="try-t" className="mb-2 block font-semibold">
+            Type any message
           </label>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-2 rounded-xl bg-surface p-2 sm:flex-row">
             <input
               id="try-t"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              maxLength={160}
+              maxLength={MAX_TEXT}
               placeholder="warm hodie for 8 am labs, L, 750 tak"
-              className="min-h-13 min-w-0 flex-1 rounded-sm border border-on-accent bg-surface px-4 text-lg text-ink focus-visible:outline-on-accent"
+              autoComplete="off"
+              enterKeyHint="go"
+              className="min-h-13 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-[1.0625rem] text-ink"
             />
-            <button
-              type="submit"
-              className="inline-flex min-h-13 items-center justify-center gap-2 rounded-sm bg-ink px-6 font-medium text-bg hover:underline focus-visible:outline-on-accent"
-            >
+            <Button type="submit" size="lg">
               See where it goes
-              <ArrowRight className="size-5" aria-hidden />
-            </button>
+              <ArrowRight />
+            </Button>
           </div>
-          <p className="mt-5">
+          <p className="mt-5 font-medium">
             Not alone?{" "}
-            <Link
-              to="/live"
-              className="font-medium underline underline-offset-4 hover:decoration-2 focus-visible:outline-on-accent"
-            >
+            <Link to="/live" className="font-semibold underline decoration-2 underline-offset-4 hover:decoration-4">
               Share one order with every phone in the room
             </Link>
             .

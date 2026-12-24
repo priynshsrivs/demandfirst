@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, CircleAlert, Info, X } from "lucide-react";
+import { Alert, Done, Info, X } from "./icons";
 
 type Kind = "success" | "info" | "error";
 interface Item {
@@ -21,8 +21,12 @@ const drop = (id: number) => publish(items.filter((i) => i.id !== id));
 
 export const toast = { success: push("success"), info: push("info"), error: push("error"), clear: () => publish([]) };
 
-const ICON = { success: Check, info: Info, error: CircleAlert };
-const TONE = { success: "text-good", info: "text-accent", error: "text-bad" };
+const ICON = { success: Done, info: Info, error: Alert };
+const TONE = {
+  success: "text-good [--duo:var(--good-tint)]",
+  info: "text-ink",
+  error: "text-bad [--duo:var(--bad-tint)]",
+};
 
 function Toast({ item }: { item: Item }) {
   const [held, hold] = useState(false);
@@ -34,14 +38,14 @@ function Toast({ item }: { item: Item }) {
   const Icon = ICON[item.kind];
   return (
     <div
-      className="toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-sm border border-edge bg-surface py-2.5 pl-4 pr-1.5 shadow-lift"
+      className="toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg bg-surface py-3 pl-4 pr-2 shadow-lift"
       onPointerEnter={() => hold(true)}
       onPointerLeave={() => hold(false)}
       onFocus={() => hold(true)}
       onBlur={() => hold(false)}
     >
-      <Icon className={`mt-1 size-4 shrink-0 ${TONE[item.kind]}`} aria-hidden />
-      <div className="min-w-0 flex-1 py-0.5 text-[0.9375rem] leading-snug">
+      <Icon className={`mt-0.5 size-6 shrink-0 ${TONE[item.kind]}`} />
+      <div className="min-w-0 flex-1 py-0.5 leading-snug">
         <p className="font-semibold">{item.title}</p>
         {item.body && <p className="mt-0.5 text-soft">{item.body}</p>}
       </div>
@@ -49,9 +53,9 @@ function Toast({ item }: { item: Item }) {
         type="button"
         onClick={() => drop(item.id)}
         aria-label="Dismiss message"
-        className="grid size-9 shrink-0 place-items-center rounded-sm text-soft hover:bg-tint hover:text-ink"
+        className="grid size-9 shrink-0 place-items-center rounded-full text-soft hover:bg-tint hover:text-ink"
       >
-        <X className="size-4" aria-hidden />
+        <X className="size-4" />
       </button>
     </div>
   );

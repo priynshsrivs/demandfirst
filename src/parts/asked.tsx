@@ -17,7 +17,7 @@ function Bars({
 }) {
   const max = Math.max(...rows.map((r) => r.n), 1);
   return (
-    <table className="w-full max-w-2xl text-[0.9375rem]">
+    <table className="w-full max-w-2xl">
       <caption className={title ? "display-4 mb-2 text-left" : "sr-only"}>
         {title}
         <span className="sr-only">{title ? `. ${caption}` : caption}</span>
@@ -25,22 +25,22 @@ function Bars({
       <tbody>
         {rows.map((r) => (
           <tr key={r.name}>
-            <th scope="row" className="w-32 py-1 pr-4 text-left font-normal">
+            <th scope="row" className="w-32 py-1.5 pr-4 text-left font-normal leading-tight">
               {r.name}
             </th>
-            <td className="py-1">
-              <span className="bar relative block h-4 bg-tint" aria-hidden>
+            <td className="py-1.5">
+              <span className="bar relative block h-5 bg-tint" aria-hidden>
                 <i
                   className={cn(
                     "absolute inset-0 origin-left",
-                    !r.kind || r.kind === "made" ? "bg-accent" : "bg-edge",
+                    !r.kind || r.kind === "made" ? "bg-strong" : "bg-edge",
                     r.kind === "silent" && "opacity-45",
                   )}
                   style={{ transform: `scaleX(${r.n / max})` }}
                 />
               </span>
             </td>
-            <td className="num w-16 py-1 text-right text-lg">{formatNum(r.n)}</td>
+            <td className="num w-14 py-1.5 text-right text-lg">{formatNum(r.n)}</td>
           </tr>
         ))}
       </tbody>
@@ -97,9 +97,9 @@ export function AskedFor({ pool }: { pool: Pool }) {
         <div key={a.title}>
           <Bars rows={a.rows} title={a.title} caption={`Buyers by what they named, out of the ${pool.units} counted`} />
           {a.others > 0 && (
-            <p className="mt-3 max-w-[48ch] text-[0.9375rem]">
-              <span className="num text-lg font-bold">{formatNum(a.others)}</span> named something else. This order is{" "}
-              {a.says}, and we say so before anyone joins.
+            <p className="mt-3 max-w-[48ch] text-soft">
+              <span className="num text-lg font-bold text-ink">{formatNum(a.others)}</span> named something else. This
+              order is {a.says}, and we say so before anyone joins.
             </p>
           )}
         </div>

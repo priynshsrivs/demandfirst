@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowRight } from "lucide-react";
 import { textProblem } from "@/ai/attributes";
 import { preloadModel } from "@/ai/engine";
 import { onlyRefused } from "@/ai/match";
@@ -14,6 +13,7 @@ import { PlaceMap } from "@/parts/PlaceMap";
 import { formatNum } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { Input, Select } from "@/ui/Field";
+import { ArrowRight, Done, Pin } from "@/ui/icons";
 import { PageHead, Problem, Section } from "@/ui/bits";
 
 const TRY = [
@@ -63,8 +63,8 @@ export default function MapPage() {
         Nobody sorted these into groups. The model read each message, and the ones that mean the same thing landed
         together. Add yours and watch where it goes.
       </PageHead>
-      <div className="grid gap-x-12 gap-y-8 pb-14 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]">
+        <div className="panel h-fit p-5 sm:p-6">
           <form
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
@@ -87,18 +87,18 @@ export default function MapPage() {
               ) : (
                 <>
                   Put it on the map
-                  <ArrowRight aria-hidden />
+                  <ArrowRight />
                 </>
               )}
             </Button>
           </form>
-          <ul className="mt-4 border-t border-line">
+          <ul className="mt-4 flex flex-wrap gap-2">
             {TRY.map((t) => (
               <li key={t}>
                 <button
                   type="button"
                   onClick={() => drop(t)}
-                  className="min-h-10 w-full border-b border-line py-2 text-left text-[0.9375rem] hover:bg-tint"
+                  className="min-h-10 rounded-lg rounded-bl-[0.25rem] bg-tint px-3.5 py-2 text-left leading-snug transition-colors hover:bg-accent hover:text-on-accent"
                 >
                   {t}
                 </button>
@@ -114,29 +114,34 @@ export default function MapPage() {
             </div>
           )}
           {r && (
-            <div className="enter mt-7 border-t border-edge pt-5" role="status">
-              <p className="font-semibold">
-                {r.match
-                  ? `It joins ${pools.find((p) => p.id === r.match!.poolId)?.title}, score ${r.match.score.toFixed(2)}`
-                  : onlyRefused(r)
-                    ? `No pool fits. You turned down ${onlyRefused(r)}`
-                    : `No pool fits. Best score ${r.scores[0]?.score.toFixed(2)}, needs ${r.threshold.toFixed(2)}`}
+            <div className="enter mt-6 border-t border-line pt-5" role="status">
+              <p className="flex items-start gap-2 font-semibold leading-snug">
+                {r.match ? (
+                  <Done className="shrink-0 text-2xl text-good [--duo:var(--good-tint)]" />
+                ) : (
+                  <Pin className="shrink-0 text-2xl" />
+                )}
+                <span className="pt-0.5">
+                  {r.match
+                    ? `It joins ${pools.find((p) => p.id === r.match!.poolId)?.title}, score ${r.match.score.toFixed(2)}`
+                    : onlyRefused(r)
+                      ? `No pool fits. You turned down ${onlyRefused(r)}`
+                      : `No pool fits. Best score ${r.scores[0]?.score.toFixed(2)}, needs ${r.threshold.toFixed(2)}`}
+                </span>
               </p>
-              <h2 className="mt-4 font-sans text-sm font-normal text-soft">Closest messages, by similarity</h2>
+              <h2 className="display-4 mb-2.5 mt-5">Closest messages, by similarity</h2>
               <Nearest result={r} />
             </div>
           )}
         </div>
         <div data-tour="map">
-          <DemandMap landing={landing} className="mx-auto max-w-3xl" />
+          <DemandMap landing={landing} />
         </div>
       </div>
-      <Section
-        title="And by place"
-        note={
-          <>
-            Verified buyers only, so a factory can plan delivery by campus.
-            <Select label="Pool" value={pick} onChange={(e) => setPick(e.target.value)} className="mt-4 text-ink">
+      <Section title="And by place" note="Verified buyers only, so a factory can plan delivery by campus.">
+        <div className="grid items-start gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div>
+            <Select label="Pool" value={pick} onChange={(e) => setPick(e.target.value)} className="mb-7 md:max-w-sm">
               <option value="all">All current pools</option>
               {live.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -144,12 +149,9 @@ export default function MapPage() {
                 </option>
               ))}
             </Select>
-          </>
-        }
-      >
-        <div className="grid items-start gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <PlaceBars places={places} unit="buyers" />
+          </div>
           <PlaceMap places={places} unit="buyers" />
-          <PlaceBars places={places} unit="buyers" />
         </div>
       </Section>
     </div>

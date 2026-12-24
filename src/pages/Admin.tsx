@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, Loader2, RotateCcw } from "lucide-react";
 import { runLab, preloadModel, type LabResult } from "@/ai/engine";
 import { CLUSTER_THRESHOLD } from "@/ai/scoring";
 import { allIn, feeOn, isOpen, orderValue, paise, unitsAt, unitsOf } from "@/data/pricing";
@@ -16,7 +15,8 @@ import { useNow } from "@/lib/useNow";
 import { formatINR, formatNum, timeAgo } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
-import { Figure, PageHead, Problem, Section } from "@/ui/bits";
+import { Coins, Done, Factory, People, Phone, Reset, Spinner, type Icon } from "@/ui/icons";
+import { PageHead, Problem, Section } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 
 function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
@@ -64,13 +64,13 @@ function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
               <tr key={r.quote.id} className={it ? "font-medium" : ""}>
                 <td>
                   <span className="num text-lg">{formatINR(r.quote.price)}</span>{" "}
-                  <span className="block text-sm font-normal text-soft">{r.maker.name}</span>
+                  <span className="block text-[0.9375rem] font-normal leading-snug text-soft">{r.maker.name}</span>
                 </td>
                 <td className="r num text-lg">{formatNum(kept)}</td>
                 <td>
                   {it ? (
-                    <span className="flex items-baseline gap-1.5 text-good">
-                      <Check className="size-4 self-center" aria-hidden />
+                    <span className="chip bg-good-tint text-good [--duo:transparent]">
+                      <Done />
                       Wins
                     </span>
                   ) : kept < pool.target ? (
@@ -84,7 +84,7 @@ function AwardDialog({ pool, onClose }: { pool: Pool; onClose: () => void }) {
           })}
         </tbody>
       </table>
-      <p className="mt-4 text-[0.9375rem] text-soft">
+      <p className="mt-4 text-soft">
         {formatNum(units)} buyers will each owe {formatINR(allIn(win.quote.price))}. Our fee is{" "}
         {formatINR(paise(feeOn(win.quote.price) * units))}. This closes the pool and cannot be undone, except by
         resetting the demo.
@@ -118,43 +118,45 @@ function Decision({ pool, onAccept }: { pool: Pool; onAccept: () => void }) {
   );
   const units = unitsOf(pool);
   return (
-    <tr className="max-sm:grid max-sm:grid-cols-2 max-sm:border-b max-sm:border-line max-sm:py-4 max-sm:*:border-0! max-sm:*:py-0.5!">
+    <tr className="max-sm:grid max-sm:grid-cols-2 max-sm:border-b max-sm:border-line max-sm:py-4 max-sm:last:border-0 max-sm:last:pb-0 max-sm:*:border-0! max-sm:*:px-0! max-sm:*:py-0.5!">
       <td className="max-sm:col-span-2">
-        <Link to={`/pools/${pool.id}`} className="font-medium hover:underline">
+        <Link to={`/pools/${pool.id}`} className="font-semibold hover:underline">
           {pool.title}
         </Link>
-        <span className="block text-sm text-soft">
+        <span className="block text-[0.9375rem] text-soft">
           {bids} {bids === 1 ? "bid" : "bids"}
         </span>
       </td>
       <td className="r max-sm:text-left!">
         <span className="num text-lg">{formatNum(units)}</span>
-        <span className="block text-sm text-soft">of {formatNum(pool.target)}</span>
+        <span className="block text-[0.9375rem] text-soft">of {formatNum(pool.target)}</span>
       </td>
       <td className="r">
         <span className="num text-lg">
           {pool.award ? formatINR(pool.award.price) : win ? formatINR(win.quote.price) : "None"}
         </span>
-        <span className="block text-sm text-soft">{pool.award ? maker : win ? win.maker.name : ""}</span>
+        <span className="block text-[0.9375rem] text-soft">{pool.award ? maker : win ? win.maker.name : ""}</span>
       </td>
       <td className="r sm:w-56 max-sm:col-span-2 max-sm:pt-3! max-sm:text-left!">
         {pool.award ? (
-          <span className="inline-flex items-baseline gap-1.5 font-medium text-good">
-            <Check className="size-4 self-center" aria-hidden />
+          <span className="chip bg-good-tint text-good [--duo:transparent]">
+            <Done />
             Accepted
           </span>
         ) : !isOpen(pool) ? (
-          <span className="text-sm text-soft">Closed without an order</span>
+          <span className="text-[0.9375rem] text-soft">Closed without an order</span>
         ) : units < pool.target ? (
-          <span className="text-sm text-soft">{formatNum(pool.target - units)} more verified buyers needed</span>
+          <span className="text-[0.9375rem] text-soft">
+            {formatNum(pool.target - units)} more verified buyers needed
+          </span>
         ) : win && !admin ? (
-          <span className="text-sm text-soft">Waiting for the host</span>
+          <span className="text-[0.9375rem] text-soft">Waiting for the host</span>
         ) : win ? (
           <Button size="sm" onClick={onAccept} aria-label={`Accept ${formatINR(win.quote.price)} for ${pool.title}`}>
             Accept {formatINR(win.quote.price)}
           </Button>
         ) : (
-          <span className="text-sm text-soft">No bid keeps {formatNum(pool.target)} buyers yet</span>
+          <span className="text-[0.9375rem] text-soft">No bid keeps {formatNum(pool.target)} buyers yet</span>
         )}
       </td>
     </tr>
@@ -180,7 +182,7 @@ function Lab() {
   return (
     <div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-        <label className="block w-full max-w-xs text-sm font-medium">
+        <label className="block w-full max-w-xs font-semibold">
           Threshold <span className="num text-lg">{threshold.toFixed(2)}</span>
           <input
             type="range"
@@ -195,7 +197,7 @@ function Lab() {
         <Button onClick={() => void run()} disabled={state.busy}>
           {state.busy ? (
             <>
-              <Loader2 className="animate-spin" aria-hidden />
+              <Spinner className="animate-spin" />
               Grouping
             </>
           ) : (
@@ -203,7 +205,7 @@ function Lab() {
           )}
         </Button>
       </div>
-      <p className="mt-1 max-w-[60ch] text-sm text-soft">
+      <p className="mt-2 max-w-[60ch] text-[0.9375rem] text-soft">
         Lower merges more. Higher splits more. {CLUSTER_THRESHOLD.toFixed(2)} was chosen on the tuning half of the test
         set.
       </p>
@@ -244,13 +246,28 @@ function Lab() {
             </tbody>
           </table>
           {r.clusters.length > Math.min(10, big.length) && (
-            <p className="mt-2 text-sm text-soft">
+            <p className="mt-2 text-[0.9375rem] text-soft">
               And {formatNum(r.clusters.length - Math.min(10, big.length))} smaller groups.
             </p>
           )}
         </div>
       )}
       <ModelStatus className="mt-5" />
+    </div>
+  );
+}
+
+/** The four totals, on one sheet. */
+function Total({ icon: Picture, value, children }: { icon: Icon; value: string; children: ReactNode }) {
+  return (
+    <div className="relative flex flex-col-reverse justify-end gap-y-0.5 pt-[3.25rem] sm:pl-[3.6rem] sm:pt-0">
+      <dt className="text-[0.9375rem] leading-snug text-soft">
+        <span className="absolute left-0 top-0 grid size-11 place-items-center rounded-full bg-tint text-[1.5rem] text-ink">
+          <Picture />
+        </span>
+        {children}
+      </dt>
+      <dd className="num text-[1.6rem] font-bold leading-tight">{value}</dd>
     </div>
   );
 }
@@ -277,7 +294,7 @@ export default function Admin() {
             </ButtonLink>
             {admin && (
               <Button kind="line" onClick={() => void resetDemo()}>
-                <RotateCcw aria-hidden />
+                <Reset />
                 Reset demo
               </Button>
             )}
@@ -287,19 +304,19 @@ export default function Admin() {
         Accept bids, see what is not counted and why, and regroup every message with the model.
       </PageHead>
       <SeatNotice need="admin" />
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-7 border-t border-edge py-7 lg:grid-cols-4">
-        <Figure size="lg" value={formatNum(sum(unitsOf, open))}>
+      <dl className="panel grid grid-cols-2 gap-x-5 gap-y-7 p-5 sm:p-7 xl:grid-cols-4">
+        <Total icon={People} value={formatNum(sum(unitsOf, open))}>
           verified units in {open.length} open pools
-        </Figure>
-        <Figure size="lg" value={formatNum(sum((p) => p.excluded.unverified + p.excluded.flagged))}>
+        </Total>
+        <Total icon={Phone} value={formatNum(sum((p) => p.excluded.unverified + p.excluded.flagged))}>
           sign-ups listed but not counted
-        </Figure>
-        <Figure size="lg" value={formatINR(sum((p) => orderValue(p.award!, p.award!.units), done))}>
+        </Total>
+        <Total icon={Factory} value={formatINR(sum((p) => orderValue(p.award!, p.award!.units), done))}>
           accepted orders, paid to manufacturers
-        </Figure>
-        <Figure size="lg" value={formatINR(paise(sum((p) => feeOn(p.award!.price) * p.award!.units, done)))}>
+        </Total>
+        <Total icon={Coins} value={formatINR(paise(sum((p) => feeOn(p.award!.price) * p.award!.units, done)))}>
           our 5% fee on those orders
-        </Figure>
+        </Total>
       </dl>
       <Section
         title="Accept a bid"
@@ -333,7 +350,7 @@ export default function Admin() {
         title="Not counted"
         note="These sign-ups count towards no target, bid, campus total or fee. Both rules are simple and can be fooled; the limits are written up in the repository."
       >
-        <table className="sheet-table max-w-2xl">
+        <table className="sheet-table">
           <caption className="sr-only">Sign-ups left out, by pool</caption>
           <thead>
             <tr>
@@ -356,7 +373,7 @@ export default function Admin() {
             ))}
           </tbody>
         </table>
-        <p className="mt-3 max-w-[62ch] text-sm text-soft">
+        <p className="mt-4 max-w-[62ch] text-[0.9375rem] text-soft">
           Flagged means the same phone signed up twice, or the price limit was below half of the guide price.
         </p>
       </Section>
@@ -368,14 +385,11 @@ export default function Admin() {
         <Lab />
       </Section>
       <Section title="Activity">
-        <ul className="max-w-3xl">
+        <ul className="divide-y divide-line">
           {activity.map((a) => (
-            <li
-              key={a.id}
-              className="flex items-baseline justify-between gap-6 border-b border-line py-2.5 text-[0.9375rem] last:border-0"
-            >
+            <li key={a.id} className="flex items-baseline justify-between gap-6 py-3 leading-snug first:pt-0 last:pb-0">
               <span>{a.text}</span>
-              <span className="shrink-0 text-sm text-soft">{timeAgo(a.at, now)}</span>
+              <span className="shrink-0 text-[0.9375rem] text-soft">{timeAgo(a.at, now)}</span>
             </li>
           ))}
         </ul>

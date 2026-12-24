@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMedia } from "@/lib/useMedia";
-import { Garment } from "./art";
+import { CostedHoodie } from "./art";
 import { PriceTag } from "./PriceTag";
 
 const Stage = lazy(() => import("./Stage").then((m) => ({ default: m.Stage })));
@@ -23,9 +23,9 @@ const SCENES: { title: string; body: ReactNode; still: string }[] = [
     still: "stitch",
   },
   {
-    title: "Now a factory can cost it, seam by seam.",
+    title: "Now a factory can put a price on it.",
     body: "With a real quantity and a clear spec, a quote stops being a guess. Setup is paid once and shared by 500 people.",
-    still: "xray",
+    still: "cost",
   },
   {
     title: "Bids drop, and lower prices keep more buyers.",
@@ -42,8 +42,8 @@ const SCENES: { title: string; body: ReactNode; still: string }[] = [
 /**
  * One scene, six steps. The words are ordinary text that scrolls normally; only
  * the picture beside them is driven by scroll position. With reduced motion each
- * step has its own still picture instead. Without JavaScript the words, the X-ray
- * and the price tag remain.
+ * step has its own still picture instead. Without JavaScript the words, the priced
+ * hoodie and the price tag remain.
  */
 export function Story() {
   const track = useRef<HTMLOListElement>(null),
@@ -64,7 +64,7 @@ export function Story() {
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={root} aria-labelledby="story-h" className="border-t border-edge">
+    <section ref={root} aria-labelledby="story-h" className="lg:pt-5">
       <h2 id="story-h" className="sr-only">
         How 500 messages become one order
       </h2>
@@ -80,17 +80,12 @@ export function Story() {
           {SCENES.map((s) => (
             <li key={s.still} className="story-scene">
               <div className="story-copy">
-                <h3 className="display-2 max-lg:text-[clamp(1.7rem,7vw,2.6rem)]">{s.title}</h3>
-                <p className="mt-3 max-w-[40ch] text-soft lg:mt-5 lg:text-[1.0625rem]">{s.body}</p>
+                <h3 className="display-2">{s.title}</h3>
+                <p className="mt-3 max-w-[42ch] text-soft lg:mt-5 lg:text-[1.125rem]">{s.body}</p>
               </div>
               <div className="story-still mt-6 max-w-2xl lg:mt-0">
-                {s.still === "xray" ? (
-                  <Garment
-                    layer="xray"
-                    sizes="(min-width: 768px) 420px, 90vw"
-                    alt="X-ray of the hoodie. Seams and stitch lines glow, and the fabric is woven from the buyers’ own messages."
-                    className="h-auto w-full max-w-[26rem]"
-                  />
+                {s.still === "cost" ? (
+                  <CostedHoodie />
                 ) : s.still === "tag" ? (
                   <div className="max-w-sm">
                     <PriceTag />

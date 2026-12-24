@@ -3,11 +3,15 @@ import { useSyncExternalStore } from "react";
 const listeners = new Set<() => void>();
 const isDark = () => document.documentElement.classList.contains("dark");
 
-function apply(dark: boolean) {
-  document.documentElement.classList.toggle("dark", dark);
+/** The browser's own bar on phones takes the colour of the page header. public/boot.js does the same before the app starts. */
+export function paintBrowserBar(home: boolean, dark: boolean) {
   document
     .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    ?.setAttribute("content", dark ? "#0f1614" : "#f6f8f7");
+    ?.setAttribute("content", dark ? "#0d1528" : home ? "#ffbf2f" : "#f4f6fb");
+}
+
+function apply(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark);
   for (const l of listeners) l();
 }
 const saved = () => {

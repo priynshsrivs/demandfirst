@@ -68,7 +68,7 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
       c.height = h * dpr;
       const g = c.getContext("2d")!,
         css = getComputedStyle(document.documentElement),
-        r = Math.max(1.5, w / 330);
+        r = Math.max(1.7, w / 270);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const dots = (colour: string, alpha: number, keep: (i: number) => boolean) => {
         g.fillStyle = css.getPropertyValue(colour);
@@ -84,8 +84,8 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
         });
         g.fill();
       };
-      dots("--soft", 0.6, (i) => poolOfRow(i) !== lit || lit === null);
-      if (lit) dots("--accent", 0.95, (i) => poolOfRow(i) === lit);
+      dots("--dot", 1, (i) => poolOfRow(i) !== lit || lit === null);
+      if (lit) dots("--strong", 1, (i) => poolOfRow(i) === lit);
     };
     draw();
     const size = new ResizeObserver(draw);
@@ -158,84 +158,86 @@ export function DemandMap({ landing, className }: { landing?: Landing | null; cl
 
   return (
     <figure className={className}>
-      <div
-        ref={box}
-        onPointerMove={look}
-        onPointerLeave={() => setHover(null)}
-        className="relative aspect-[10/9] w-full select-none overflow-clip"
-        role="img"
-        aria-label={`Map of ${XY.length.toLocaleString("en-IN")} demands placed by meaning. Hoodies, bottles and notebooks form three large separate groups, keyboards a small one.${landing ? ` Your demand lands ${lit ? `among the ${LABELS.find((l) => l.id === lit)?.text.toLowerCase()}` : "outside every pool"}.` : ""}`}
-      >
-        <canvas ref={canvas} className="absolute inset-0 size-full" />
-        {landing && (
-          <svg
-            viewBox="0 0 1000 1000"
-            preserveAspectRatio="none"
-            aria-hidden
-            className={cn(
-              "absolute inset-0 size-full transition-opacity duration-500",
-              arrived ? "opacity-100" : "opacity-0",
-            )}
-          >
-            {landing.neighbours.map((i) => (
-              <line
-                key={i}
-                x1={landing.at[0]}
-                y1={landing.at[1]}
-                x2={XY[i][0]}
-                y2={XY[i][1]}
-                stroke="var(--ink)"
-                strokeWidth={1.2}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-        )}
-        {LABELS.map((l) => (
-          <span
-            key={l.text}
-            data-name
-            aria-hidden
-            className={cn(
-              "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap bg-bg px-1 text-sm leading-none",
-              l.id ? "font-semibold" : "text-soft",
-              l.id && l.id === lit && "text-accent",
-            )}
-            style={{ left: `${l.x / 10}%`, top: `${l.y / 10}%` }}
-          >
-            {l.text}
-          </span>
-        ))}
-        {landing && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(0.45,0,0.15,1)]"
-            style={{ transform: `translate(${pos[0] / 10}%, ${pos[1] / 10}%)` }}
-          >
-            <span className="absolute -left-2.5 -top-2.5 size-5 rounded-full border-[3px] border-bg bg-ink" />
-            <span
-              ref={tag}
+      <div className="@container overflow-clip rounded-xl bg-[var(--stage)] p-3 sm:p-6">
+        <div
+          ref={box}
+          onPointerMove={look}
+          onPointerLeave={() => setHover(null)}
+          className="relative aspect-[10/9] select-none"
+          role="img"
+          aria-label={`Map of ${XY.length.toLocaleString("en-IN")} demands placed by meaning. Hoodies, bottles and notebooks form three large separate groups, keyboards a small one.${landing ? ` Your demand lands ${lit ? `among the ${LABELS.find((l) => l.id === lit)?.text.toLowerCase()}` : "outside every pool"}.` : ""}`}
+        >
+          <canvas ref={canvas} className="absolute inset-0 size-full" />
+          {landing && (
+            <svg
+              viewBox="0 0 1000 1000"
+              preserveAspectRatio="none"
+              aria-hidden
               className={cn(
-                "absolute whitespace-nowrap bg-ink px-2 py-1 text-[0.8125rem] font-medium leading-none text-bg",
-                side.up ? "bottom-full mb-4" : "top-4",
-                side.left ? "right-full -mr-3" : "-left-2.5",
+                "absolute inset-0 size-full transition-opacity duration-500",
+                arrived ? "opacity-100" : "opacity-0",
               )}
             >
-              Your demand
+              {landing.neighbours.map((i) => (
+                <line
+                  key={i}
+                  x1={landing.at[0]}
+                  y1={landing.at[1]}
+                  x2={XY[i][0]}
+                  y2={XY[i][1]}
+                  stroke="var(--ink)"
+                  strokeWidth={1.2}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+          )}
+          {LABELS.map((l) => (
+            <span
+              key={l.text}
+              data-name
+              aria-hidden
+              className={cn(
+                "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--bubble)] px-2.5 py-1.5 text-sm leading-none @max-md:px-2 @max-md:text-xs",
+                l.id ? "font-semibold" : "text-soft @max-md:hidden",
+                l.id && l.id === lit && "bg-strong text-on-strong",
+              )}
+              style={{ left: `${l.x / 10}%`, top: `${l.y / 10}%` }}
+            >
+              {l.text}
             </span>
-          </div>
-        )}
-        {hover && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute z-10 max-w-[16rem] border border-edge bg-surface px-2.5 py-1.5 text-[0.8125rem] leading-snug shadow-lift"
-            style={{ left: `${Math.min(XY[hover.i][0] / 10, 62)}%`, top: `calc(${XY[hover.i][1] / 10}% + 12px)` }}
-          >
-            {hover.text}
-          </div>
-        )}
+          ))}
+          {landing && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(0.45,0,0.15,1)]"
+              style={{ transform: `translate(${pos[0] / 10}%, ${pos[1] / 10}%)` }}
+            >
+              <span className="absolute -left-3.5 -top-3.5 size-7 rounded-full border-[4px] border-[#14203a] bg-accent shadow-lift" />
+              <span
+                ref={tag}
+                className={cn(
+                  "absolute whitespace-nowrap rounded-full bg-accent px-3 py-1.5 text-sm font-semibold leading-none text-on-accent",
+                  side.up ? "bottom-full mb-5" : "top-5",
+                  side.left ? "right-full -mr-3" : "-left-2.5",
+                )}
+              >
+                Your demand
+              </span>
+            </div>
+          )}
+          {hover && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute z-10 max-w-[16rem] rounded-lg rounded-tl-[0.25rem] bg-surface px-3 py-2 text-sm leading-snug shadow-lift"
+              style={{ left: `${Math.min(XY[hover.i][0] / 10, 62)}%`, top: `calc(${XY[hover.i][1] / 10}% + 12px)` }}
+            >
+              {hover.text}
+            </div>
+          )}
+        </div>
       </div>
-      <figcaption className="mt-3 text-sm text-soft">
+      <figcaption className="mt-3 text-[0.9375rem] text-soft">
         Each dot is one synthetic demand, and a new one gets lines to its closest messages. The model describes every
         text with 384 numbers; this is a flat approximation (t-SNE), so trust the groups, not the exact distances.
         Matching uses all 384.

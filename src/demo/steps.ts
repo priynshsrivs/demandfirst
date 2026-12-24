@@ -74,7 +74,7 @@ export const STEPS: TourStep[] = [
     short: 8,
     state: opening,
     title: "Factories guess what will sell.",
-    body: "We start from the other end: read what people ask for, group it, then let factories bid. The X-ray shows their messages inside the hoodie.",
+    body: "We start from the other end: read what people ask for, group it, then let factories bid. These are five of the messages behind this hoodie.",
   },
   {
     id: "write",

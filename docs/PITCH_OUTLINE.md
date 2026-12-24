@@ -4,7 +4,7 @@ One point per slide. Each one names the screen to show, so you can leave the sli
 
 **1. Find buyers, then manufacture.**
 Your names, VIT, and the tagline: "Don't manufacture and hope people buy. Find buyers, then manufacture."
-*Show: the landing page. Move the X-ray lens over the hoodie.*
+*Show: the landing page. Read one of the messages around the hoodie aloud.*
 
 **2. Five hundred people wanted the same hoodie, and nobody knew.**
 They are on four campuses, in separate groups, and each one says it differently. A factory will not sew one hoodie. It never hears that 500 people asked.

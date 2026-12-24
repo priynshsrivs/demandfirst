@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QrCode } from "lucide-react";
 import { useSeat, useStore } from "@/data/store";
 import { useSession } from "@/live/session";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/ui/bits";
+import { Info, QrCode } from "@/ui/icons";
 
 const LINK = {
   push: { tone: "bg-good", text: "Changes arrive at once" },
@@ -15,7 +15,7 @@ export function LinkStatus({ className }: { className?: string }) {
   const s = useSession();
   if (s.kind !== "on") return null;
   return (
-    <p role="status" className={cn("flex items-center gap-2 text-sm", className)}>
+    <p role="status" className={cn("flex items-center gap-2", className)}>
       <span aria-hidden className={cn("size-2.5 rounded-full", LINK[s.link].tone)} />
       {LINK[s.link].text}
     </p>
@@ -46,15 +46,15 @@ export function LiveBadge() {
       <Link
         to="/live"
         aria-label="Share live with phones"
-        className="grid size-11 place-items-center rounded-sm text-ink hover:bg-tint max-lg:hidden"
+        className="grid size-11 place-items-center rounded-full text-[1.45rem] text-ink hover:bg-tint max-xl:hidden"
       >
-        <QrCode className="size-5" aria-hidden />
+        <QrCode />
       </Link>
     );
   return (
     <Link
       to="/live"
-      className="flex min-h-9 items-center gap-2 whitespace-nowrap rounded-sm border border-edge px-3 text-sm font-medium hover:border-ink"
+      className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-3.5 text-[0.9375rem] font-semibold shadow-card hover:bg-tint"
     >
       <span aria-hidden className={cn("size-2.5 rounded-full", LINK[s.link].tone)} />
       Live<span className="sr-only"> session. {LINK[s.link].text}.</span>
@@ -78,13 +78,16 @@ export function SeatNotice({ need }: { need: keyof typeof CLOSED }) {
   const seat = useSeat();
   if (seat[need]) return null;
   return (
-    <p className="mb-8 max-w-[70ch] border-l-[3px] border-warn bg-tint px-4 py-3 text-[0.9375rem]">
-      You joined this session as a {seat.maker ? "manufacturer" : "buyer"}. {CLOSED[need]} The server checks this, not
-      the page.{" "}
-      <Link to={seat.maker ? "/maker" : "/buyer"} className="link">
-        Go to your screen
-      </Link>
-    </p>
+    <div className="note mb-8 max-w-[70ch]">
+      <Info />
+      <p>
+        You joined this session as a {seat.maker ? "manufacturer" : "buyer"}. {CLOSED[need]} The server checks this, not
+        the page.{" "}
+        <Link to={seat.maker ? "/maker" : "/buyer"} className="link">
+          Go to your screen
+        </Link>
+      </p>
+    </div>
   );
 }
 

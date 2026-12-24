@@ -3,13 +3,14 @@
 (function () {
   var html = document.documentElement, theme = null, dark = false;
   html.classList.add("js");
+  var bar = document.querySelector('meta[name="theme-color"]');
   // Another screen was asked for, so do not flash the prerendered landing page.
-  if (location.hash.length > 2) html.classList.add("away");
+  if (location.hash.length > 2) { html.classList.add("away"); bar.content = "#f4f6fb"; }
   try { theme = localStorage.getItem("df-theme"); } catch (e) { /* storage is blocked */ }
   dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   if (dark) {
     html.classList.add("dark");
-    document.querySelector('meta[name="theme-color"]').content = "#0f1614";
+    bar.content = "#0d1528";
   }
   // Some hosts cannot send frame-ancestors. Never show working buttons inside someone else's page.
   if (window.top !== window.self) {

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { ArrowLeft, ArrowRight, RotateCcw, X } from "lucide-react";
 import { preloadModel } from "@/ai/engine";
 import { createSeedState } from "@/data/seed";
 import { store } from "@/data/store";
 import { preloadPages } from "@/pages";
 import { Button } from "@/ui/Button";
+import { ArrowLeft, ArrowRight, Reset, X } from "@/ui/icons";
 import { toast } from "@/ui/toast";
 import { TourContext, type Tour } from "./context";
 import { stepsFor } from "./steps";
@@ -139,7 +139,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
-        (e.target as HTMLElement).closest?.("input, textarea, select, .lens, dialog, [role=region][tabindex]")
+        (e.target as HTMLElement).closest?.("input, textarea, select, dialog, [role=region][tabindex]")
       )
         return;
       // Arrow keys, and what presentation clickers send.
@@ -160,31 +160,34 @@ export function TourProvider({ children }: { children: ReactNode }) {
     <TourContext.Provider value={tour}>
       {children}
       {run && step && (
-        <section aria-label="Guided demo" className="tour fixed inset-x-0 bottom-0 z-50 bg-plate text-plate-ink">
-          <div aria-hidden className="h-1 bg-plate-line">
+        <section
+          aria-label="Guided demo"
+          className="tour on-deep fixed inset-x-0 bottom-0 z-50 overflow-hidden rounded-t-xl bg-deep text-on-deep shadow-lift"
+        >
+          <div aria-hidden className="h-1.5 bg-deep-line">
             <i
               key={`${run.length}${run.index}`}
-              className="tour-pace block h-full origin-left bg-plate-hot"
+              className="tour-pace block h-full origin-left bg-accent"
               style={{ animationDuration: `${run.length === "short" ? step.short : step.seconds}s` }}
             />
           </div>
           <div className="sheet-w grid gap-x-10 gap-y-3 py-3.5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:py-4">
             <div aria-live="polite">
-              <p className="display-3 text-[1.45rem] md:text-[1.8rem]">{step.title}</p>
-              <p className="mt-1 max-w-[88ch] text-[0.9375rem] leading-snug text-plate-soft md:text-base">
+              <p className="display-3 text-[1.3rem] max-md:pr-11 md:text-[1.6rem]">{step.title}</p>
+              <p className="mt-1 max-w-[88ch] text-[0.9375rem] leading-snug text-on-deep-soft md:text-[1.0625rem]">
                 {step.body}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="num mr-1 whitespace-nowrap text-base text-plate-soft">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="num mr-1 whitespace-nowrap text-base text-on-deep-soft">
                 <span className="sr-only">Step </span>
                 {run.index + 1} of {steps.length}
               </span>
               {run.index === 0 ? (
                 <Button
-                  kind="quiet"
+                  kind="deep"
                   size="sm"
-                  className="on-plate"
+                  className="max-md:px-2"
                   onClick={() =>
                     show(
                       { length: run.length === "full" ? "short" : "full", index: 0, started: run.started },
@@ -195,45 +198,43 @@ export function TourProvider({ children }: { children: ReactNode }) {
                   {run.length === "full" ? "60-second version" : "Full version, 3 min"}
                 </Button>
               ) : (
-                <Button
-                  kind="quiet"
-                  size="icon"
-                  className="on-plate"
-                  aria-label="Previous step"
-                  onClick={() => tour.go(run.index - 1)}
-                >
-                  <ArrowLeft aria-hidden />
+                <Button kind="deep" size="icon" aria-label="Previous step" onClick={() => tour.go(run.index - 1)}>
+                  <ArrowLeft />
                 </Button>
               )}
               {last ? (
                 <>
                   <Button
-                    kind="quiet"
+                    kind="deep"
                     size="sm"
-                    className="on-plate"
                     onClick={() => show({ length: run.length, index: 0, started: Date.now() })}
                   >
-                    <RotateCcw aria-hidden />
+                    <Reset />
                     Again
                   </Button>
-                  <button ref={next} type="button" onClick={stop} className="on-plate-solid">
+                  <Button kind="sun" ref={next} onClick={stop} className="max-sm:w-full">
                     Explore it yourself
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button ref={next} type="button" onClick={() => tour.go(run.index + 1)} className="on-plate-solid">
+                <Button
+                  kind="sun"
+                  ref={next}
+                  onClick={() => tour.go(run.index + 1)}
+                  className="max-md:ml-auto max-md:px-5"
+                >
                   Next
-                  <ArrowRight className="size-[1.1em]" aria-hidden />
-                </button>
+                  <ArrowRight />
+                </Button>
               )}
               <Button
-                kind="quiet"
+                kind="deep"
                 size="icon"
-                className="on-plate -mr-2.5 max-md:ml-auto"
+                className="md:-mr-2.5 max-md:absolute max-md:right-2.5 max-md:top-3"
                 aria-label="End the demo"
                 onClick={stop}
               >
-                <X aria-hidden />
+                <X />
               </Button>
             </div>
           </div>

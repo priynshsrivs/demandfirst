@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Copy, LogOut, RotateCcw, ShieldAlert } from "lucide-react";
 import { useStore } from "@/data/store";
 import type { LiveInfo } from "@/data/types";
 import { joinLink, spoken } from "@/live/config";
@@ -11,6 +10,7 @@ import { resetDemo } from "@/parts/Shell";
 import { formatNum } from "@/lib/utils";
 import { Button, ButtonLink } from "@/ui/Button";
 import { Input } from "@/ui/Field";
+import { ArrowRight, Check, Copy, Phone, QrCode, Reset, ShieldAlert, SignOut } from "@/ui/icons";
 import { PageHead, Problem, Section } from "@/ui/bits";
 import { toast } from "@/ui/toast";
 
@@ -51,7 +51,7 @@ export function CodeForm({
       />
       <Button type="submit" kind="line" className="justify-self-start" disabled={busy}>
         Join
-        <ArrowRight aria-hidden />
+        <ArrowRight />
       </Button>
     </form>
   );
@@ -62,25 +62,25 @@ function Invite({ code, title, children }: { code: string; title: string; childr
   const link = joinLink(code);
   const copy = () => navigator.clipboard.writeText(link).then(flash, () => toast.error("Could not copy", link));
   return (
-    <div>
+    <div className="panel p-5 sm:p-6">
       <h2 className="display-3">{title}</h2>
-      <p className="mt-1 text-[0.9375rem] text-soft">{children}</p>
+      <p className="mt-1 text-soft">{children}</p>
       <Qr
         text={link}
         label={`Square code that opens ${link}`}
-        className="mt-4 h-auto w-full max-w-80 border border-edge"
+        className="mt-4 h-auto w-full rounded-lg border border-line"
       />
-      <div className="mt-3 flex max-w-80 items-center justify-between gap-3">
-        <p className="num text-[1.75rem] font-bold tracking-wide">{spoken(code)}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
+        <p className="num text-[1.5rem] font-bold tracking-wide">{spoken(code)}</p>
         <Button kind="quiet" size="sm" onClick={() => void copy()}>
           {copied ? (
             <>
-              <Check aria-hidden />
+              <Check />
               Copied
             </>
           ) : (
             <>
-              <Copy aria-hidden />
+              <Copy />
               Copy link
             </>
           )}
@@ -123,7 +123,7 @@ function Attacks({ admin }: { admin: boolean }) {
   return (
     <div>
       <Button onClick={() => void run()} disabled={busy}>
-        <ShieldAlert aria-hidden />
+        <ShieldAlert />
         {busy ? "Sending" : `Send all ${list.length}`}
       </Button>
       <table className="sheet-table mt-5">
@@ -151,10 +151,10 @@ function Attacks({ admin }: { admin: boolean }) {
                     <span className="text-warn">No answer. Check the connection.</span>
                   ) : (
                     <>
-                      <span className={r.refused ? "font-medium text-good" : "font-medium text-bad"}>
+                      <span className={r.refused ? "font-semibold text-good" : "font-semibold text-bad"}>
                         {r.refused ? "Refused" : "Accepted"}, <span className="num">{r.status}</span>
                       </span>
-                      <span className="block text-sm text-soft">{r.message}</span>
+                      <span className="block text-[0.9375rem] leading-snug text-soft">{r.message}</span>
                     </>
                   )}
                 </td>
@@ -163,7 +163,7 @@ function Attacks({ admin }: { admin: boolean }) {
           })}
         </tbody>
       </table>
-      <p role="status" className="mt-3 text-[0.9375rem]">
+      <p role="status" className="mt-3 font-semibold">
         {!busy &&
           done.length === list.length &&
           (held === list.length
@@ -191,12 +191,12 @@ function Running({ live }: { live: LiveInfo }) {
           <>
             {seat.admin && (
               <Button kind="line" onClick={() => void resetDemo()}>
-                <RotateCcw aria-hidden />
+                <Reset />
                 Reset for everyone
               </Button>
             )}
             <Button kind="quiet" onClick={() => void leave()}>
-              <LogOut aria-hidden />
+              <SignOut />
               Leave
             </Button>
           </>
@@ -213,24 +213,24 @@ function Running({ live }: { live: LiveInfo }) {
           "You are a buyer. Join a pool and watch the count go up on the host’s screen."
         )}
       </PageHead>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-y border-edge py-3">
+      <div className="panel flex flex-wrap items-center gap-x-8 gap-y-1.5 px-5 py-3.5 sm:px-6">
         <p>
           <span className="num text-xl font-bold">{formatNum(people)}</span> {people === 1 ? "person" : "people"} here
         </p>
         <LinkStatus />
-        <p className="text-sm text-soft">Deleted 24 hours after it was opened</p>
+        <p className="text-[0.9375rem] text-soft">Deleted 24 hours after it was opened</p>
       </div>
       {codes ? (
-        <div className="grid gap-x-12 gap-y-10 py-8 sm:grid-cols-2 lg:grid-cols-[20rem_20rem_minmax(0,1fr)]">
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-[19rem_19rem_minmax(0,1fr)]">
           <Invite code={codes.buyer} title="As a buyer">
             Post a demand, join a pool, pay.
           </Invite>
           <Invite code={codes.maker} title="As a manufacturer">
             Bid against the simulated rivals.
           </Invite>
-          <div className="sm:max-lg:col-span-2">
+          <div className="px-1 sm:max-lg:col-span-2 lg:py-5 lg:pl-5">
             <h2 className="display-3">Try this</h2>
-            <ol className="mt-3 list-decimal space-y-2.5 pl-5 text-[0.9375rem] marker:text-soft">
+            <ol className="mt-3 list-decimal space-y-2.5 pl-5 marker:font-semibold">
               <li>Open the hoodie order on this screen.</li>
               <li>On a phone, join as a manufacturer and bid ₹600 with 12-day delivery.</li>
               <li>The bid takes first place here, and nobody pressed refresh.</li>
@@ -246,7 +246,7 @@ function Running({ live }: { live: LiveInfo }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2.5 py-8">
+        <div className="mt-6 flex flex-wrap gap-2.5">
           <ButtonLink to={seat.maker ? "/maker" : "/pools/vit-hoodie"} size="lg">
             {seat.maker ? "Place a bid" : "Open the hoodie order"}
           </ButtonLink>
@@ -288,12 +288,15 @@ export default function Live() {
         Start a shared session and people can join it by scanning a code. A bid placed on a phone moves the ranking on
         this screen.
       </PageHead>
-      <div className="grid gap-x-16 gap-y-10 border-t border-edge py-8 md:grid-cols-2">
-        <section aria-labelledby="host">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
+        <section aria-labelledby="host" className="panel p-5 sm:p-8">
+          <span className="mb-5 grid size-16 place-items-center rounded-full bg-tint text-[2.1rem]">
+            <QrCode />
+          </span>
           <h2 id="host" className="display-3">
             Host a session
           </h2>
-          <ul className="mb-5 mt-3 max-w-[52ch] list-disc space-y-1.5 pl-5 text-[0.9375rem] text-soft">
+          <ul className="mb-6 mt-3 max-w-[52ch] list-disc space-y-1.5 pl-5 text-soft marker:text-edge">
             <li>It is a separate copy of the demo. The one on this device stays as it is.</li>
             <li>People join as guests. We ask for no name, email or phone number.</li>
             <li>It is deleted after 24 hours, with everything in it.</li>
@@ -311,7 +314,10 @@ export default function Live() {
             </div>
           )}
         </section>
-        <section aria-labelledby="code">
+        <section aria-labelledby="code" className="panel p-5 sm:p-8">
+          <span className="mb-5 grid size-16 place-items-center rounded-full bg-tint text-[2.1rem]">
+            <Phone />
+          </span>
           <h2 id="code" className="display-3 mb-4">
             Join with a code
           </h2>
