@@ -10,10 +10,12 @@ export const curve = (name: "out" | "spring") =>
 
 let running = false,
   returning = false;
-/** The start page arrives as finished HTML. Call this once the app has taken it over. */
+/** The start page arrives as finished HTML. Call this once the app has taken it over, or at once when there was none. */
 export const appRuns = () => {
   running = true;
 };
+/** Somebody may be reading it already: it was on the screen, or above it, before the app ran. */
+const inUse = (el: Element) => !running && el.getBoundingClientRect().top < innerHeight;
 // Back and Forward show a page the way it was left. Heard before the router hears it.
 if (typeof addEventListener === "function")
   addEventListener("popstate", () => {
@@ -53,8 +55,7 @@ const forget = (el: Element) => {
  * JavaScript or when less movement is wanted, and what was already painted stays as it is.
  */
 export function whenSeen(el: HTMLElement | null) {
-  if (!el || returning || still()) return;
-  if (!running && el.getBoundingClientRect().top < innerHeight) return;
+  if (!el || returning || still() || inUse(el)) return;
   el.dataset.in = "wait";
   const show = () => {
     el.dataset.in = "yes";
@@ -75,7 +76,7 @@ export function whenSeen(el: HTMLElement | null) {
 
 /** A ref for a text box: the first time it is seen, its example is written out the way somebody would type it. */
 export function typeOut(el: HTMLInputElement | null) {
-  if (!el || returning || still()) return;
+  if (!el || returning || still() || inUse(el)) return;
   const all = el.placeholder;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const write = (n: number) => {

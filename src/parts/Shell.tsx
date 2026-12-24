@@ -28,7 +28,6 @@ import { paintBrowserBar, useTheme } from "@/lib/theme";
 import { useScrollMemory } from "@/lib/useScrollMemory";
 import { resumeSession, useSession } from "@/live/session";
 import { LiveBadge } from "./live";
-import { appRuns } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** A message bubble in the shape of a D. */
@@ -137,7 +136,6 @@ export function Shell() {
   }, [role]);
   useEffect(() => store.onNotice((n) => toast[n.kind](n.title, n.body)), []);
   useEffect(() => {
-    appRuns();
     void resumeSession();
     const t = setTimeout(() => setSettled(true), 1500);
     return () => clearTimeout(t);

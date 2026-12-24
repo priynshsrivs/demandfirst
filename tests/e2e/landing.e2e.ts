@@ -89,7 +89,10 @@ test("the scroll story runs forward and back without taking over scrolling", asy
     [5.9, "₹640.50"],
   ] as const) {
     await to(t);
-    await page.waitForTimeout(450);
+    // The picture follows the scroll position frame by frame, so a slow machine needs more time but not more frames.
+    await page.evaluate(async () => {
+      for (let i = 0; i < 45; i++) await new Promise((r) => requestAnimationFrame(r));
+    });
     if (t < 4) seen.add(await picture());
     if (words) await expect(stage).toContainText(words);
   }

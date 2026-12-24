@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, readThrough, settled, test } from "./app";
+import { expect, readThrough, settled, takenOver, test } from "./app";
 
 const PAGES = [
   "/",
@@ -85,6 +85,31 @@ test("on paper nothing is missing", async ({ app, page }) => {
     .locator('[data-in="wait"]')
     .evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== "1").length);
   expect(hidden).toBe(0);
+});
+
+test("what somebody is reading stays put when the app takes over", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/assets\/[^/]+\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  // Scrolled down on a slow connection, or reloaded halfway: the page is there, the script is not.
+  await page.goto("", { waitUntil: "commit" });
+  await page.getByRole("heading", { name: "We tested it against plain keyword search." }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const w = window as unknown as { touched: string[] };
+    w.touched = [];
+    new MutationObserver((all) => {
+      for (const { target } of all) {
+        const { top, bottom } = (target as Element).getBoundingClientRect();
+        if (top < innerHeight && bottom > 0) w.touched.push(target.textContent!.slice(0, 40));
+      }
+    }).observe(document, { subtree: true, attributeFilter: ["data-in"] });
+  });
+  release();
+  await takenOver(page);
+  expect(await page.evaluate(() => (window as unknown as { touched: string[] }).touched)).toEqual([]);
 });
 
 test("Back shows a page the way it was left, without playing it again", async ({ app, page }) => {

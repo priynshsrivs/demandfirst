@@ -30,12 +30,25 @@ export const test = base.extend<{ problems: string[]; app: App }>({
 });
 export { expect };
 
+/** The start page is finished HTML, there to read before the app has taken it over. Once it has, parts further down wait to be seen, unless less movement is wanted. */
+export const takenOver = (page: Page) =>
+  expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => !!document.querySelector('[data-in="wait"]') || matchMedia("(prefers-reduced-motion: reduce)").matches,
+        ),
+      { message: "the app has taken over the start page", timeout: 20_000 },
+    )
+    .toBe(true);
+
 export class App {
   constructor(readonly page: Page) {}
   /** Open a screen by its address, as a visitor with no saved state unless told otherwise. */
   async open(path: string) {
     await this.page.goto(`#${path}`);
     await this.page.getByRole("heading", { level: 1 }).first().waitFor();
+    if (path === "/") await takenOver(this.page);
   }
   get narrow() {
     return this.page.viewportSize()!.width < 1024;
@@ -122,18 +135,27 @@ export const readThrough = (page: Page) =>
 /** Wait until nothing is moving, so contrast and position are the final ones. What moves with the scroll position is at rest when the page is. */
 export const settled = async (page: Page) => {
   await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r)),
+      moving = () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              a.timeline === document.timeline &&
+              a.effect?.getComputedTiming().iterations !== Infinity,
+          );
     await document.fonts.ready;
     for (let i = 0; i < 40; i++) {
-      const busy = document
-        .getAnimations()
-        .filter(
-          (a) =>
-            a.playState === "running" &&
-            a.timeline === document.timeline &&
-            a.effect?.getComputedTiming().iterations !== Infinity,
-        );
-      if (!busy.length) return;
-      await Promise.race([Promise.allSettled(busy.map((a) => a.finished)), new Promise((r) => setTimeout(r, 250))]);
+      const busy = moving();
+      if (busy.length) {
+        await Promise.race([Promise.allSettled(busy.map((a) => a.finished)), new Promise((r) => setTimeout(r, 250))]);
+        continue;
+      }
+      // WebKit reports the opacity of the last frame it drew, so the end of a fade has to be drawn before it is measured.
+      await frame();
+      await frame();
+      if (!moving().length) return;
     }
   });
 };

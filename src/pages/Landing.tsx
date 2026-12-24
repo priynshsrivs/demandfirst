@@ -12,7 +12,7 @@ import story from "@/data/story.json";
 import { Garment } from "@/landing/art";
 import { Story } from "@/landing/Story";
 import { F1Chart } from "@/parts/F1Chart";
-import { still, typeOut, whenSeen } from "@/lib/motion";
+import { appRuns, still, typeOut, whenSeen } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/Button";
 import { ArrowRight, People, Play } from "@/ui/icons";
@@ -400,6 +400,7 @@ function useHeadStart() {
 }
 
 export default function Landing() {
+  useEffect(appRuns, []);
   useHeadStart();
   return (
     <>

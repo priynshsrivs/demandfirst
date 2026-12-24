@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App";
+import { appRuns } from "./lib/motion";
 import "./index.css";
 import "./motion.css";
 
@@ -24,6 +25,7 @@ if (html.classList.contains("framed")) {
   hydrateRoot(root, app); // the landing page is already in the HTML
 } else {
   root.replaceChildren();
+  appRuns();
   createRoot(root).render(app);
 }
 html.classList.remove("away");
