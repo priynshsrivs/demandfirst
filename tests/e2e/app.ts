@@ -46,9 +46,9 @@ export class App {
   constructor(readonly page: Page) {}
   /** Open a screen by its address, as a visitor with no saved state unless told otherwise. */
   async open(path: string) {
-    await this.page.goto(`#${path}`);
+    const loaded = await this.page.goto(`#${path}`); // nothing is loaded when the app is open already
     await this.page.getByRole("heading", { level: 1 }).first().waitFor();
-    if (path === "/") await takenOver(this.page);
+    if (loaded && path === "/") await takenOver(this.page);
   }
   get narrow() {
     return this.page.viewportSize()!.width < 1024;
