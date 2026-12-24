@@ -26,13 +26,14 @@ self.addEventListener("activate", (e) =>
   ),
 );
 
-/** Pages come from the network while it answers, so a new release shows at once. */
+/** Pages come from the network while it answers, so a new release shows at once.
+ *  "no-cache" asks the server every time: GitHub Pages lets the browser reuse a page for ten minutes. */
 async function page(request) {
   const saved = await (await caches.open(CACHE)).match("./");
   if (!saved) return fetch(request);
   try {
     const res = await Promise.race([
-      fetch(request),
+      fetch(request, { cache: "no-cache" }),
       new Promise((_, no) => {
         setTimeout(no, 2500);
       }),
