@@ -54,7 +54,7 @@ export function LiveBadge() {
   return (
     <Link
       to="/live"
-      className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-3.5 text-[0.9375rem] font-semibold shadow-card hover:bg-tint"
+      className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-3 text-[0.9375rem] font-semibold shadow-card hover:bg-tint sm:px-3.5"
     >
       <span aria-hidden className={cn("size-2.5 rounded-full", LINK[s.link].tone)} />
       Live<span className="sr-only"> session. {LINK[s.link].text}.</span>

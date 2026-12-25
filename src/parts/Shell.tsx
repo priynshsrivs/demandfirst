@@ -175,7 +175,7 @@ export function Shell() {
                 to={p.to}
                 className={({ isActive }) =>
                   cn(
-                    "relative isolate flex h-11 items-center whitespace-nowrap rounded-full px-2.5 text-base font-medium text-soft hover:text-ink xl:px-4",
+                    "relative isolate flex h-11 items-center whitespace-nowrap rounded-full px-2.5 text-base font-medium text-soft hover:text-ink xl:px-3.5",
                     isActive && "font-semibold text-ink",
                   )
                 }
@@ -183,7 +183,7 @@ export function Shell() {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <Pill group="pages" className="inset-x-2.5 bottom-0.5 top-auto h-1 bg-accent xl:inset-x-4" />
+                      <Pill group="pages" className="inset-x-2.5 bottom-0.5 top-auto h-1 bg-accent xl:inset-x-3.5" />
                     )}
                     {p.label}
                   </>
@@ -199,7 +199,7 @@ export function Shell() {
                   to={r.to}
                   className={({ isActive }) =>
                     cn(
-                      "relative isolate flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-semibold transition-colors xl:px-3.5",
+                      "relative isolate flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[0.9375rem] font-semibold transition-colors xl:px-3.5",
                       isActive ? "text-on-strong dark:[--duo:#fff]" : "text-soft hover:text-ink",
                     )
                   }
@@ -216,7 +216,7 @@ export function Shell() {
             </nav>
             <LiveBadge />
             <DemoButton className={shared ? "max-md:hidden lg:max-[71rem]:hidden" : "max-xs:hidden"} />
-            <span className="max-lg:hidden">
+            <span className="-mr-2 max-lg:hidden">
               <ThemeButton />
             </span>
             <button
