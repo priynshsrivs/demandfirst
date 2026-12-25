@@ -149,11 +149,14 @@ test("the whole landing page reads without JavaScript", async ({ browser, baseUR
 test("Back returns to the place you left", async ({ app, page }) => {
   await app.open("/");
   const link = page.getByRole("link", { name: "See every result, and the mistakes" });
-  await link.scrollIntoViewIfNeeded();
-  const y = await page.evaluate(() => scrollY);
-  expect(y).toBeGreaterThan(1500);
+  // Noted at the click itself: in a busy browser the test may scroll a little more before it clicks.
+  await page.evaluate(() =>
+    addEventListener("click", () => (document.documentElement.dataset.left = String(scrollY)), { capture: true }),
+  );
   await link.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Is the AI really needed/);
+  const y = Number(await page.evaluate(() => document.documentElement.dataset.left));
+  expect(y).toBeGreaterThan(1500);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.evaluate(() => scrollTo(0, 700));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(700);
