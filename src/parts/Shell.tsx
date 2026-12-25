@@ -113,7 +113,7 @@ export function Shell() {
   const { pathname } = useLocation();
   const mode = useMode();
   const touring = useTourActive();
-  const session = useSession();
+  const shared = useSession().kind === "on"; // its badge needs room in the top bar, so something else makes way
   const { dark } = useTheme();
   const first = useRef(true);
   const role = ROLES.find((r) => pathname.startsWith(r.to)),
@@ -159,7 +159,14 @@ export function Shell() {
         <div className="sheet-w flex h-16 items-center gap-3">
           <Link to="/" aria-label="DemandFirst, home" data-egg="logo" className="flex items-center gap-2.5">
             <Mark />
-            <span className="font-display text-[1.25rem] font-bold leading-none tracking-[-0.035em]">DemandFirst</span>
+            <span
+              className={cn(
+                "font-display text-[1.25rem] font-bold leading-none tracking-[-0.035em]",
+                shared && "max-[22.5rem]:hidden",
+              )}
+            >
+              DemandFirst
+            </span>
           </Link>
           <nav aria-label="Pages" className="hidden items-center lg:flex xl:ml-4">
             {PAGES.map((p) => (
@@ -168,7 +175,7 @@ export function Shell() {
                 to={p.to}
                 className={({ isActive }) =>
                   cn(
-                    "relative isolate flex h-11 items-center rounded-full px-3 text-base font-medium text-soft hover:text-ink xl:px-4",
+                    "relative isolate flex h-11 items-center whitespace-nowrap rounded-full px-2.5 text-base font-medium text-soft hover:text-ink xl:px-4",
                     isActive && "font-semibold text-ink",
                   )
                 }
@@ -176,7 +183,7 @@ export function Shell() {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <Pill group="pages" className="inset-x-3 bottom-0.5 top-auto h-1 bg-accent xl:inset-x-4" />
+                      <Pill group="pages" className="inset-x-2.5 bottom-0.5 top-auto h-1 bg-accent xl:inset-x-4" />
                     )}
                     {p.label}
                   </>
@@ -208,7 +215,7 @@ export function Shell() {
               ))}
             </nav>
             <LiveBadge />
-            <DemoButton className={session.kind === "on" ? "max-md:hidden" : "max-xs:hidden"} />
+            <DemoButton className={shared ? "max-md:hidden lg:max-[71rem]:hidden" : "max-xs:hidden"} />
             <span className="max-lg:hidden">
               <ThemeButton />
             </span>
