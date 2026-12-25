@@ -62,7 +62,9 @@ export function Section({
     >
       <h2 className="display-3">{title}</h2>
       {note && <div className="mt-1.5 max-w-[68ch] text-soft">{note}</div>}
-      <div className={cn("mt-4 min-w-0 md:mt-5", bare ? "cascade" : "panel p-4 xs:p-5 sm:p-7")}>{children}</div>
+      <div className={cn("mt-4 min-w-0 md:mt-5", bare ? "cascade" : "panel p-4 max-[22.5rem]:p-3 xs:p-5 sm:p-7")}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -158,7 +160,7 @@ export function Figure({ value, children, className }: { value: ReactNode; child
   return (
     <div className={cn("flex flex-col-reverse justify-end", className)}>
       <dt className="mt-1 text-[0.9375rem] leading-snug text-soft">{children}</dt>
-      <dd className="num text-[1.5rem] font-bold leading-none">
+      <dd className="num text-[1.5rem] font-bold leading-none max-[22.5rem]:text-[1.25rem]">
         {typeof value === "string" ? <Tally>{value}</Tally> : value}
       </dd>
     </div>

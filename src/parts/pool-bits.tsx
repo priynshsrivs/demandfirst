@@ -34,7 +34,7 @@ export function PoolCard({ pool, wide }: { pool: Pool; wide?: boolean }) {
       className={cn(
         "panel group relative grid content-start gap-4 p-3.5 transition-transform duration-200 hover:-translate-y-0.5 sm:p-4",
         wide
-          ? "sm:col-span-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:items-center sm:gap-7"
+          ? "sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] sm:items-center sm:gap-7 md:col-span-2"
           : "xs:grid-cols-[8.5rem_minmax(0,1fr)] xs:items-center lg:grid-cols-[11rem_minmax(0,1fr)]",
       )}
     >

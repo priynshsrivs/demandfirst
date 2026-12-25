@@ -232,18 +232,23 @@ function Lab() {
                 <th scope="col" className="r w-20">
                   Messages
                 </th>
-                <th scope="col" className="w-32 pl-4!">
+                <th scope="col" className="w-32 pl-4! max-xs:hidden">
                   Product read
                 </th>
-                <th scope="col">An example from the group</th>
+                <th scope="col" className="max-xs:pl-4!">
+                  An example from the group
+                </th>
               </tr>
             </thead>
             <tbody>
               {big.slice(0, 10).map((c) => (
                 <tr key={c.ids[0]}>
                   <td className="r num text-lg">{formatNum(c.ids.length)}</td>
-                  <td className="pl-4!">{c.product ?? "mixed"}</td>
-                  <td className="text-soft">{state.texts?.[c.example]}</td>
+                  <td className="pl-4! max-xs:hidden">{c.product ?? "mixed"}</td>
+                  <td className="text-soft max-xs:pl-4!">
+                    <span className="block text-ink xs:hidden">{c.product ?? "mixed"}</span>
+                    {state.texts?.[c.example]}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -270,7 +275,7 @@ function Total({ icon: Picture, value, children }: { icon: Icon; value: string; 
         </span>
         {children}
       </dt>
-      <dd className="text-[1.6rem] font-bold leading-tight">
+      <dd className="text-[clamp(1.15rem,5.9vw,1.6rem)] font-bold leading-tight">
         <Tally>{value}</Tally>
       </dd>
     </div>

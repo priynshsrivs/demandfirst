@@ -16,7 +16,7 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
   const body = useFlip<HTMLTableSectionElement>(ranked.map((r) => `${r.maker.id}${r.quote.price}`).join());
   const total = unitsOf(pool);
   return (
-    <table className="sheet-table">
+    <table className="sheet-table snug">
       <caption className="sr-only">Bids for {pool.title}, best ranked first</caption>
       <thead>
         <tr>
@@ -76,8 +76,8 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
                   {formatINR(r.quote.price)}
                 </Tally>
                 {first !== undefined && first > r.quote.price && (
-                  <span className="flex items-center justify-end gap-1 text-sm text-soft">
-                    <ArrowDown className="size-3" />
+                  <span className="flex flex-wrap items-center justify-end gap-x-1 text-sm text-soft">
+                    <ArrowDown className="size-3 max-[22.5rem]:hidden" />
                     <span className="sr-only">down </span>from <span className="num">{formatINR(first)}</span>
                   </span>
                 )}
@@ -90,7 +90,7 @@ export function BidTable({ pool, mine, extra }: { pool: Pool; mine?: string; ext
                   {total < pool.target
                     ? `of ${formatNum(total)}`
                     : kept < pool.target
-                      ? "too few to win"
+                      ? "too\u00a0few to win"
                       : `of ${formatNum(total)}`}
                 </span>
               </td>

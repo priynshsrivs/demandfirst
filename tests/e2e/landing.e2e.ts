@@ -1,4 +1,4 @@
-import { expect, settled, sideways, test } from "./app";
+import { expect, fits, settled, test } from "./app";
 
 test("the first box takes your words to the buyer page", async ({ app, page }) => {
   await app.open("/");
@@ -127,7 +127,7 @@ test("with reduced motion, every scene has a still picture instead", async ({ ap
       })
       .toBe(wide ? "beside" : "below");
   }
-  expect(await sideways(page)).toBe(0);
+  await fits(page);
 });
 
 test("the whole landing page reads without JavaScript", async ({ browser, baseURL, colorScheme, viewport }) => {

@@ -76,7 +76,7 @@ function Guide({ pool }: { pool: Pool }) {
     );
   const g = pool.guide;
   return (
-    <table className="sheet-table">
+    <table className="sheet-table snug">
       <caption className="sr-only">Guide price by order size</caption>
       <thead>
         <tr>
@@ -96,9 +96,9 @@ function Guide({ pool }: { pool: Pool }) {
         {g.at.map((n) => (
           <tr key={n}>
             <td className="num text-lg">{formatNum(n)}</td>
-            <td className="r num text-lg text-soft">{formatINR(Math.round(g.setup / n))}</td>
-            <td className="r num text-lg">{formatINR(guidePrice(g, n))}</td>
-            <td className="r num text-lg">{formatINR(allIn(guidePrice(g, n)))}</td>
+            <td className="r num text-lg text-soft max-[22.5rem]:text-base">{formatINR(Math.round(g.setup / n))}</td>
+            <td className="r num text-lg max-[22.5rem]:text-base">{formatINR(guidePrice(g, n))}</td>
+            <td className="r num text-lg max-[22.5rem]:text-base">{formatINR(allIn(guidePrice(g, n)))}</td>
           </tr>
         ))}
       </tbody>

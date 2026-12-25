@@ -1,4 +1,4 @@
-import { expect, test } from "./app";
+import { expect, fits, settled, test } from "./app";
 
 test("accept the winning bid and see every number follow from it", async ({ app, page }) => {
   await app.open("/admin");
@@ -22,7 +22,27 @@ test("accept the winning bid and see every number follow from it", async ({ app,
   );
   await app.open("/pools/vit-hoodie");
   await expect(app.bids().first()).toContainText("Accepted.");
+  await fits(page);
   await expect(page.getByRole("button", { name: "Join this pool" })).toHaveCount(0);
+});
+
+test("a total that jumps as it changes never pushes a small phone sideways", async ({ app, page }) => {
+  test.skip(page.viewportSize()!.width > 500, "only a phone is narrow enough");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await app.joinHoodie();
+  // For a moment the new number is a third larger, so every frame is measured.
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    (function look(most: number) {
+      root.dataset.most = String(Math.max(most, root.scrollWidth - root.clientWidth));
+      requestAnimationFrame(() => look(Number(root.dataset.most)));
+    })(0);
+  });
+  await app.award();
+  await expect(page.getByText("₹15,280.50")).toBeVisible(); // 501 buyers: the longest number so far
+  await settled(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.most)).toBe("0");
+  await fits(page);
 });
 
 test("a pool below its target has nothing to accept", async ({ app }) => {
@@ -55,6 +75,7 @@ test("regroup every message with the real model", async ({ app, page }) => {
   await expect(page.getByText(/1,735 messages became/)).toBeVisible({ timeout: 75_000 });
   const groups = page.getByRole("table", { name: "Groups found, largest first" });
   for (const product of ["notebook", "hoodie", "bottle"]) await expect(groups).toContainText(product);
+  await fits(page);
   await page.getByLabel(/Threshold/).fill("0.4");
   await expect(page.getByText("0.40", { exact: true })).toBeVisible();
 });

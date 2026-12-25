@@ -48,7 +48,7 @@ export default function Pools() {
         ]}
       />
       {shown.length ? (
-        <ul key={filter} ref={whenSeen} className="part mt-5 grid gap-4 sm:grid-cols-2 lg:gap-5">
+        <ul key={filter} ref={whenSeen} className="part mt-5 grid gap-4 md:grid-cols-2 lg:gap-5">
           {shown.map((p, i) => (
             <PoolCard key={p.id} pool={p} wide={i === 0} />
           ))}

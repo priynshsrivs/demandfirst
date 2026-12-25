@@ -83,7 +83,7 @@ export function Pin({ name, cost, at, left, className }: (typeof PINS)[number] &
       <span className="absolute -left-2 -top-2 size-4 rounded-full border-[3px] border-white bg-accent" />
       <span
         className={cn(
-          "absolute flex -translate-y-1/2 items-baseline gap-2 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[0.9375rem] font-semibold leading-none text-on-accent shadow-lift max-sm:px-2.5 max-sm:py-1.5 max-sm:text-[0.8125rem]",
+          "absolute flex -translate-y-1/2 items-baseline gap-2 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[0.9375rem] font-semibold leading-none text-on-accent shadow-lift max-sm:px-2.5 max-sm:py-1.5 max-sm:text-[0.8125rem] max-[24rem]:flex-col max-[24rem]:gap-1 max-[24rem]:rounded-xl",
           left ? "right-4" : "left-4",
         )}
       >

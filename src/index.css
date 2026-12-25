@@ -413,6 +413,15 @@
   .sheet-table .r {
     text-align: right;
   }
+  /* For many columns: on the smallest phones the width goes to words, not to gaps. */
+  @media (max-width: 22.49rem) {
+    .sheet-table.snug :is(th, td):not(:last-child) {
+      padding-right: 0.5rem;
+    }
+    .sheet-table.snug thead th {
+      font-size: 0.8125rem;
+    }
+  }
 
   /* Progress toward a target. What goes past the target turns marigold. */
   .tape {

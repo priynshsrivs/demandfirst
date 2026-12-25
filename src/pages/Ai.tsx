@@ -171,7 +171,7 @@ function Scores() {
   return (
     <div className="grid gap-x-14 gap-y-9 lg:grid-cols-2">
       {groups.map(([title, part, measures]) => (
-        <table key={part} className="sheet-table h-fit">
+        <table key={part} className="sheet-table snug h-fit">
           <caption className="pb-2 text-left font-semibold">{title}</caption>
           <thead>
             <tr>
@@ -244,16 +244,16 @@ export default function Ai() {
         </p>
       </Section>
       <Section title="Where each one wins" note="Correct answers out of the messages of that kind.">
-        <table className="sheet-table">
+        <table className="sheet-table snug">
           <caption className="sr-only">Correct answers by kind of message</caption>
           <thead>
             <tr>
               <th scope="col">Kind of message</th>
-              <th scope="col" className="r">
+              <th scope="col" className="r max-xs:hidden">
                 Of
               </th>
               {METHODS.map((m) => (
-                <th key={m.id} scope="col" className="r">
+                <th key={m.id} scope="col" className="r max-xs:w-[22%]">
                   {m.short}
                 </th>
               ))}
@@ -265,8 +265,11 @@ export default function Ai() {
                 best = Math.max(...s.map((x) => x.correct));
               return (
                 <tr key={k}>
-                  <td>{name}</td>
-                  <td className="r num text-lg text-soft">{s[0].n}</td>
+                  <td>
+                    {name}
+                    <span className="block text-sm text-soft xs:hidden">of {s[0].n}</span>
+                  </td>
+                  <td className="r num text-lg text-soft max-xs:hidden">{s[0].n}</td>
                   {s.map((x, i) => (
                     <td key={i} className={cn("r num text-lg", x.correct !== best && "text-soft")}>
                       <span

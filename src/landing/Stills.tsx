@@ -110,7 +110,7 @@ function Book() {
         <thead>
           <tr>
             <th scope="col">Bid</th>
-            <th scope="col" className="r">
+            <th scope="col" className="r max-xs:hidden">
               Buyer pays
             </th>
             <th scope="col" className="r">
@@ -127,7 +127,7 @@ function Book() {
             return (
               <tr key={b}>
                 <td className="num text-lg">{formatINR(b)}</td>
-                <td className="r num text-lg">{formatINR(allIn(b))}</td>
+                <td className="r num text-lg max-xs:hidden">{formatINR(allIn(b))}</td>
                 <td className="r num text-lg">{stay}</td>
                 <td className={cn("pl-6!", b === 610 && "font-semibold text-good")}>
                   {b === 610 ? "Accepted" : stay < 400 ? "Too few for a target of 400" : "Outbid"}

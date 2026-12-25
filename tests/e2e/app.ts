@@ -115,6 +115,41 @@ export class App {
 /** The place where the page itself scrolls, never sideways. */
 export const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** What is too wide: a page or dialog that scrolls sideways, a table that runs past its sheet, a label that is cut off. */
+const tooWide = (page: Page) =>
+  page.evaluate(() => {
+    const found = new Set<string>(),
+      root = document.documentElement,
+      box = (e: Element) => e.getBoundingClientRect(),
+      seen = (e: Element | null) => !e || box(e).height > 2, // a heading row only for screen readers is one pixel high
+      name = (e: Element | null) => e?.textContent?.trim().slice(0, 40);
+    for (const e of [root, ...document.querySelectorAll("dialog[open]")])
+      if (e.scrollWidth > e.clientWidth)
+        found.add(`the ${e === root ? "page" : "dialog"} scrolls sideways by ${e.scrollWidth - e.clientWidth} px`);
+    for (const cell of document.querySelectorAll("th, td")) {
+      const table = cell.closest("table")!,
+        sheet = table.parentElement!,
+        end = box(sheet).right - parseFloat(getComputedStyle(sheet).paddingRight);
+      if (seen(cell) && seen(cell.closest("thead")) && box(cell).right > end + 1)
+        found.add(`the table "${name(table.caption)}" runs past its sheet`);
+    }
+    for (const label of document.querySelectorAll("[data-pin] > :last-child, .panel .chip")) {
+      const { left, right } = box(label),
+        sheet = label.closest(".panel"),
+        [from, to] = sheet ? [box(sheet).left, box(sheet).right] : [0, root.clientWidth];
+      if (left < from || right > to) found.add(`the label "${name(label)}" is cut off`);
+    }
+    return [...found];
+  });
+/** Everything fits, in this window and in the narrowest of its kind: phone, tablet, laptop. A laptop at 400% zoom is 320 pixels wide too. */
+export async function fits(page: Page) {
+  const size = page.viewportSize()!;
+  for (const width of [size.width, size.width < 640 ? 320 : size.width < 1024 ? 640 : 1024]) {
+    await page.setViewportSize({ ...size, width });
+    await expect.poll(() => tooWide(page), { message: `${width} pixels wide`, timeout: 4_000 }).toEqual([]);
+  }
+  await page.setViewportSize(size);
+}
 /** Scroll down the way a reader does, until every part of the page that waits to be seen has come in. Then back to the top. */
 export const readThrough = (page: Page) =>
   page.evaluate(async () => {

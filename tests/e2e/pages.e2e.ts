@@ -1,4 +1,4 @@
-import { audit, expect, readThrough, settled, sideways, test } from "./app";
+import { audit, expect, fits, readThrough, settled, test } from "./app";
 
 const PAGES: [path: string, heading: RegExp][] = [
   ["/", /Find buyers, then manufacture/],
@@ -30,7 +30,7 @@ for (const [path, heading] of PAGES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await readThrough(page);
-    expect(await sideways(page), "the page scrolls sideways").toBe(0);
+    await fits(page);
     expect(await audit(page)).toEqual([]);
 
     const text = await page.locator("body").innerText();
@@ -56,9 +56,11 @@ test("dialogs and results are accessible too", async ({ app, page }) => {
   await page.getByRole("button", { name: "Bid on VIT custom batch hoodie" }).click();
   await app.dialog("Place a bid").getByText("Show who stays at each price").click();
   expect(await audit(page)).toEqual([]);
+  await fits(page);
   await app.open("/admin");
   await page.getByRole("button", { name: /^Accept ₹610/ }).click();
   expect(await audit(page)).toEqual([]);
+  await fits(page);
   await page.keyboard.press("Escape");
   await app.open("/pools/vit-hoodie");
   await page.getByRole("button", { name: "Join this pool" }).click();
@@ -68,6 +70,7 @@ test("dialogs and results are accessible too", async ({ app, page }) => {
     .click();
   await expect(app.dialog(/^Join: /)).toContainText("Choose a size.");
   expect(await audit(page)).toEqual([]);
+  await fits(page);
   await app
     .dialog(/^Join: /)
     .getByLabel("Size")
@@ -80,6 +83,7 @@ test("dialogs and results are accessible too", async ({ app, page }) => {
   await app.dialog("Confirm it is really you").getByRole("button", { name: "Send code" }).click();
   await expect(app.dialog("Confirm it is really you").getByRole("status")).toBeVisible();
   expect(await audit(page)).toEqual([]);
+  await fits(page);
 });
 
 test("matching results are accessible", async ({ app, page }) => {
@@ -90,7 +94,7 @@ test("matching results are accessible", async ({ app, page }) => {
   await expect(page.getByText("Goes to the VIT custom batch hoodie pool.")).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText(/^If /).first()).toBeVisible();
   expect(await audit(page)).toEqual([]);
-  expect(await sideways(page)).toBe(0);
+  await fits(page);
 });
 
 test("a match that differs from the message is accessible, with its size question open", async ({ app, page }) => {
@@ -100,7 +104,7 @@ test("a match that differs from the message is accessible, with its size questio
   await match.getByRole("button", { name: "Join with 1 hoodie" }).click();
   await expect(match).toContainText("Choose a size.");
   expect(await audit(page)).toEqual([]);
-  expect(await sideways(page)).toBe(0);
+  await fits(page);
 });
 
 test("the order page says what people asked for, and every counted buyer is in it once", async ({ app, page }) => {
