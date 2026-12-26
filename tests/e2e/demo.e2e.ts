@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { stepsFor } from "../../src/demo/steps.ts";
+import { moves, record } from "../moves";
 import { expect, sideways, test } from "./app";
 
 /** What the audience has to see at each step, besides the caption. */
@@ -46,6 +47,10 @@ async function showing(page: Page, length: "full" | "short", index: number) {
     .toBe("in view");
 }
 const next = (page: Page) => demo(page).getByRole("button", { name: "Next" }).click();
+test.beforeEach(({ page }) => page.addInitScript(record));
+test.afterEach(async ({ page }, { status, expectedStatus }) => {
+  if (status !== expectedStatus) console.log(`What moved the page:\n  ${await page.evaluate(moves).catch(String)}`);
+});
 
 test("the full demo, twice in a row, leaves your own data alone", async ({ app, page }) => {
   test.setTimeout(120_000);

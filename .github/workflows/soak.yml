@@ -5,14 +5,22 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: Walk the guided demo, or open pages over and over
+        description: Walk the guided demo, open pages over and over, or repeat browser tests
         type: choice
-        options: [demo, load]
+        options: [demo, load, test]
       browser:
         type: choice
         options: [webkit, chromium, firefox]
       seconds:
         default: "240"
+      test:
+        description: For "test", a part of the test's name
+        default: a refresh, going back
+      project:
+        description: For "test", the browser and screen
+        default: webkit-390-light
+      times:
+        default: "20"
 
 permissions:
   contents: read
@@ -23,16 +31,23 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node scripts/soak.ts "$WHAT" "$BROWSER" 6 "$SECONDS_TO_RUN"
+      - if: inputs.what == 'test'
+        run: npx playwright test tests/e2e/ --project="$PROJECT" --grep="$TEST" --repeat-each="$TIMES" --retries=0 --max-failures=5
+        env:
+          PROJECT: ${{ inputs.project }}
+          TEST: ${{ inputs.test }}
+          TIMES: ${{ inputs.times }}
+      - if: inputs.what != 'test'
+        run: node scripts/soak.ts "$WHAT" "$BROWSER" 6 "$SECONDS_TO_RUN"
         env:
           WHAT: ${{ inputs.what }}
           BROWSER: ${{ inputs.browser }}

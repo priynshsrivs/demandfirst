@@ -5,6 +5,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { chromium, devices, firefox, webkit, type Page } from "@playwright/test";
+import { moves, record } from "../tests/moves.ts";
 
 const [what = "demo", name = "webkit", tabs = "6", seconds = "60"] = process.argv.slice(2);
 const PORT = 4181,
@@ -27,26 +28,6 @@ const reports: string[] = [];
 let visits = 0,
   faults = 0;
 
-/** Writes down everything that moves the page. */
-function record() {
-  const log: string[] = Object.assign(window, { soak: [] as string[] }).soak;
-  const note = (s: string) => log.push(`${Math.round(performance.now())} ms: ${s}, at ${Math.round(scrollY)}`);
-  const real = window.scrollTo.bind(window) as (...a: unknown[]) => void;
-  window.scrollTo = (...a: unknown[]) => {
-    note(`scrollTo ${JSON.stringify(a)}`);
-    real(...a);
-  };
-  addEventListener("scroll", () => note("scroll"), { passive: true });
-  addEventListener("popstate", () => note(`popstate ${location.hash}, restoration ${history.scrollRestoration}`), true);
-  let height = 0;
-  const watch = () => {
-    const now = document.documentElement.scrollHeight;
-    if (now !== height) note(`height ${height} to ${now}`);
-    height = now;
-    requestAnimationFrame(watch);
-  };
-  requestAnimationFrame(watch);
-}
 /** The number of the step whose subject is in view, or where the subject is instead. */
 function inView() {
   const bar = document.querySelector<HTMLElement>(".tour"),
@@ -72,8 +53,7 @@ async function demo(page: Page) {
       await page.waitForTimeout(80);
     }
     faults++;
-    const log = await page.evaluate(() => (window as unknown as { soak: string[] }).soak.slice(-45));
-    reports.push(`After ${after}: ${got}\n  ${log.join("\n  ")}`);
+    reports.push(`After ${after}: ${got}\n  ${await page.evaluate(moves)}`);
   };
   await page.goto(`${BASE}#/pools`);
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -130,6 +110,7 @@ await Promise.all(
   Array.from({ length: Number(tabs) }, async () => {
     while (Date.now() < until) {
       const context = await visitor();
+      await context.tracing.start({ screenshots: true, snapshots: true }); // as in the browser tests
       try {
         await (what === "load" ? load : demo)(await context.newPage());
       } catch (e) {
