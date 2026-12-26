@@ -103,23 +103,10 @@ The lead over keywords is **not** statistically certain on a set this small, and
 
 ## How it is built
 
-```mermaid
-flowchart LR
-  subgraph device["Your device"]
-    ui["Pages<br/>React, TypeScript, Tailwind"]
-    ai["AI worker<br/>tokenizer, MiniLM, scoring"]
-    rules["Rules<br/>one set of pure functions"]
-    disk[("Browser storage")]
-  end
-  subgraph server["Shared session only: Supabase"]
-    act["One function for every action"]
-    db[("Postgres<br/>row level security")]
-    bell(["Private channel<br/>carries a version number"])
-  end
-  ui --> ai
-  ui --> rules --> disk
-  ui -- "scan the code" --> act --> db --> bell --> ui
-```
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/github/architecture-dark.webp">
+  <img src="docs/github/architecture-light.webp" alt="On your device, the pages use an AI worker (tokenizer, MiniLM, scoring) and one set of rules, which writes to browser storage. After a code is scanned, the pages call act() on Supabase. Every action goes through it to Postgres, which has row level security on every table. A private channel then sends a version number back to the pages." width="100%">
+</picture></p>
 
 - **Normal demo:** everything runs on your device. After the first load it works offline.
 - **Shared session:** the same rules, written again in SQL. The browser may ask, only the database decides. A test checks that both versions give the same answers.
