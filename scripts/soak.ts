@@ -14,7 +14,8 @@ const server = spawn(process.execPath, ["scripts/serve.ts", String(PORT), "--hea
   stdio: ["ignore", "pipe", "inherit"],
 });
 await once(server.stdout, "data");
-const browser = await { chromium, firefox, webkit }[name as "webkit"].launch();
+const engines = { chromium, firefox, webkit },
+  browser = await engines[name as keyof typeof engines].launch();
 const visitor = () =>
   browser.newContext({
     ...devices["iPhone 15"],
@@ -143,5 +144,4 @@ await Promise.all(
 await browser.close();
 server.kill();
 console.log(`${name}, ${what}: ${visits} visits, ${faults} faults\n\n${reports.slice(0, 12).join("\n\n")}`);
-process.exitCode = faults ? 1 : 0;
-process.exitCode = faults ? 1 : 0;
+process.exit(faults ? 1 : 0);
