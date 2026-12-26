@@ -1,35 +1,56 @@
-# DemandFirst
+<h1 align="center">
+  <a href="https://priynshsrivs.github.io/demandfirst/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/github/banner-dark.webp">
+    <img src="docs/github/banner-light.webp" alt="DemandFirst. Find buyers, then manufacture." width="100%">
+  </picture></a>
+</h1>
 
-**Don't manufacture and hope people buy. Find buyers, then manufacture.**
+<p align="center"><b>Don't manufacture and hope people buy. Find buyers, then manufacture.</b></p>
+
+<p align="center">
+  <a href="https://priynshsrivs.github.io/demandfirst/"><img src="docs/github/button-demo.png" alt="Open the live demo" height="52"></a>
+  <a href="https://priynshsrivs.github.io/demandfirst/#/ai"><img src="docs/github/button-ai.png" alt="Try to fool the AI" height="52"></a>
+  <a href="https://priynshsrivs.github.io/demandfirst/#/live"><img src="docs/github/button-phone.png" alt="Bid from your phone" height="52"></a>
+</p>
+
+<p align="center">
+  <a href="docs/EVALUATION.md">Is the AI needed?</a> ·
+  <a href="docs/JUDGE_QA.md">Twenty hard questions</a> ·
+  <a href="docs/SECURITY.md">Security</a> ·
+  <a href="docs/LIMITATIONS.md">Limitations</a> ·
+  <a href="docs/PITCH_OUTLINE.md">Ten slides</a>
+</p>
+
+<p align="center"><a href="https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml"><img src="https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml/badge.svg" alt="Tests in seven browser setups"></a> <a href="https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml"><img src="https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml/badge.svg" alt="Daily attack on the live server"></a></p>
 
 People ask for the same thing in different words and in different places. DemandFirst reads the messages, works out which ones are the same order, and lets factories bid to make it. Buyers pay only after a price is accepted, and only if it is inside their own limit.
 
-**Live: https://priynshsrivs.github.io/demandfirst/**
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/story.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/github/film-dark.webp">
+  <img src="docs/github/film-light.webp" alt="Scattered messages gather into groups by meaning. The hoodie group becomes one order of 500 buyers, factories bid, ₹610 keeps all 500, and each buyer pays ₹640.50." width="100%">
+</picture>
 
-[![Tests in seven browser setups](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/deploy.yml) [![Daily attack on the live server](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml/badge.svg)](https://github.com/priynshsrivs/demandfirst/actions/workflows/live.yml)
+Open the [live site](https://priynshsrivs.github.io/demandfirst/) and press "Run the demo" to see all of it: eleven steps, under three minutes. There is a one-minute version too.
 
-![The landing page: a navy VIT hoodie on marigold, with five of the messages that asked for it and the price they add up to, ₹640.50 each](docs/screenshots/landing.webp)
+## Say it your way. It finds everyone who means the same.
 
-[Is the AI needed? What we measured](docs/EVALUATION.md) · [Twenty hard questions](docs/JUDGE_QA.md) · [Security](docs/SECURITY.md) · [Limitations](docs/LIMITATIONS.md) · [Ten slides](docs/PITCH_OUTLINE.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/match-dark.webp">
+  <img src="docs/screenshots/match.webp" alt="A student's message is matched to the hoodie order with a score of 0.90. 500 people want this too, and the best price so far is ₹640.50." width="100%">
+</picture>
 
-## Three things to try
+1. Simple rules read the product, size, colour and price from the text. The same reading tells a buyer when the order is not what they asked for ("You asked for black. This order is navy."), and gives the factory its size split.
+2. A small language model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns the text into 384 numbers that stand for its meaning.
+3. `score = 0.65 × meaning + 0.30 × same product + 0.05 × shared details`. A different product counts against it. At 0.36 or more, the message joins.
+4. The app shows every part of that sum.
 
-1. **[Open the site](https://priynshsrivs.github.io/demandfirst/) and press "Run the demo".** Eleven steps, under three minutes. There is a one-minute version too.
-2. **[Try to fool the matcher](https://priynshsrivs.github.io/demandfirst/#/ai).** Type any demand. You see where it goes, why, and what would have changed the answer.
-3. **[Share it live](https://priynshsrivs.github.io/demandfirst/#/live).** Start a session, scan the code with a phone, and bid from the phone. The ranking on the laptop moves. Then press "Send all" to attack the server and read its refusals.
+## Factories compete on price
 
-Six more things are hidden on the site. The hoodie on the start page is ticklish.
-
-## What is real, and what is not
-
-| Real | Made up or simulated |
-| --- | --- |
-| The language model and the matching. They run on your device. | Every buyer, factory, message and order |
-| The rules for bidding, ranking and pricing | The rival factories that answer your bid |
-| The shared server, its access rules, and the tests that attack it | Text messages, payments and the ₹49 commitment |
-| The measured AI results | The messages they were measured on. They are synthetic. |
-
-## The order in the demo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/order-dark.webp">
+  <img src="docs/screenshots/order.webp" alt="Who stays at each price. A bid of ₹720 keeps 200 buyers and needs 400. ₹650 keeps 440. ₹610 keeps all 500." width="100%">
+</picture>
 
 500 confirmed buyers want a VIT hoodie. The order needs 400. The highest limit is ₹800. The buyer pays the bid plus our 5%.
 
@@ -41,14 +62,29 @@ Six more things are hidden on the site. The hoodie on the start page is ticklish
 
 Another 17 sign-ups are listed but never counted: 12 were not confirmed and 5 were flagged.
 
-## How a message finds its order
+How a bid wins:
 
-1. Simple rules read the product, size, colour and price from the text. The same reading tells a buyer when the order is not what they asked for ("You asked for black. This order is navy."), and gives the factory its size split.
-2. A small language model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns the text into 384 numbers that stand for its meaning.
-3. `score = 0.65 × meaning + 0.30 × same product + 0.05 × shared details`. A different product counts against it. At 0.36 or more, the message joins.
-4. The app shows every part of that sum.
+- Enough buyers must still be willing to pay it to reach the target.
+- Among those bids, rank decides: 65% price, 20% rating, 15% delivery time.
+- A bid can only go down, and can never go over the ceiling.
+- A person accepts the winner. Buyers whose limit is below the final price are released and owe nothing.
 
-Results on 126 messages the system had never seen:
+One hoodie order brings ₹15,250 in fees. After tax, payment charges, refunds, a reserve and messages, about ₹2,781 is left. You can change every assumption on the [Business page](https://priynshsrivs.github.io/demandfirst/#/pitch).
+
+## Bid from a phone, watch the laptop
+
+![A phone places a bid of ₹600, and the ranking on the laptop moves](docs/screenshots/live.webp)
+
+[Start a shared session](https://priynshsrivs.github.io/demandfirst/#/live), scan the code with a phone, and bid from the phone. Then press "Send all" to attack the server and read its refusals.
+
+## Is the AI needed? We measured it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-dark.webp">
+  <img src="docs/screenshots/ai.webp" alt="The measured results. Keywords only 0.90, meaning only 0.85, both together 0.93, each with its range." width="100%">
+</picture>
+
+Results on 126 synthetic messages the system had never seen:
 
 | Method | Precision | Recall | F1 (95% range) | Grouping from nothing, pair F1 |
 | --- | ---: | ---: | ---: | ---: |
@@ -58,14 +94,14 @@ Results on 126 messages the system had never seen:
 
 The lead over keywords is **not** statistically certain on a set this small, and keywords do better on precision and typos. Every mistake is listed in [EVALUATION.md](docs/EVALUATION.md).
 
-## How a bid wins
+## What is real, and what is not
 
-- Enough buyers must still be willing to pay it to reach the target.
-- Among those bids, rank decides: 65% price, 20% rating, 15% delivery time.
-- A bid can only go down, and can never go over the ceiling.
-- A person accepts the winner. Buyers whose limit is below the final price are released and owe nothing.
-
-One hoodie order brings ₹15,250 in fees. After tax, payment charges, refunds, a reserve and messages, about ₹2,781 is left. You can change every assumption on the [Business page](https://priynshsrivs.github.io/demandfirst/#/pitch).
+| Real | Made up or simulated |
+| --- | --- |
+| The language model and the matching. They run on your device. | Every buyer, factory, message and order |
+| The rules for bidding, ranking and pricing | The rival factories that answer your bid |
+| The shared server, its access rules, and the tests that attack it | Text messages, payments and the ₹49 commitment |
+| The measured AI results | The messages they were measured on. They are synthetic. |
 
 ## How it is built
 
@@ -111,6 +147,9 @@ npm install
 npm run dev
 ```
 
+<details>
+<summary><b>All commands, and using your own server</b></summary>
+
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Type check, build, prerender the landing page, write the security headers |
@@ -122,7 +161,10 @@ npm run dev
 
 To use your own server, run the files in [supabase/migrations](supabase/migrations) in order on a new Supabase project, and put its address and publishable key in [src/live/config.ts](src/live/config.ts).
 
-## Presenting it
+</details>
+
+<details>
+<summary><b>Presenting it: the one-minute version and a checklist</b></summary>
 
 The one-minute version, step by step:
 
@@ -142,22 +184,22 @@ Before you go on stage:
 
 The arrow keys and a presenter's clicker move between steps.
 
-## Screens
+</details>
+
+<details>
+<summary><b>More screens</b></summary>
 
 | | |
 | --- | --- |
-| ![Messages gather into groups as you scroll](docs/screenshots/story.webp) | ![A student's message is matched, with the reasons](docs/screenshots/match.webp) |
-| ![The order: who would stay at each price](docs/screenshots/order.webp) | ![A factory places a bid and sees its rank](docs/screenshots/maker.webp) |
-| ![The admin accepts the winning bid](docs/screenshots/admin.webp) | ![1,735 messages placed by meaning](docs/screenshots/map.webp) |
-| ![The measured AI results](docs/screenshots/ai.webp) | ![What is left from one order](docs/screenshots/business.webp) |
-
-A bid placed on a phone moves the ranking on the laptop:
-
-![A phone and a laptop showing the same bid](docs/screenshots/live.webp)
+| ![1,735 messages placed by meaning](docs/screenshots/map.webp) | ![A factory places a bid and sees its rank](docs/screenshots/maker.webp) |
+| ![The admin accepts the winning bid](docs/screenshots/admin.webp) | ![What is left from one order](docs/screenshots/business.webp) |
 
 ![Three screens on a phone, in dark mode](docs/screenshots/phone.webp)
 
-## Where things are
+</details>
+
+<details>
+<summary><b>Where things are in the code</b></summary>
 
 ```
 src/ai/        tokenizer, model, scoring, grouping, and the worker they run in
@@ -175,6 +217,10 @@ supabase/      database migrations and the tests that attack them
 tests/         browser tests
 docs/          evaluation, security, limitations, judge questions, slides
 ```
+
+</details>
+
+Six more things are hidden on the site. The hoodie on the start page is ticklish.
 
 ## Credits
 
