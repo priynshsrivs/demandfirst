@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/PROJECT.md">The whole project in one document</a> ·
   <a href="docs/EVALUATION.md">Is the AI needed?</a> ·
   <a href="docs/JUDGE_QA.md">Twenty hard questions</a> ·
   <a href="docs/SECURITY.md">Security</a> ·
