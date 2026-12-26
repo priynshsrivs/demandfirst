@@ -1,11 +1,9 @@
 <h1 align="center">
   <a href="https://priynshsrivs.github.io/demandfirst/"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/github/banner-dark.webp">
-    <img src="docs/github/banner-light.webp" alt="DemandFirst. Find buyers, then manufacture." width="100%">
+    <img src="docs/github/banner-light.webp" alt="DemandFirst. Don't manufacture and hope people buy. Find buyers, then manufacture." width="100%">
   </picture></a>
 </h1>
-
-<p align="center"><b>Don't manufacture and hope people buy. Find buyers, then manufacture.</b></p>
 
 <p align="center">
   <a href="https://priynshsrivs.github.io/demandfirst/"><img src="docs/github/button-demo.png" alt="Open the live demo" height="52"></a>
@@ -25,20 +23,20 @@
 
 People ask for the same thing in different words and in different places. DemandFirst reads the messages, works out which ones are the same order, and lets factories bid to make it. Buyers pay only after a price is accepted, and only if it is inside their own limit.
 
-<picture>
+<p><picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/story.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/github/film-dark.webp">
   <img src="docs/github/film-light.webp" alt="Scattered messages gather into groups by meaning. The hoodie group becomes one order of 500 buyers, factories bid, ₹610 keeps all 500, and each buyer pays ₹640.50." width="100%">
-</picture>
+</picture></p>
 
 Open the [live site](https://priynshsrivs.github.io/demandfirst/) and press "Run the demo" to see all of it: eleven steps, under three minutes. There is a one-minute version too.
 
 ## Say it your way. It finds everyone who means the same.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/match-dark.webp">
   <img src="docs/screenshots/match.webp" alt="A student's message is matched to the hoodie order with a score of 0.90. 500 people want this too, and the best price so far is ₹640.50." width="100%">
-</picture>
+</picture></p>
 
 1. Simple rules read the product, size, colour and price from the text. The same reading tells a buyer when the order is not what they asked for ("You asked for black. This order is navy."), and gives the factory its size split.
 2. A small language model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns the text into 384 numbers that stand for its meaning.
@@ -47,10 +45,10 @@ Open the [live site](https://priynshsrivs.github.io/demandfirst/) and press "Run
 
 ## Factories compete on price
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/order-dark.webp">
   <img src="docs/screenshots/order.webp" alt="Who stays at each price. A bid of ₹720 keeps 200 buyers and needs 400. ₹650 keeps 440. ₹610 keeps all 500." width="100%">
-</picture>
+</picture></p>
 
 500 confirmed buyers want a VIT hoodie. The order needs 400. The highest limit is ₹800. The buyer pays the bid plus our 5%.
 
@@ -79,10 +77,10 @@ One hoodie order brings ₹15,250 in fees. After tax, payment charges, refunds, 
 
 ## Is the AI needed? We measured it.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ai-dark.webp">
   <img src="docs/screenshots/ai.webp" alt="The measured results. Keywords only 0.90, meaning only 0.85, both together 0.93, each with its range." width="100%">
-</picture>
+</picture></p>
 
 Results on 126 synthetic messages the system had never seen:
 
